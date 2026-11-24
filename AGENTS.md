@@ -50,3 +50,18 @@ You are acting as a **Principal Full-Stack Engineer** building a production-grad
   - **Primary Brand Accent:** Industrial Gold/Yellow (`#FACC15` / Tailwind `yellow-400` and `hover:yellow-500`) used strategically for primary CTA buttons, active states, highlights, and key badges.
   - **Text Hierarchy:** Crisp White (`text-neutral-50`) for headings, Muted Gray (`text-neutral-400`) for body text, and Deep Black (`text-neutral-950 font-semibold`) for text placed inside yellow buttons/badges.
 - **Localization:** Full RTL (`dir="rtl"`) support with clean Persian typography (`Vazirmatn` font).
+## 6. Session Continuity, Prisma 7 Standards & Remote Git Push
+- **Prisma 7 Convention:** This project uses Prisma 7 (`prisma7.config.ts` for CLI/migrations via `DIRECT_URL`, and `@prisma/adapter-pg` in `src/lib/prisma.ts` for runtime via `DATABASE_URL`). Never put `url` or `directUrl` inside `prisma/schema.prisma`.
+- **Typecheck Order:** Before running `npm run typecheck`, run `npx next typegen` if `.next/types` is missing.
+- **Session Handoff (`PROJECT_STATUS.md`):** At the end of every completed task or phase, update `PROJECT_STATUS.md` in the root directory with: (1) Current Phase, (2) Completed files/features, (3) Pending items. Read `PROJECT_STATUS.md` at the start of every new session.
+- **Auto Push to Remote:** After creating a verified atomic Git commit, run `git push -u origin main` (or current active branch) so all progress is backed up to the `mobotec` repository. If remote `origin` is not configured yet, notify the user instead of failing.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
