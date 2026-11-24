@@ -1,0 +1,16 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+//
+// NOTE (Prisma ORM 7): connection URLs are no longer declared here.
+// - Migrations / CLI (direct connection): prisma7.config.ts -> datasource.url = DIRECT_URL
+// - Runtime queries (pooled connection): src/lib/prisma.ts -> PrismaClient adapter = DATABASE_URL
+// See https://pris.ly/d/config-datasource
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
