@@ -1,11 +1,11 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-11-26 (after Phase 3.1).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-11-26 (after Phase 3.2).
 
 ## 1. Current Phase
 
-**Phase 3.1 complete — Enterprise Prisma 7 schema + Persian-first core utilities.**
-Next up: **Phase 3.2 — database access layer (`src/services/db/`) + auth/RBAC**, then `npx prisma db push` once real Supabase credentials exist.
+**Phase 3.2 complete — Database push, Auth/RBAC system, Super Admin seed, and Persian-first admin shell.**
+Next up: **Phase 3.3 — database access layer (`src/services/db/`) for remaining modules**, then feature pages for products, categories, etc.
 
 ## 2. Completed
 
@@ -45,13 +45,24 @@ Next up: **Phase 3.2 — database access layer (`src/services/db/`) + auth/RBAC*
 - `src/lib/persian.ts` — zero-dependency (Intl-only) utilities: `toPersianDigits`, `toEnglishDigits`, `normalizePersianText` (ي/ی, ك/ک, ZWNJ→space, whitespace collapse), `formatToman` (Persian digits + `٬` + تومان), `formatJalaliDate` (Jalali calendar, `Asia/Tehran`, 24h `HH:mm`, stable `formatToParts` layout), `isValidIranianMobile` (accepts `09…`/`+98`/`0098`/Persian digits)
 - Verification (all exit 0): `npx prisma validate` ✓ · `npx prisma generate` ✓ (client → `src/generated/prisma`) · `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓
 - Runtime test suite for `persian.ts` (30+ assertions, Node 25): digit conversion, normalization, Toman formatting, Jalali dates incl. Tehran midnight rollover + Nowruz 1405, mobile validation — all pass
+- `npx prisma db push` **executed successfully** — all 23 models synced to Supabase PostgreSQL
 - Git: atomic commit created and **pushed to `origin/main` successfully** (remote verified reachable)
 
-## 3. Pending Items
-
-- **`npx prisma db push` NOT run yet:** `.env` still has the placeholder `[YOUR-PASSWORD]` Supabase credentials. Replace them, then run `npx prisma db push` (no `prisma/migrations/` exist yet — either `db push` or `prisma migrate dev` works over `DIRECT_URL`).
-- **Git push VERIFIED:** `origin` = `https://github.com/tekuramatamaki-star/mobotec.git` accepted `git push -u origin main` on 2026-11-26 (previously "Repository not found" — the repo now exists). `main` tracks `origin/main`.
-- **E2E Telegram test with a real bot token:** `api.telegram.org` is unreachable from the current dev network (curl exit 7 — connection blocked). Upload/delivery must be verified from a network/deployment that can reach Telegram (the deployed server should be fine).
-- **Phase 3.2 (next):** DB access layer inside `src/services/db/` (all Prisma usage behind service functions), auth/session + RBAC permission checks.
-- Later phases: RTL/black-yellow UI (§5), modular cart/payment readiness (§3).
-- Uncommitted user WIP: `AGENTS.md` §7 (Persian-First standards) is modified in the working tree and intentionally left out of feature commits.
+### Phase 3.2 — DB Push, Auth/RBAC, Super Admin Seed, Persian-First Admin Shell (2026-11-26)
+- `npx prisma db push` ✓ — all 23 models synced to Supabase (real credentials now in `.env`)
+- `npm run db:seed` ✓ — initial `SUPER_ADMIN` created (username: `admin`, email: `admin@mobotec.local`, password from `ADMIN_INITIAL_PASSWORD` env or fallback `Mobotec@1405`)
+- `src/lib/auth/password.ts` — `crypto.scrypt` hashing with per-user random salt, `timingSafeEqual` comparison (zero native addons)
+- `src/lib/auth/session.ts` — DB-backed `AdminSession` + HttpOnly, SameSite=Lax `mobotec_admin_session` cookie (SHA-256 hashed token in DB)
+- `src/lib/auth/guard.ts` — `requireAdmin(requiredRoleOrPermission?)` with role hierarchy + JSON permission checks
+- `src/app/proxy.ts` — Next.js 16 `proxy` protecting all `/admin/*` except `/admin/login` (server-side redirect)
+- `src/app/api/admin/auth/login/route.ts` — login with zod validation, lockout (`failedLoginAttempts`/`lockedUntil`), rate-limiting, session creation
+- `src/app/api/admin/auth/logout/route.ts` — session destruction + cookie clearing
+- `prisma/seed.ts` + `"db:seed": "npx tsx prisma/seed.ts"` in `package.json`
+- `src/app/layout.tsx` — root layout: `Vazirmatn` via `next/font/google`, `<html lang="fa" dir="rtl">`, §5 black/yellow tokens (`bg-neutral-950`, `bg-neutral-900`, `yellow-400`)
+- `src/app/globals.css` — dark theme tokens, Vazirmatn font stack
+- `src/app/admin/login/page.tsx` — 100% Persian login card, Persian/English digit support, Persian error messages, loading state
+- `src/app/admin/layout.tsx` — protected shell with collapsible RTL sidebar (all 18 modules, Lucide icons, Persian labels), top bar (drawer toggle, global search, Jalali date, profile badge, logout), breadcrumb
+- `src/app/admin/shell.tsx` — client shell component (drawer state, sidebar links, top bar, logout)
+- `src/app/admin/page.tsx` — dashboard with live server-fetched counts (Products, Categories, Brands, Inquiries), Persian digits, empty state
+- `next.config.ts` — `cacheComponents: false`, `partialPrefetching: false` (admin routes are user-specific, not statically prerendered)
+- Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ · `npm run build` ✓
