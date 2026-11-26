@@ -7,6 +7,7 @@
  *
  * Server-only by convention.
  */
+import { NextResponse } from 'next/server'
 import { redirect } from 'next/navigation'
 
 import { getSession } from '@/lib/auth/session'
@@ -37,6 +38,27 @@ function hasPermission(
 }
 
 /**
+ * Evaluates whether a session satisfies a role/permission requirement.
+ * Shared by the page guard (`requireAdmin`) and the API guard
+ * (`requireAdminApi`) so both use identical RBAC semantics.
+ */
+function isAuthorized(
+  session: SessionAdmin,
+  requiredRoleOrPermission?: string | string[],
+): boolean {
+  if (!requiredRoleOrPermission) return true
+
+  const required = Array.isArray(requiredRoleOrPermission)
+    ? requiredRoleOrPermission
+    : [requiredRoleOrPermission]
+
+  return required.some((req) => {
+    if (meetsRole(session.role, req)) return true
+    return hasPermission(session.permissions, req)
+  })
+}
+
+/**
  * Ensures the current request is authenticated (and optionally authorized).
  *
  * - No role/permission required: any active admin session passes.
@@ -61,20 +83,50 @@ export async function requireAdmin(
     redirect('/admin/login')
   }
 
-  if (requiredRoleOrPermission) {
-    const required = Array.isArray(requiredRoleOrPermission)
-      ? requiredRoleOrPermission
-      : [requiredRoleOrPermission]
-
-    const satisfied = required.some((req) => {
-      if (meetsRole(session.role, req)) return true
-      return hasPermission(session.permissions, req)
-    })
-
-    if (!satisfied) {
-      redirect('/admin/login')
-    }
+  if (!isAuthorized(session, requiredRoleOrPermission)) {
+    redirect('/admin/login')
   }
 
   return session
+}
+
+/** Result of an API authorization check: either the session or a response. */
+export type ApiAuthResult =
+  | { ok: true; session: SessionAdmin }
+  | { ok: false; response: NextResponse }
+
+/**
+ * API-route variant of {@link requireAdmin}: returns `401`/`403` JSON instead
+ * of redirecting to the HTML login page (redirects confuse `fetch` callers).
+ *
+ * @example
+ * const auth = await requireAdminApi(['CONTENT_MANAGER', 'media:manage'])
+ * if (!auth.ok) return auth.response
+ * // auth.session is typed and non-null from here on
+ */
+export async function requireAdminApi(
+  requiredRoleOrPermission?: string | string[],
+): Promise<ApiAuthResult> {
+  const session = await getSession()
+  if (!session) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: 'احراز هویت لازم است' },
+        { status: 401 },
+      ),
+    }
+  }
+
+  if (!isAuthorized(session, requiredRoleOrPermission)) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: 'شما مجوز لازم برای این عملیات را ندارید' },
+        { status: 403 },
+      ),
+    }
+  }
+
+  return { ok: true, session }
 }
