@@ -1,10 +1,10 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-11-26 (after Phase 3.5 Checkpoint B).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-11-26 (after Phase 3.5 Checkpoint C — Phase 3.5 complete).
 
 ## 1. Current Phase
 
-**Phase 3.5 Checkpoint B complete** — Content Management: Pages, Articles, and FAQ with Persian Block Content Editor. All AGENTS.md requirements verified: typecheck ✓, lint ✓, build ✓. Atomic commit pushed to `origin/main`.
+**Phase 3.5 complete** — Checkpoints A (Appearance Management & Banners), B (Content Management: Pages, Articles, FAQ), and C (SEO Management, Analytics & Reports, Live Dashboard Upgrade) all built, verified, committed, and pushed to `origin/main`.
 
 ## 2. Completed
 
@@ -177,6 +177,54 @@
 
 - **ActivityLog extensions:** Module `content` already added in types.ts
 - Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors, 126 pre-existing warnings) · `npm run build` ✓
+
+### Phase 3.5 Checkpoint C — SEO Management, Analytics & Reports, Live Dashboard Upgrade (2026-11-26)
+
+- **`src/services/db/seo.ts`** — SEO service layer:
+  - Global SEO settings via SiteSetting key `seo.global` (draft/publish workflow): `siteTitleTemplate`, `defaultMetaDescription`, `ogImageFileId` + `storageProvider`, `canonicalBaseUrl` (default `https://mobotec.ir`), `robotsDirectives`, `indexEnabled` toggle
+  - `RedirectRule` CRUD: `fromPath` (unique), `toPath`, `statusCode` (301/302), `isActive`, with `ActivityLog`
+  - `getSeoAudit()` / `getSeoAuditSummary()` — entities missing SEO title or description across Products, Categories, Brands, Pages, Articles
+  - All mutations log to ActivityLog with `module: "seo"`
+
+- **`src/services/db/analytics.ts`** — Analytics service layer:
+  - `recordAnalyticsEvent()` — privacy-friendly `AnalyticsEvent` (`PAGE_VIEW`, `PRODUCT_VIEW`, `CONTACT_CLICK`) with `productId`, `channelId`, `path`, `deviceType`, `os`, `referrer` (no PII)
+  - Admin queries with date ranges (`7d`/`30d`/`90d`): KPI cards, daily trend, top viewed products, out-of-stock products, contact channel clicks, conversion rate, device & OS breakdown, recent events
+
+- **`src/services/db/dashboard.ts`** — Dashboard service layer:
+  - `getDashboardKpi()` — total/published/draft/out-of-stock/low-stock products, categories, brands, views, new inquiries
+  - `getDashboardTopProducts()`, `getDashboardRecentProducts()`, `getDashboardRecentInquiries()`, `getDashboardRecentActivities()`, `getDashboardBackupStatus()`, `getDashboardLowStockAlerts()`
+  - `getDashboardQuickActions()` — quick action shortcuts
+
+- **Protected Admin API routes** (`requireAdminApi(["SEO_MANAGER", "seo:manage"])` / `requireAdminApi()`):
+  - `GET/PUT/POST /api/admin/seo` — global SEO settings, save draft, publish/discard
+  - `GET /api/admin/seo/has-changes` — unpublished changes flag
+  - `GET /api/admin/seo/audit` — SEO audit summary + detail
+  - `GET/POST /api/admin/seo/redirects` — redirect list + create
+  - `GET/PATCH/DELETE/POST /api/admin/seo/redirects/[id]` — redirect CRUD + toggle
+  - `POST /api/analytics/event` — public analytics event recording (zod-validated, no auth)
+  - `GET /api/admin/analytics` — admin analytics data
+
+- **`src/components/admin/ContentBlockEditor.tsx`** — Persian Block Content Editor:
+  - Structured JSON blocks: تیتر (heading H2/H3), متن (paragraph), تصویر (image via MediaPickerModal), لیست (bullet/numbered), دکمه/لینک (button), جدول ساده (table)
+  - Add, edit, reorder, remove blocks; MediaPickerModal integration
+
+- **`src/app/admin/(panel)/seo/page.tsx`** — 3-tab Persian-First RTL admin UI:
+  - *تنظیمات عمومی سئو* — global SEO settings with OG image via MediaPickerModal, publish/discard
+  - *مدیریت ریدایرکت ۳۰۱* — redirect rule table with toggle + CRUD
+  - *بررسی صفحات ناقص (ممیزی سئو)* — SEO audit summary KPIs + detail table with edit links
+
+- **`src/app/admin/(panel)/analytics/page.tsx`** — Analytics page:
+  - Date range filter (7d/30d/90d), KPI cards in Persian digits, RTL bar charts (pure SVG), top products & contact channels tables, CSV export with UTF-8 BOM (`\uFEFF`) for Persian-safe Excel
+
+- **`src/app/admin/(panel)/page.tsx`** — Live dashboard upgrade:
+  - KPI cards: کل محصولات، منتشرشده، پیش‌نویس، ناموجود، کم‌موجود، دسته‌بندی‌ها، برندها، بازدیدها، درخواست‌های جدید
+  - Quick action shortcuts, live panels: پربازدیدترین محصولات، آخرین محصولات، آخرین درخواست‌ها، آخرین فعالیت مدیران، وضعیت بکاپ، هشدارهای کمبود موجودی
+
+- **`src/app/robots.ts`** — Dynamic robots.txt from SiteSetting (index/noindex toggle), graceful defaults if DB unreachable
+- **`src/app/sitemap.ts`** — Dynamic sitemap from published Products/Categories/Brands/Pages/Articles, graceful defaults if DB unreachable
+
+- **ActivityLog extensions:** Modules `seo` and `analytics` added to `ActivityModule` type
+- Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (all 42 routes + sitemap.xml + robots.txt generated)
 
 ## 3. Pending Items
 

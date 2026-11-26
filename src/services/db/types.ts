@@ -12,7 +12,16 @@ import { z } from "zod";
 
 import { toEnglishDigits } from "@/lib/persian";
 
-export type ActivityModule = "media" | "categories" | "brands" | "products" | "contacts" | "appearance" | "content";
+export type ActivityModule =
+  | "media"
+  | "categories"
+  | "brands"
+  | "products"
+  | "contacts"
+  | "appearance"
+  | "content"
+  | "seo"
+  | "analytics";
 
 // ---------------------------------------------------------------------------
 // Pagination
