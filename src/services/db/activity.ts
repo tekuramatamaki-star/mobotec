@@ -17,7 +17,9 @@ export type ActivityAction =
   | "RESTORE"
   | "BULK"
   | "DUPLICATE"
-  | "UPLOAD";
+  | "UPLOAD"
+  | "PUBLISH"
+  | "DISCARD";
 
 export interface LogActivityInput {
   adminId: string;
