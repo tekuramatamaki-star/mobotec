@@ -1,0 +1,577 @@
+"use client";
+
+/**
+ * Products List page — `/admin/products`
+ *
+ * Features:
+ * - Search bar (Persian normalized)
+ * - Filters: category, brand, status, stock status, availability
+ * - Bulk selection bar (publish, draft, trash)
+ * - Table with thumbnail, SKU, price in Toman, stock badge, status badge
+ * - Quick duplicate & edit/delete actions
+ * - Pagination
+ * - Trash view toggle
+ */
+import { useEffect, useRef, useState } from "react";
+import { Search, Plus, Edit, Trash2, Copy, RefreshCw } from "lucide-react";
+
+import { formatToman, toPersianDigits } from "@/lib/persian";
+import { mediaUrl } from "@/lib/media";
+import { ConfirmDialog, Modal, Toggle, Badge, EmptyState, Pagination } from "@/components/admin/ui";
+import type { BadgeTone } from "@/components/admin/ui";
+
+import type { ProductListItem, ProductStatusValue } from "@/services/db/products";
+import type { CategoryFlat } from "@/services/db/categories";
+
+interface ListResponse {
+  items: ProductListItem[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+const PAGE_SIZE = 20;
+const PRODUCT_SORTS = ["newest", "oldest", "priceAsc", "priceDesc", "nameAsc", "stockAsc"] as const;
+
+const STATUS_BADGES: Record<ProductStatusValue, BadgeTone> = {
+  DRAFT: "gray",
+  PUBLISHED: "green",
+  ARCHIVED: "purple",
+};
+
+const STOCK_BADGES: Record<string, BadgeTone> = {
+  in: "green",
+  out: "red",
+  low: "yellow",
+};
+
+export default function ProductsPage() {
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [brandId, setBrandId] = useState("");
+  const [status, setStatus] = useState<ProductStatusValue | "">("PUBLISHED");
+  const [isAvailable, setIsAvailable] = useState<boolean | "">("");
+  const [stock, setStock] = useState<"in" | "out" | "low" | "">("");
+  const [sort, setSort] = useState<typeof PRODUCT_SORTS[number]>("newest");
+  const [page, setPage] = useState(1);
+  const [onlyDeleted, setOnlyDeleted] = useState(false);
+  const [data, setData] = useState<ListResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [categories, setCategories] = useState<CategoryFlat[]>([]);
+  const [brands, setBrands] = useState<Array<{ id: string; name: string; slug: string; productCount: number }>>([]);
+
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkAction, setBulkAction] = useState<"publish" | "draft" | "archive" | "trash" | "restore">("publish");
+  const [bulkLoading, setBulkLoading] = useState(false);
+
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const [duplicateModalOpen, setDuplicateModalOpen] = useState(false);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const [duplicating, setDuplicating] = useState(false);
+
+  async function loadProducts() {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
+      if (search) params.set("search", search);
+      if (categoryId) params.set("categoryId", categoryId);
+      if (brandId) params.set("brandId", brandId);
+      if (status) params.set("status", status);
+      if (isAvailable !== "") params.set("isAvailable", String(isAvailable));
+      if (stock) params.set("stock", stock);
+      params.set("sort", sort);
+      if (onlyDeleted) params.set("onlyDeleted", "true");
+
+      const response = await fetch(`/api/admin/products?${params.toString()}`);
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error ?? "بارگذاری محصولات ناموفق بود");
+      setData(payload as ListResponse);
+      // Clear selection on page change/filter change
+      setSelectedIds(new Set());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "خطای ناشناخته");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function loadFilters() {
+    try {
+      const [cats, brandsRes] = await Promise.all([
+        fetch("/api/admin/categories?flat=true&includeInactive=false").then(r => r.json()),
+        fetch("/api/admin/brands?flat=true").then(r => r.json()),
+      ]);
+      if (cats.items) setCategories(cats.items);
+      if (brandsRes.items) setBrands(brandsRes.items);
+    } catch {
+      // ignore
+    }
+  }
+
+  useEffect(() => {
+    ;(async () => {
+      await loadProducts();
+    })();
+  }, [page, search, categoryId, brandId, status, isAvailable, stock, sort, onlyDeleted]);
+
+  useEffect(() => {
+    ;(async () => {
+      await loadFilters();
+    })();
+  }, []);
+
+  // Debounced search
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
+  function toggleSelect(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleSelectAll() {
+    if (!data) return;
+    if (selectedIds.size === data.items.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(data.items.map((item) => item.id)));
+    }
+  }
+
+  async function bulkActionHandler() {
+    if (selectedIds.size === 0) return;
+    setBulkLoading(true);
+    try {
+      const response = await fetch("/api/admin/products/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: Array.from(selectedIds), action: bulkAction }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error ?? "عملیات انبوه ناموفق بود");
+      setSelectedIds(new Set());
+      await loadProducts();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "عملیات انبوه ناموفق بود");
+    } finally {
+      setBulkLoading(false);
+    }
+  }
+
+  function openDeleteModal(id: string) {
+    setDeletingId(id);
+    setDeleteModalOpen(true);
+  }
+
+  async function confirmDelete() {
+    if (!deletingId) return;
+    setDeleting(true);
+    try {
+      const response = await fetch(`/api/admin/products/${deletingId}`, { method: "DELETE" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error ?? "حذف محصول ناموفق بود");
+      setDeleteModalOpen(false);
+      setDeletingId(null);
+      await loadProducts();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "حذف محصول ناموفق بود");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  function openDuplicateModal(id: string) {
+    setDuplicatingId(id);
+    setDuplicateModalOpen(true);
+  }
+
+  async function confirmDuplicate() {
+    if (!duplicatingId) return;
+    setDuplicating(true);
+    try {
+      const response = await fetch(`/api/admin/products/${duplicatingId}/duplicate`, { method: "POST" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error ?? "کپی محصول ناموفق بود");
+      setDuplicateModalOpen(false);
+      setDuplicatingId(null);
+      await loadProducts();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "کپی محصول ناموفق بود");
+    } finally {
+      setDuplicating(false);
+    }
+  }
+
+  const items = data?.items ?? [];
+
+  // Status label in Persian
+  function statusLabel(status: ProductStatusValue): string {
+    switch (status) {
+      case "DRAFT": return "پیش‌نویس";
+      case "PUBLISHED": return "منتشرشده";
+      case "ARCHIVED": return "بایگانی";
+      default: return status;
+    }
+  }
+
+  function stockBadge(stock: number, lowThreshold: number): { label: string; tone: BadgeTone } {
+    if (stock === 0) return { label: "ناموجود", tone: "red" };
+    if (stock <= lowThreshold) return { label: `کم (${toPersianDigits(stock)})`, tone: "yellow" };
+    return { label: `موجود (${toPersianDigits(stock)})`, tone: "green" };
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-neutral-50">مدیریت محصولات</h1>
+          <p className="mt-1 text-neutral-400">لیست، جستجو، فیلتر و عملیات انبوه</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => window.location.href = "/admin/products/new"}
+          className="px-4 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold text-sm flex items-center gap-2"
+        >
+          <Plus size={18} /> افزودن محصول
+        </button>
+      </div>
+
+      {/* Filters */}
+      <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-4 space-y-4">
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1 min-w-[250px]">
+            <Search
+              size={16}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500"
+            />
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="جستجوی نام، اسلاگ، SKU، برچسب‌ها..."
+              className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-9 pl-3 py-2 text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-yellow-400"
+            />
+          </div>
+          <select
+            value={categoryId}
+            onChange={(e) => { setCategoryId(e.target.value); setPage(1); }}
+            className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[180px]"
+          >
+            <option value="">همه دسته‌بندی‌ها</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name} ({toPersianDigits(c.productCount)})</option>)}
+          </select>
+          <select
+            value={brandId}
+            onChange={(e) => { setBrandId(e.target.value); setPage(1); }}
+            className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[180px]"
+          >
+            <option value="">همه برندها</option>
+            {brands.map((b) => <option key={b.id} value={b.id}>{b.name} ({toPersianDigits(b.productCount)})</option>)}
+          </select>
+          <select
+            value={status}
+            onChange={(e) => { setStatus(e.target.value as ProductStatusValue | ""); setPage(1); }}
+            className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[140px]"
+          >
+            <option value="">همه وضعیت‌ها</option>
+            <option value="DRAFT">پیش‌نویس</option>
+            <option value="PUBLISHED">منتشرشده</option>
+            <option value="ARCHIVED">بایگانی</option>
+          </select>
+          <select
+            value={stock}
+            onChange={(e) => { setStock(e.target.value as "in" | "out" | "low" | ""); setPage(1); }}
+            className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[140px]"
+          >
+            <option value="">موجودی</option>
+            <option value="in">موجود</option>
+            <option value="out">ناموجود</option>
+            <option value="low">کم</option>
+          </select>
+          <select
+            value={String(isAvailable)}
+            onChange={(e) => { setIsAvailable(e.target.value === "true" ? true : e.target.value === "false" ? false : ""); setPage(1); }}
+            className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[140px]"
+          >
+            <option value="">نمایش قیمت</option>
+            <option value="true">قابل مشاهده</option>
+            <option value="false">مخفی</option>
+          </select>
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as typeof PRODUCT_SORTS[number])}
+            className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[140px]"
+          >
+            <option value="newest">جدیدترین</option>
+            <option value="oldest">قدیمی‌ترین</option>
+            <option value="priceAsc">قیمت ↑</option>
+            <option value="priceDesc">قیمت ↓</option>
+            <option value="nameAsc">نام ↑</option>
+            <option value="stockAsc">موجودی ↑</option>
+          </select>
+          <Toggle
+            checked={onlyDeleted}
+            onChange={setOnlyDeleted}
+            label="سطل زباله"
+            ariaLabel="نمایش محصولات حذفشده"
+          />
+        </div>
+
+        {/* Bulk Action Bar */}
+        {selectedIds.size > 0 && (
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-4 border-t border-neutral-800">
+            <span className="text-sm text-neutral-300">
+              {toPersianDigits(selectedIds.size)} انتخاب‌شده
+            </span>
+            <div className="flex items-center gap-2">
+              <select
+                value={bulkAction}
+                onChange={(e) => setBulkAction(e.target.value as typeof bulkAction)}
+                className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
+              >
+                <option value="publish">انتشار</option>
+                <option value="draft">پیش‌نویس</option>
+                <option value="archive">بایگانی</option>
+                <option value="trash">انتقال به سطل زباله</option>
+                <option value="restore">بازیابی</option>
+              </select>
+              <button
+                type="button"
+                onClick={bulkActionHandler}
+                disabled={bulkLoading}
+                className="px-4 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold text-sm disabled:opacity-50"
+              >
+                {bulkLoading ? "در حال پردازش..." : "اجرا"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedIds(new Set())}
+                className="px-3 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800 text-sm"
+              >
+                لغو انتخاب
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {error && (
+        <div className="p-3 rounded-lg bg-red-900/20 border border-red-800 text-red-400 text-sm">
+          {error}
+        </div>
+      )}
+
+      {/* Table */}
+      {loading && !data ? (
+        <div className="py-10 text-center text-neutral-500 text-sm">در حال بارگذاری...</div>
+      ) : items.length === 0 && !loading ? (
+        <EmptyState
+          title={onlyDeleted ? "محصولی در سطل زباله نیست" : "محصولی یافت نشد"}
+          hint={onlyDeleted ? "محصولات حذفشده اینجا نمایش داده می‌شوند" : "اولین محصول را با دکمه بالا ایجاد کنید"}
+        />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-right">
+            <thead>
+              <tr className="border-b border-neutral-800">
+                <th className="py-3 px-4 text-sm font-medium text-neutral-400 w-10 text-center">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.size === items.length && items.length > 0}
+                    onChange={toggleSelectAll}
+                    className="w-4 h-4 rounded border-neutral-700 text-yellow-400 focus:ring-yellow-400"
+                  />
+                </th>
+                <th className="py-3 px-4 text-sm font-medium text-neutral-400">تصویر</th>
+                <th className="py-3 px-4 text-sm font-medium text-neutral-400">نام / SKU</th>
+                <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center">دسته‌بندی / برند</th>
+                <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center">قیمت</th>
+                <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center">موجودی</th>
+                <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center">وضعیت</th>
+                <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center w-40">عملیات</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item) => {
+                const stockInfo = stockBadge(item.stock, item.lowStockThreshold);
+                const primaryImage = item.primaryImage;
+                const isSelected = selectedIds.has(item.id);
+                return (
+                  <tr
+                    key={item.id}
+                    className={`border-b border-neutral-800 ${isSelected ? "bg-yellow-400/5" : ""} ${item.deletedAt ? "opacity-50" : ""}`}
+                  >
+                    <td className="py-3 px-4 text-center">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelect(item.id)}
+                        className="w-4 h-4 rounded border-neutral-700 text-yellow-400 focus:ring-yellow-400"
+                      />
+                    </td>
+                    <td className="py-3 px-4">
+                      {primaryImage ? (
+                        <img
+                          src={mediaUrl(primaryImage.fileId)}
+                          alt={primaryImage.altText ?? item.name}
+                          className="w-16 h-16 object-contain rounded-lg bg-neutral-950"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="w-16 h-16 rounded-lg bg-neutral-950 flex items-center justify-center text-neutral-600">
+                          <span className="text-xs">بدون تصویر</span>
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-3 px-4">
+                      <p className="font-medium text-neutral-50 truncate max-w-[200px]" title={item.name}>
+                        {item.name}
+                      </p>
+                      <p className="text-xs text-neutral-400 font-mono">{item.sku}</p>
+                    </td>
+                    <td className="py-3 px-4 text-center text-sm">
+                      <p className="text-neutral-300">{item.categoryName ?? "—"}</p>
+                      <p className="text-neutral-400">{item.brandName ?? "—"}</p>
+                    </td>
+                    <td className="py-3 px-4 text-center text-sm">
+                      {item.price !== null ? (
+                        <>
+                          <p className="font-medium text-neutral-50">{formatToman(item.price)}</p>
+                          {item.compareAtPrice && item.compareAtPrice > item.price && (
+                            <p className="text-xs line-through text-neutral-500">{formatToman(item.compareAtPrice)}</p>
+                          )}
+                        </>
+                      ) : (
+                        <span className="text-neutral-500">—</span>
+                      )}
+                      {item.pricingStatus !== "REGULAR" && (
+                        <Badge tone="yellow" className="mt-1 inline-block text-xs">
+                          {item.pricingStatus}
+                        </Badge>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      <Badge tone={stockInfo.tone} className="text-xs">
+                        {stockInfo.label}
+                      </Badge>
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      <Badge tone={STATUS_BADGES[item.status]}>
+                        {statusLabel(item.status)}
+                      </Badge>
+                      {!item.isAvailable && (
+                        <Badge tone="red" className="mt-1 inline-block text-xs">قیمت مخفی</Badge>
+                      )}
+                      {item.isFeatured && (
+                        <Badge tone="yellow" className="mt-1 inline-block text-xs">ویژه</Badge>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      <div className="flex items-center justify-center gap-1">
+                        {!item.deletedAt && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => window.location.href = `/admin/products/${item.id}/edit`}
+                              className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-neutral-800 transition-colors"
+                              title="ویرایش"
+                            >
+                              <Edit size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openDuplicateModal(item.id)}
+                              className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-neutral-800 transition-colors"
+                              title="کپی"
+                            >
+                              <Copy size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openDeleteModal(item.id)}
+                              className="p-1.5 rounded-lg text-neutral-400 hover:text-red-400 hover:bg-red-900/20 transition-colors"
+                              title="حذف"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </>
+                        )}
+                        {item.deletedAt && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              fetch(`/api/admin/products/${item.id}/restore`, { method: "POST" }).then(() => loadProducts());
+                            }}
+                            className="p-1.5 rounded-lg text-neutral-400 hover:text-green-400 hover:bg-green-900/20 transition-colors"
+                            title="بازیابی"
+                          >
+                            <RefreshCw size={16} />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <Pagination
+        page={data?.page ?? 1}
+        totalPages={data?.totalPages ?? 1}
+        onChange={setPage}
+        total={data?.total}
+      />
+
+      {/* Delete Confirmation Modal */}
+      <ConfirmDialog
+        open={deleteModalOpen}
+        onClose={() => {
+          setDeleteModalOpen(false);
+          setDeletingId(null);
+        }}
+        title="حذف محصول"
+        message={<p>آیا از حذف این محصول اطمینان دارید؟ این عمل قابل بازگشت است (سطل زباله).</p>}
+        confirmLabel="حذف"
+        cancelLabel="انصراف"
+        danger={true}
+        pending={deleting}
+        onConfirm={confirmDelete}
+      />
+
+      {/* Duplicate Confirmation Modal */}
+      <ConfirmDialog
+        open={duplicateModalOpen}
+        onClose={() => {
+          setDuplicateModalOpen(false);
+          setDuplicatingId(null);
+        }}
+        title="کپی محصول"
+        message={<p>یک کپی از این محصول با کد SKU جدید و در حالت پیش‌نویس ایجاد می‌شود. ادامه؟</p>}
+        confirmLabel="ایجاد کپی"
+        cancelLabel="انصراف"
+        danger={false}
+        pending={duplicating}
+        onConfirm={confirmDuplicate}
+      />
+    </div>
+  );
+}
