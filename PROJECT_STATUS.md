@@ -1,10 +1,10 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-11-26 (after Phase 3.5 Checkpoint A).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-11-26 (after Phase 3.5 Checkpoint B).
 
 ## 1. Current Phase
 
-**Phase 3.5 Checkpoint A complete** — Appearance Management & Banners with Draft/Publish workflow. All AGENTS.md requirements verified: typecheck ✓, lint ✓, build ✓. Atomic commit `3610dc4` pushed to `origin/main`.
+**Phase 3.5 Checkpoint B complete** — Content Management: Pages, Articles, and FAQ with Persian Block Content Editor. All AGENTS.md requirements verified: typecheck ✓, lint ✓, build ✓. Atomic commit pushed to `origin/main`.
 
 ## 2. Completed
 
@@ -138,6 +138,45 @@
   - Added actions: `PUBLISH`, `DISCARD`
   - Added module: `appearance`
 - Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors, 116 pre-existing warnings) · `npm run build` ✓
+
+### Phase 3.5 Checkpoint B — Content Management: Pages, Articles, and FAQ (2026-11-26)
+
+- **`src/services/db/content.ts`** — Content management service layer:
+  - **Pages:** `listPages` (search with normalized Persian text via `searchVariants`, status filter, includeDeleted), `getPage`, `getPageBySlug`, `createPage`, `updatePage`, `softDeletePage`, `restorePage`, `ensureStandardPages` (idempotent seeding of 6 standard pages: درباره ما، تماس با ما، قوانین و مقررات، شرایط ضمانت، حریم خصوصی، راهنمای خرید)
+  - **Articles:** `listArticles` (search, category filter, status filter), `getArticle`, `getArticleBySlug`, `createArticle`, `updateArticle`, `softDeleteArticle`, `restoreArticle`, `getArticleCategories`
+  - **FAQ:** `listFaqs` (category filter, includeInactive), `getFaq`, `createFaq`, `updateFaq`, `toggleFaq`, `updateFaqSortOrder`, `deleteFaq`, `getFaqCategories`
+  - All models use soft delete (`deletedAt`) per AGENTS.md §7; all mutations log to ActivityLog with `module: "content"`
+  - Slug uniqueness enforced; slug format validated (`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
+  - Persian search normalization via `searchVariants` for title/slug search
+
+- **Protected Admin API routes** (`requireAdminApi(["CONTENT_MANAGER", "content:manage"])` guard):
+  - `GET /api/admin/pages` — paginated list with search/status filters
+  - `POST /api/admin/pages` — create page
+  - `GET/PATCH/DELETE /api/admin/pages/[id]` — get/update/soft-delete page
+  - `POST /api/admin/pages/[id]` with `action=restore` — restore from trash
+  - `GET /api/admin/articles` — paginated list with search/category/status filters + categories
+  - `POST /api/admin/articles` — create article
+  - `GET/PATCH/DELETE /api/admin/articles/[id]` — get/update/soft-delete article
+  - `POST /api/admin/articles/[id]` with `action=restore` — restore from trash
+  - `GET /api/admin/faqs` — paginated list with category filter + categories
+  - `POST /api/admin/faqs` — create FAQ
+  - `GET/PATCH/DELETE /api/admin/faqs/[id]` — get/update/delete FAQ
+  - `POST /api/admin/faqs/[id]` with `action=toggle` — toggle isActive; `action=sort` — update sortOrder
+
+- **`src/components/admin/ContentBlockEditor.tsx`** — Persian Block Content Editor:
+  - Structured JSON blocks stored in `content Json` field (no fragile WYSIWYG)
+  - Block types: تیتر (heading H2/H3), متن (paragraph), تصویر (image via MediaPickerModal), لیست (bullet/numbered), دکمه/لینک (button), جدول ساده (table)
+  - Add, edit, reorder (drag handles), remove blocks
+  - MediaPickerModal integration for image blocks
+
+- **`src/app/admin/(panel)/content/page.tsx`** — 3-tab Persian-First RTL admin UI:
+  - *صفحات ثابت:* Table with title, slug, status badge, Jalali updated date, edit & soft-delete + Create/Edit modal with ContentBlockEditor and SEO fields
+  - *مقالات (وبلاگ):* Filterable/searchable table with cover thumbnail, title, category, author, status, Jalali publish date + Create/Edit modal with MediaPickerModal for cover, tags, ContentBlockEditor, SEO
+  - *سؤالات متداول (FAQ):* List filterable by category with sort order, active toggle, Create/Edit modal
+  - 100% Persian-First RTL UI (Vazirmatn, black/yellow theme, Persian digits, Jalali dates)
+
+- **ActivityLog extensions:** Module `content` already added in types.ts
+- Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors, 126 pre-existing warnings) · `npm run build` ✓
 
 ## 3. Pending Items
 
