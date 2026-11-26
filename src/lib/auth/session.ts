@@ -53,12 +53,16 @@ export async function createSession(
 }
 
 /**
- * Reads the session cookie, validates it against the `AdminSession` table,
- * and returns the authenticated admin (or `null`).
+ * Validates a raw session token against the `AdminSession` table and returns
+ * the authenticated admin (or `null`).
+ *
+ * Token-based so it works in every server context — Server Components,
+ * Route Handlers, and `proxy.ts` (where `next/headers`' `cookies()` is not
+ * available; the proxy must read `request.cookies` itself).
  */
-export async function getSession(): Promise<SessionAdmin | null> {
-  const cookieStore = await cookies()
-  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value
+export async function getSessionFromToken(
+  token: string | undefined,
+): Promise<SessionAdmin | null> {
   if (!token) return null
 
   const tokenHash = hashToken(token)
@@ -84,6 +88,18 @@ export async function getSession(): Promise<SessionAdmin | null> {
     permissions: session.admin.permissions,
     isActive: session.admin.isActive,
   }
+}
+
+/**
+ * Reads the session cookie (Server Components / Route Handlers only),
+ * validates it, and returns the authenticated admin (or `null`).
+ *
+ * In `proxy.ts`, use `getSessionFromToken(request.cookies.get(...)?.value)`
+ * instead — `next/headers` is unavailable there.
+ */
+export async function getSession(): Promise<SessionAdmin | null> {
+  const cookieStore = await cookies()
+  return getSessionFromToken(cookieStore.get(SESSION_COOKIE_NAME)?.value)
 }
 
 /** Sets the session cookie on the current response (call in Route Handlers). */

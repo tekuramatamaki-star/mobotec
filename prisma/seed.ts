@@ -10,7 +10,7 @@
 import "dotenv/config"
 
 import { getPrisma } from "@/lib/prisma"
-import { hashPassword } from "@/lib/auth/password"
+import { hashPassword, serializePasswordHash } from "@/lib/auth/password"
 
 const ADMIN_USERNAME = process.env.ADMIN_INITIAL_USERNAME ?? 'admin'
 const ADMIN_EMAIL = process.env.ADMIN_INITIAL_EMAIL ?? 'admin@mobotec.local'
@@ -30,13 +30,15 @@ async function main() {
     return
   }
 
-  const { hash } = await hashPassword(ADMIN_PASSWORD)
+  const { salt, hash } = await hashPassword(ADMIN_PASSWORD)
 
   const user = await prisma.adminUser.create({
     data: {
       email: ADMIN_EMAIL,
       username: ADMIN_USERNAME,
-      passwordHash: hash,
+      // Must be `salt.hash` — the login route parses the stored value with
+      // `split('.')` to recover both halves for constant-time verification.
+      passwordHash: serializePasswordHash({ salt, hash }),
       role: 'SUPER_ADMIN',
       permissions: {},
       isActive: true,

@@ -17,3 +17,32 @@ body {
   background: #facc15;
   color: #0a0a0a;
 }
+
+/* Dark, thin scrollbars — keeps the default white browser scrollbar
+   from appearing against the black/yellow theme (sidebar, main, tables). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3f3f3f #0a0a0a;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #0a0a0a;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #3f3f3f;
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #525252;
+}
+
+*::-webkit-scrollbar-corner {
+  background: #0a0a0a;
+}

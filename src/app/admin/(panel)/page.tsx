@@ -1,5 +1,5 @@
 /**
- * Admin Dashboard — /admin/page.tsx
+ * Admin Dashboard — /admin/(panel)/page.tsx (URL: /admin)
  *
  * Server-fetched overview with live counts from Prisma:
  * Products, Categories, Brands, Inquiries — rendered with Persian digits.

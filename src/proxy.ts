@@ -10,7 +10,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server'
 
-import { getSession } from '@/lib/auth/session'
+import { getSessionFromToken, SESSION_COOKIE_NAME } from '@/lib/auth/session'
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
@@ -20,9 +20,12 @@ export async function proxy(req: NextRequest) {
     return NextResponse.next()
   }
 
+  // `next/headers`' cookies() is unavailable in proxy — read request cookies.
+  const token = req.cookies.get(SESSION_COOKIE_NAME)?.value
+  const session = await getSessionFromToken(token)
+
   // Login page is always public.
   if (pathname === '/admin/login' || pathname === '/admin/login/') {
-    const session = await getSession()
     if (session) {
       return NextResponse.redirect(new URL('/admin', req.nextUrl))
     }
@@ -30,7 +33,6 @@ export async function proxy(req: NextRequest) {
   }
 
   // All other /admin/* routes require a valid session.
-  const session = await getSession()
   if (!session) {
     return NextResponse.redirect(new URL('/admin/login', req.nextUrl))
   }

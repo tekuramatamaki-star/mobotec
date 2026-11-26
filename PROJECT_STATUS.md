@@ -1,10 +1,10 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-11-26 (after Phase 3.2).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-11-26 (after Phase 3.2 + admin QA fixes).
 
 ## 1. Current Phase
 
-**Phase 3.2 complete — Database push, Auth/RBAC system, Super Admin seed, and Persian-first admin shell.**
+**Phase 3.2 complete + admin QA fixes (login/shell isolation, RTL sidebar, proxy registration, auth bugs).**
 Next up: **Phase 3.3 — database access layer (`src/services/db/`) for remaining modules**, then feature pages for products, categories, etc.
 
 ## 2. Completed
@@ -66,3 +66,26 @@ Next up: **Phase 3.3 — database access layer (`src/services/db/`) for remainin
 - `src/app/admin/page.tsx` — dashboard with live server-fetched counts (Products, Categories, Brands, Inquiries), Persian digits, empty state
 - `next.config.ts` — `cacheComponents: false`, `partialPrefetching: false` (admin routes are user-specific, not statically prerendered)
 - Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ · `npm run build` ✓
+
+### Phase 3.2 QA Fixes — Route Group, RTL Sidebar, Proxy Registration, Auth Bugs (2026-11-26)
+- **Route group isolation:** moved protected shell out of `/admin/layout.tsx` into `src/app/admin/(panel)/layout.tsx` + `src/app/admin/(panel)/page.tsx`. `/admin/login` now renders a clean full-screen page (no sidebar/topbar/breadcrumb); URLs unchanged (`/admin`, `/admin/*`). `/admin/login` is now statically prerendered (`○`).
+- **RTL sidebar root causes fixed in `src/app/admin/shell.tsx`:**
+  - closed drawer used `-translate-x-full`, which pushes a `right-0` element *leftward over the content* → now `translate-x-full` (slides off-screen right)
+  - sidebar was `fixed` on desktop with no content offset → now `md:static md:translate-x-0 md:shrink-0` so it occupies real flex space and content never sits underneath
+  - close button hidden on desktop (`md:hidden`), tighter mobile padding
+- **Dark scrollbars:** `src/app/globals.css` now sets `scrollbar-width: thin` + `scrollbar-color: #3f3f3f #0a0a0a` and WebKit `::-webkit-scrollbar*` rules (no more white browser scrollbar)
+- **Persian login placeholder:** `admin / email@example.com` → `نام کاربری یا ایمیل`; input `dir="ltr"` → `dir="auto"` (Persian placeholder stays RTL, typed Latin credentials stay LTR)
+- **BUG — proxy never registered:** `src/app/proxy.ts` was inside `app/`, but Next 16 only detects `./proxy.ts` or `./src/proxy.ts` (`isAtConventionLevel` check in `next/dist/build/index.js`). Moved to **`src/proxy.ts`** → build now shows `ƒ Proxy (Middleware)` and `functions-config-manifest.json` lists `/_middleware` with matcher `/admin/:path*`.
+- **BUG — proxy cookie read:** `getSession()` used `cookies()` from `next/headers`, which is unavailable in proxy context (always `null` → redirect loop even with a valid session). Added **`getSessionFromToken(token)`** in `src/lib/auth/session.ts`; `src/proxy.ts` now reads `req.cookies.get(SESSION_COOKIE_NAME)?.value` (per docs: cookies on `NextRequest`).
+- **BUG — seed dropped the salt:** `prisma/seed.ts` stored only `hash`, but the login route parses `passwordHash.split('.')` as `salt.hash` → every login failed 401. Seed now uses `serializePasswordHash({ salt, hash })`; existing SUPER_ADMIN row repaired in-place (format `salt.hash`, `failedLoginAttempts` reset).
+- **E2E suite:** `scripts/e2e-admin.ts` (`npx tsx scripts/e2e-admin.ts`, `E2E_BASE` env) — 26 checks: login isolation, Persian placeholder, unauth redirect, login API + HttpOnly/SameSite cookie, dashboard shell (18 modules, search, Jalali, logout), auth bounce off `/admin/login`, wrong-password Persian 401, logout invalidation. **All 26 pass.**
+- Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ · `npm run build` ✓ (`ƒ Proxy (Middleware)` present)
+
+## 3. Pending Items
+
+- **Phase 3.3 (next):** DB access layer inside `src/services/db/` (all Prisma usage behind service functions — products, categories, brands, inventory, contacts, inquiries, media, CMS, appearance, SEO, analytics, logs, notifications, backups; auth/session services already live in `src/lib/auth/`).
+- Feature pages for the remaining 17 admin modules (`/admin/products`, `/admin/categories`, …) — sidebar links already exist in `src/app/admin/shell.tsx`.
+- Wire the top-bar global search input (currently a static placeholder) once a search service exists.
+- **E2E Telegram test with a real bot token:** `api.telegram.org` is unreachable from the current dev network (connection blocked). Upload/delivery must be verified from a network/deployment that can reach Telegram.
+- Later phases: modular cart/payment readiness (§3).
+- Note: `prisma/seed.ts` is idempotent (skips when a `SUPER_ADMIN` exists) — if `ADMIN_INITIAL_PASSWORD` is ever rotated, update the existing row rather than re-running the seed.

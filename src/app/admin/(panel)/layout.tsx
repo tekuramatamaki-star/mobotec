@@ -1,19 +1,21 @@
 /**
- * Protected Admin Panel Shell — /admin/layout.tsx
+ * Protected Admin Panel Shell — /admin/(panel)/layout.tsx
+ *
+ * Route group `(panel)` keeps the shell (sidebar + top bar) away from
+ * `/admin/login`, which stays a clean full-screen page outside this group.
+ * URLs are unaffected: group folders never appear in the route.
  *
  * - Gets the server session; the route-level guard (src/app/proxy.ts) already
  *   redirects unauthenticated requests to /admin/login.
  * - Passes the session to the client `AdminShell` (sidebar, top bar, logout).
  * - Renders the route's page as `children`.
  *
- * All /admin/* pages except /admin/login are protected by `proxy.ts`.
- *
  * This route is rendered dynamically on every request because it reads the
  * session cookie and user-specific data.
  */
 import { getSession } from '@/lib/auth/session'
 
-import { AdminShell } from './shell'
+import { AdminShell } from '../shell'
 
 interface AdminSessionShape {
   id: string

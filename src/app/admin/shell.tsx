@@ -82,18 +82,25 @@ export function AdminShell({
 
   return (
     <div className="flex h-full w-full bg-neutral-950 text-neutral-50">
-      {/* Sidebar (right side in RTL) */}
+      {/*
+        Sidebar (right edge in RTL).
+        - Mobile: fixed drawer anchored to `right-0`; closed state translates
+          +100% so it slides OFF-SCREEN to the right (negative would push it
+          left, over the content).
+        - Desktop (md+): `md:static` puts it back in the flex row so it occupies
+          real space and the main column never sits underneath it.
+      */}
       <aside
-        className={`fixed right-0 top-0 bottom-0 w-80 bg-neutral-900 border-l border-neutral-800 transform transition-transform duration-300 ${
-          drawerOpen ? 'translate-x-0' : '-translate-x-full'
-        } z-50 flex flex-col`}
+        className={`fixed top-0 bottom-0 right-0 z-50 w-80 bg-neutral-900 border-l border-neutral-800 flex flex-col transition-transform duration-300 ${
+          drawerOpen ? 'translate-x-0' : 'translate-x-full'
+        } md:static md:z-auto md:translate-x-0 md:w-72 lg:w-80 md:shrink-0`}
         aria-label="منوی اصلی"
       >
         <div className="flex items-center justify-between p-4 border-b border-neutral-800">
           <span className="font-bold text-yellow-400 text-lg">موبوتک</span>
           <button
             onClick={() => setDrawerOpen(false)}
-            className="p-1 text-neutral-400 hover:text-neutral-200"
+            className="p-1 text-neutral-400 hover:text-neutral-200 md:hidden"
             aria-label="بستن منو"
           >
             <X size={20} />
@@ -138,7 +145,7 @@ export function AdminShell({
         />
       )}
 
-      {/* Main content area */}
+      {/* Main content area — sits beside the sidebar on desktop, full-width on mobile */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top bar */}
         <header className="flex items-center justify-between p-4 border-b border-neutral-800 bg-neutral-950/80 backdrop-blur z-20 flex-shrink-0">
@@ -201,7 +208,9 @@ export function AdminShell({
         </nav>
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto p-6 md:p-8">{children}</main>
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
+          {children}
+        </main>
       </div>
     </div>
   )

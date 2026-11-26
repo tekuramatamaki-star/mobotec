@@ -97,8 +97,8 @@ function LoginForm() {
               autoComplete="username"
               required
               className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400 transition-colors"
-              dir="ltr"
-              placeholder="admin / email@example.com"
+              dir="auto"
+              placeholder="نام کاربری یا ایمیل"
             />
           </div>
 
