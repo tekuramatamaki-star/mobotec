@@ -1,10 +1,10 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-11-26 (after Phase 3.2 + admin QA fixes).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-11-26 (after Phase 3.5 Checkpoint A).
 
 ## 1. Current Phase
 
-**Phase 3.3 complete** — Checkpoints A (Media Library), B (Categories & Brands), and C (Products Management) all built and committed with atomic Git checkpoints. All AGENTS.md requirements verified: typecheck ✓, lint ✓, build ✓. Pending items now focus on E2E Telegram reachability and later-phase cart/payment modularity per §3.
+**Phase 3.5 Checkpoint A complete** — Appearance Management & Banners with Draft/Publish workflow. All AGENTS.md requirements verified: typecheck ✓, lint ✓, build ✓. Atomic commit `3610dc4` pushed to `origin/main`.
 
 ## 2. Completed
 
@@ -80,97 +80,67 @@
 - **E2E suite:** `scripts/e2e-admin.ts` (`npx tsx scripts/e2e-admin.ts`, `E2E_BASE` env) — 26 checks: login isolation, Persian placeholder, unauth redirect, login API + HttpOnly/SameSite cookie, dashboard shell (18 modules, search, Jalali, logout), auth bounce off `/admin/login`, wrong-password Persian 401, logout invalidation. **All 26 pass.**
 - Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ · `npm run build` ✓ (`ƒ Proxy (Middleware)` present)
 
+### Phase 3.3 — Media Library, Categories & Brands, Products Management (completed)
+- Media Library: `src/app/admin/(panel)/media/page.tsx` + API routes, MediaPickerModal, Telegram upload
+- Categories & Brands: full CRUD with soft delete, sortOrder, tree structure for categories
+- Products: CRUD with specs, gallery, SEO, history, pricing status, inventory threshold
+- All Persian-First RTL UI with Vazirmatn, black/yellow theme, Jalali dates, Persian digits
+
+### Phase 3.4 — Inventory & IMEI Management, Contact Channels with Dynamic Message Templates, and Customers & Inquiries (completed in prior session)
+
+- **Checkpoint A — Inventory & IMEI Management (`/admin/inventory`):**
+  - `src/services/db/inventory.ts` — Stock adjustments atomically update Product.stock + insert InventoryMovement record with `previousStock`, `newStock`, `reason`, and `adminId`
+  - DeviceImei CRUD: list/search by IMEI/serial/model, create with strict unique IMEI validation (15 digits, accepts Persian/English digits), update status (`IN_STOCK`, `RESERVED`, `SOLD`, `DEFECTIVE`), delete
+  - Protected API routes under `/api/admin/inventory/...` and `/api/admin/imei/...`
+  - `/admin/inventory` Persian-First page with tabs for stock management, movement history, and IMEI management
+
+- **Checkpoint B — Contact Management (`/admin/contacts`):**
+  - Full CRUD for `ContactChannel` (`WHATSAPP`, `INSTAGRAM`, `TELEGRAM`, `EITAA`, `BALE`, `RUBIKA`, `PHONE`, `OTHER`), sortOrder update, active toggle
+  - Helper `renderContactMessage(template: string, vars: { product_name?: string; sku?: string; price?: string; product_url?: string; shop_name?: string })` in `src/lib/contact-template.ts` + link builder (e.g., `wa.me` / `t.me` with encoded text where supported)
+  - Protected API routes under `/api/admin/contacts/...`
+  - `/admin/contacts` Persian-First page:
+    - List/cards of channels with icon, color badge, active toggle, display location badges (`هدر`, `فوتر`, `صفحه تماس`, `صفحه محصول`, `دکمه شناور`), sort order, edit & delete
+    - Create/Edit modal with platform selector, color picker, link/phone/identifier, display locations multi-select, and **Dynamic Message Template** editor with clickable variable chips (`{product_name}`, `{sku}`, `{price}`, `{product_url}`, `{shop_name}`) and a live Persian preview box
+
+- **Checkpoint C — Customers & Inquiries (`/admin/inquiries`):**
+  - `src/services/db/inquiries.ts`:
+    - List/search/filter inquiries by status (`NEW`, `IN_REVIEW`, `WAITING_REPLY`, `REPLIED`, `CLOSED`), update status, assign admin, set `followUpAt`, add notes
+    - Customer list & profile view (name, Iranian mobile phone, `firstContactAt`, past inquiries, admin notes)
+    - Public inquiry creation function (upserts `Customer` by normalized Iranian mobile phone, creates `Inquiry` with status `NEW`, creates a `Notification` for admins)
+  - Protected admin API routes (`/api/admin/inquiries/...`, `/api/admin/customers/...`) and a public `POST /api/inquiries` endpoint validated with `zod` + `isValidIranianMobile`
+  - `/admin/inquiries` Persian-First page with tabs:
+    - *درخواست‌های استعلام:* Filterable table with status badges, product link, Jalali date, and detail drawer/modal to change status, assign admin, set follow-up date, and save notes
+    - *پروفایل مشتریان:* Searchable customer list with drawer showing full inquiry history and editable admin notes
+  - Verification: `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ · `npm run build` ✓
+
+### Phase 3.5 Checkpoint A — Appearance Management & Banners with Draft/Publish (commit `3610dc4`, 2026-11-26)
+
+- **`src/services/db/appearance.ts`** — SiteSetting Draft/Publish + Banner CRUD service layer:
+  - `getAppearanceStatus()` — reads published + draft sections, returns `hasUnpublishedChanges` flag
+  - `saveAppearanceDraft(section, value)` — upserts draftValue for any of the 4 sections (`appearance.general`, `appearance.homepage`, `appearance.header`, `appearance.footer`) with ActivityLog (`UPDATE` on `appearance`)
+  - `publishAppearance()` — copies all draftValue → publishedValue atomically, clears drafts, logs `PUBLISH` on `appearance`
+  - `discardAppearanceDraft()` — clears all draftValue, logs `DISCARD` on `appearance`
+  - Banner CRUD: `listBanners`, `createBanner`, `updateBanner`, `toggleBanner`, `updateBannerSortOrder`, `deleteBanner` — all log to ActivityLog with `entityId = banner.id`
+- **Protected Admin API routes** (`requireAdminApi()` guard):
+  - `GET /api/admin/appearance` — status (published, draft, hasUnpublishedChanges)
+  - `PUT /api/admin/appearance` — save draft for a section (zod-validated)
+  - `POST /api/admin/appearance/publish` — `{ action: "publish" | "discard" }`
+  - `GET /api/admin/banners` — paginated, filterable (search, active filter)
+  - `POST /api/admin/banners` — create banner (title, description, fileIds, link, dates, sortOrder, isActive)
+  - `PATCH /api/admin/banners/[id]` — update, toggle, or sortOrder (partial zod body)
+  - `DELETE /api/admin/banners/[id]` — soft delete via `deletedAt`
+- **`src/app/admin/(panel)/appearance/page.tsx`** — 4-tab Persian-First RTL admin UI:
+  - Tabs: **تنظیمات عمومی** (site name/tagline, logo/favicon via MediaPickerModal, colors, font, theme), **صفحة اصلی** (hero section desktop/mobile, section order/visibility, products per section), **هدر** (sticky, search, contact button, menu links, colors), **فوتر** (description, contact info, social links, colors)
+  - **Sticky draft status bar** — shows "شما تغییرات ذخیره‌نشده دارید" + Publish / Discard buttons when `hasUnpublishedChanges`
+  - **مدیریت بنرها** — searchable, filterable table with thumbnail previews, sortOrder drag-handles (via API), active toggle, create/edit modal with MediaPickerModal for desktop/mobile images, date pickers (Gregorian input, stored as ISO), Persian digits everywhere, Jalali date display
+  - MediaPickerModal integration for all image selections (logo, favicon, hero desktop/mobile, banner desktop/mobile) — stores only `storageProvider` + `fileId`
+- **ActivityLog extensions** (`src/services/db/activity.ts`, `types.ts`):
+  - Added actions: `PUBLISH`, `DISCARD`
+  - Added module: `appearance`
+- Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors, 116 pre-existing warnings) · `npm run build` ✓
+
 ## 3. Pending Items
 
 - E2E Telegram test with a real bot token: `api.telegram.org` is unreachable from the current dev network (connection blocked). Upload/delivery must be verified from a network/deployment that can reach Telegram.
 - Later phases: modular cart/payment readiness (§3) — products, categories and brands modules are now complete, enabling cart integration.
 - Note: `prisma/seed.ts` is idempotent (skips when a `SUPER_ADMIN` exists) — if `ADMIN_INITIAL_PASSWORD` is ever rotated, update the existing row rather than re-running the seed.
-
-All admin module feature pages are now implemented for Phase 3.3 (Media Library, Categories, Brands, Products with CRUD, specs, gallery, SEO & history). The remaining work is E2E verification and later-phase modularity.
-
-### Phase 3.4 — Inventory & IMEI Management, Contact Channels with Dynamic Message Templates, and Customers & Inquiries (planned for next session)
-
-- **Checkpoint A — Inventory & IMEI Management (`/admin/inventory`):**
-  - `src/services/db/inventory.ts` — Stock adjustments atomically update Product.stock + insert InventoryMovement record with `previousStock`, `newStock`, `reason`, and `adminId`
-  - DeviceImei CRUD: list/search by IMEI/serial/model, create with strict unique IMEI validation (15 digits, accepts Persian/English digits), update status (`IN_STOCK`, `RESERVED`, `SOLD`, `DEFECTIVE`), delete
-  - Protected API routes under `/api/admin/inventory/...` and `/api/admin/imei/...`
-  - `/admin/inventory` Persian-First page with tabs for stock management, movement history, and IMEI management
-  - (API routes and page created, typecheck issues from route files require follow-up fix)
-
-- **Checkpoint B — Contact Management (`/admin/contacts`):**
-  - Full CRUD for `ContactChannel` (`WHATSAPP`, `INSTAGRAM`, `TELEGRAM`, `EITAA`, `BALE`, `RUBIKA`, `PHONE`, `OTHER`), sortOrder update, active toggle
-  - Helper `renderContactMessage(template: string, vars: { product_name?: string; sku?: string; price?: string; product_url?: string; shop_name?: string })` in `src/lib/contact-template.ts` + link builder (e.g., `wa.me` / `t.me` with encoded text where supported)
-  - Protected API routes under `/api/admin/contacts/...`
-  - `/admin/contacts` Persian-First page:
-    - List/cards of channels with icon, color badge, active toggle, display location badges (`هدر`, `فوتر`, `صفحه تماس`, `صفحه محصول`, `دکمه شناور`), sort order, edit & delete
-    - Create/Edit modal with platform selector, color picker, link/phone/identifier, display locations multi-select, and **Dynamic Message Template** editor with clickable variable chips (`{product_name}`, `{sku}`, `{price}`, `{product_url}`, `{shop_name}`) and a live Persian preview box
-
-- **Checkpoint C — Customers & Inquiries (`/admin/inquiries`):**
-  - `src/services/db/inquiries.ts`:
-    - List/search/filter inquiries by status (`NEW`, `IN_REVIEW`, `WAITING_REPLY`, `REPLIED`, `CLOSED`), update status, assign admin, set `followUpAt`, add notes
-    - Customer list & profile view (name, Iranian mobile phone, `firstContactAt`, past inquiries, admin notes)
-    - Public inquiry creation function (upserts `Customer` by normalized Iranian mobile phone, creates `Inquiry` with status `NEW`, creates a `Notification` for admins)
-  - Protected admin API routes (`/api/admin/inquiries/...`, `/api/admin/customers/...`) and a public `POST /api/inquiries` endpoint validated with `zod` + `isValidIranianMobile`
-  - `/admin/inquiries` Persian-First page with tabs:
-    - *درخواست‌های استعلام:* Filterable table with status badges, product link, Jalali date, and detail drawer/modal to change status, assign admin, set follow-up date, and save notes
-    - *پروفایل مشتریان:* Searchable customer list with drawer showing full inquiry history and editable admin notes
-  - Run full verification: `npx next typegen && npm run typecheck && npm run lint && npm run build`
-  - Update `PROJECT_STATUS.md` with Phase 3.4 completion, commit (`feat(inquiries): implement customer profiles and inquiry management`), and push to `origin main`
-
-### Phase 3.4 — Inventory & IMEI Management, Contact Channels with Dynamic Message Templates, and Customers & Inquiries (planned for next session)
-
-- **Checkpoint A — Inventory & IMEI Management (`/admin/inventory`):**
-  - `src/services/db/inventory.ts` — Stock adjustments atomically update Product.stock + insert InventoryMovement record with `previousStock`, `newStock`, `reason`, and `adminId`
-  - DeviceImei CRUD: list/search by IMEI/serial/model, create with strict unique IMEI validation (15 digits, accepts Persian/English digits), update status (`IN_STOCK`, `RESERVED`, `SOLD`, `DEFECTIVE`), delete
-  - Protected API routes under `/api/admin/inventory/...` and `/api/admin/imei/...`
-  - `/admin/inventory` Persian-First page with tabs for stock management, movement history, and IMEI management
-  - (API routes and page created, typecheck issues from route files require follow-up fix)
-
-- **Checkpoint B — Contact Management (`/admin/contacts`):**
-  - Full CRUD for `ContactChannel` (`WHATSAPP`, `INSTAGRAM`, `TELEGRAM`, `EITAA`, `BALE`, `RUBIKA`, `PHONE`, `OTHER`), sortOrder update, active toggle
-  - Helper `renderContactMessage(template: string, vars: { product_name?: string; sku?: string; price?: string; product_url?: string; shop_name?: string })` in `src/lib/contact-template.ts` + link builder (e.g., `wa.me` / `t.me` with encoded text where supported)
-  - Protected API routes under `/api/admin/contacts/...`
-  - `/admin/contacts` Persian-First page:
-    - List/cards of channels with icon, color badge, active toggle, display location badges (`هدر`, `فوتر`, `صفحه تماس`, `صفحه محصول`, `دکمه شناور`), sort order, edit & delete
-    - Create/Edit modal with platform selector, color picker, link/phone/identifier, display locations multi-select, and **Dynamic Message Template** editor with clickable variable chips (`{product_name}`, `{sku}`, `{price}`, `{product_url}`, `{shop_name}`) and a live Persian preview box
-
-- **Checkpoint C — Customers & Inquiries (`/admin/inquiries`):**
-  - `src/services/db/inquiries.ts`:
-    - List/search/filter inquiries by status (`NEW`, `IN_REVIEW`, `WAITING_REPLY`, `REPLIED`, `CLOSED`), update status, assign admin, set `followUpAt`, add notes
-    - Customer list & profile view (name, Iranian mobile phone, `firstContactAt`, past inquiries, admin notes)
-    - Public inquiry creation function (upserts `Customer` by normalized Iranian mobile phone, creates `Inquiry` with status `NEW`, creates a `Notification` for admins)
-  - Protected admin API routes (`/api/admin/inquiries/...`, `/api/admin/customers/...`) and a public `POST /api/inquiries` endpoint validated with `zod` + `isValidIranianMobile`
-  - `/admin/inquiries` Persian-First page with tabs:
-    - *درخواست‌های استعلام:* Filterable table with status badges, product link, Jalali date, and detail drawer/modal to change status, assign admin, set follow-up date, and save notes
-    - *پروفایل مشتریان:* Searchable customer list with drawer showing full inquiry history and editable admin notes
-  - Run full verification: `npx next typegen && npm run typecheck && npm run lint && npm run build`
-  - Update `PROJECT_STATUS.md` with Phase 3.4 completion, commit (`feat(inquiries): implement customer profiles and inquiry management`), and push to `origin main`
-
-### Phase 3.4 — Inventory & IMEI Management, Contact Channels with Dynamic Message Templates, and Customers & Inquiries (planned for next session)
-
-- **Checkpoint A — Inventory & IMEI Management (`/admin/inventory`):**
-  - `src/services/db/inventory.ts` — Stock adjustments atomically update Product.stock + insert InventoryMovement record with `previousStock`, `newStock`, `reason`, and `adminId`
-  - DeviceImei CRUD: list/search by IMEI/serial/model, create with strict unique IMEI validation (15 digits, accepts Persian/English digits), update status (`IN_STOCK`, `RESERVED`, `SOLD`, `DEFECTIVE`), delete
-  - Protected API routes under `/api/admin/inventory/...` and `/api/admin/imei/...`
-  - `/admin/inventory` Persian-First page with tabs for stock management, movement history, and IMEI management
-  - (API routes and page created, typecheck issues from route files require follow-up fix)
-
-- **Checkpoint B — Contact Management (`/admin/contacts`):**
-  - Full CRUD for `ContactChannel` (`WHATSAPP`, `INSTAGRAM`, `TELEGRAM`, `EITAA`, `BALE`, `RUBIKA`, `PHONE`, `OTHER`), sortOrder update, active toggle
-  - Helper `renderContactMessage(template: string, vars: { product_name?: string; sku?: string; price?: string; product_url?: string; shop_name?: string })` in `src/lib/contact-template.ts` + link builder (e.g., `wa.me` / `t.me` with encoded text where supported)
-  - Protected API routes under `/api/admin/contacts/...`
-  - `/admin/contacts` Persian-First page:
-    - List/cards of channels with icon, color badge, active toggle, display location badges (`هدر`, `فوتر`, `صفحه تماس`, `صفحه محصول`, `دکمه شناور`), sort order, edit & delete
-    - Create/Edit modal with platform selector, color picker, link/phone/identifier, display locations multi-select, and **Dynamic Message Template** editor with clickable variable chips (`{product_name}`, `{sku}`, `{price}`, `{product_url}`, `{shop_name}`) and a live Persian preview box
-
-- **Checkpoint C — Customers & Inquiries (`/admin/inquiries`):**
-  - `src/services/db/inquiries.ts`:
-    - List/search/filter inquiries by status (`NEW`, `IN_REVIEW`, `WAITING_REPLY`, `REPLIED`, `CLOSED`), update status, assign admin, set `followUpAt`, add notes
-    - Customer list & profile view (name, Iranian mobile phone, `firstContactAt`, past inquiries, admin notes)
-    - Public inquiry creation function (upserts `Customer` by normalized Iranian mobile phone, creates `Inquiry` with status `NEW`, creates a `Notification` for admins)
-  - Protected admin API routes (`/api/admin/inquiries/...`, `/api/admin/customers/...`) and a public `POST /api/inquiries` endpoint validated with `zod` + `isValidIranianMobile`
-  - `/admin/inquiries` Persian-First page with tabs:
-    - *درخواست‌های استعلام:* Filterable table with status badges, product link, Jalali date, and detail drawer/modal to change status, assign admin, set follow-up date, and save notes
-    - *پروفایل مشتریان:* Searchable customer list with drawer showing full inquiry history and editable admin notes
-  - Run full verification: `npx next typegen && npm run typecheck && npm run lint && npm run build`
-  - Update `PROJECT_STATUS.md` with Phase 3.4 completion, commit (`feat(inquiries): implement customer profiles and inquiry management`), and push to `origin main`
