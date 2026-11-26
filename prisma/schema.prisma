@@ -204,6 +204,9 @@ model Category {
   /// AGENTS.md §2: which storage provider `imageFileId` refers to.
   storageProvider String @default("telegram")
 
+  /// Human-readable category description (admin form field).
+  description String?
+
   /// Dynamic per-category spec keys: `[{ "key": "ram", "label": "رم", "type": "string" }]`.
   specTemplate Json
   seo          Json
