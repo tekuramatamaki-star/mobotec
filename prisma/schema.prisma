@@ -1,10 +1,34 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// Mobotech Admin Panel — complete enterprise schema (Phase 3.1).
 //
-// NOTE (Prisma ORM 7): connection URLs are no longer declared here.
-// - Migrations / CLI (direct connection): prisma7.config.ts -> datasource.url = DIRECT_URL
-// - Runtime queries (pooled connection): src/lib/prisma.ts -> PrismaClient adapter = DATABASE_URL
-// See https://pris.ly/d/config-datasource
+// Covers all 18 admin modules + future e-commerce readiness (AGENTS.md §3):
+//   1. Auth & RBAC        -> AdminUser, AdminSession
+//   2. Catalog            -> Category, Brand, Product, ProductImage, ProductHistory
+//   3. Inventory & IMEI   -> InventoryMovement, DeviceImei
+//   4. Contact & Inquiries-> ContactChannel, Customer, Inquiry
+//   5. Media              -> MediaAsset
+//   6. CMS                -> Page, Article, Faq
+//   7. Appearance         -> Banner, SiteSetting
+//   8. SEO                -> RedirectRule (per-page SEO lives in `seo Json` fields)
+//   9. Analytics          -> AnalyticsEvent
+//  10. Logs               -> ActivityLog
+//  11. Notifications      -> Notification
+//  12. Backups            -> BackupRecord
+//
+// Rules honored (AGENTS.md):
+//   §1  All DB access goes through Prisma — no vendor lock-in.
+//   §2  Every media-bearing model stores `storageProvider` (default "telegram")
+//       + a `fileId` field; never full URLs, never the bot token.
+//   §3  `price Int?` (Toman) + `isAvailable Boolean @default(true)` exist from day one;
+//       cart/checkout/payment are intentionally NOT modeled yet.
+//   §6  NO `url` / `directUrl` here (Prisma 7):
+//         - CLI / migrations  -> prisma7.config.ts (DIRECT_URL)
+//         - runtime queries   -> src/lib/prisma.ts  (DATABASE_URL, @prisma/adapter-pg)
+//   §7  Timestamps stored UTC/Gregorian; prices stored as Int in Toman;
+//       `deletedAt DateTime?` soft delete for Product/Category/Brand/Page/Article.
+
+// ---------------------------------------------------------------------------
+// Generator / datasource (Prisma 7: connection URLs live in prisma7.config.ts)
+// ---------------------------------------------------------------------------
 
 generator client {
   provider = "prisma-client"
@@ -13,4 +37,692 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+  PRODUCT_MANAGER
+  INVENTORY_MANAGER
+  CONTENT_MANAGER
+  SEO_MANAGER
+  VIEWER
+}
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PricingStatus {
+  REGULAR
+  SALE
+  CALL_FOR_PRICE
+  HIDDEN
+}
+
+enum InventoryMovementType {
+  INITIAL
+  IN
+  OUT
+  ADJUSTMENT
+}
+
+enum DeviceImeiStatus {
+  IN_STOCK
+  RESERVED
+  SOLD
+  DEFECTIVE
+}
+
+enum ContactChannelType {
+  WHATSAPP
+  INSTAGRAM
+  TELEGRAM
+  EITAA
+  BALE
+  RUBIKA
+  PHONE
+  OTHER
+}
+
+enum InquiryType {
+  PRODUCT_QUESTION
+  PRICE_INQUIRY
+  ORDER_SUPPORT
+  TECHNICAL_SUPPORT
+  COMPLAINT
+  PARTNERSHIP
+  OTHER
+}
+
+enum InquiryStatus {
+  NEW
+  IN_REVIEW
+  WAITING_REPLY
+  REPLIED
+  CLOSED
+}
+
+enum AnalyticsEventType {
+  PAGE_VIEW
+  PRODUCT_VIEW
+  CONTACT_CLICK
+}
+
+enum NotificationSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+enum BackupType {
+  MANUAL
+  AUTO
+}
+
+enum BackupStatus {
+  SUCCESS
+  FAILED
+}
+
+// ---------------------------------------------------------------------------
+// 1. Auth & RBAC
+// ---------------------------------------------------------------------------
+
+model AdminUser {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  username  String    @unique
+  passwordHash String
+
+  role AdminRole @default(VIEWER)
+  /// Fine-grained ACL overrides on top of the role (e.g. `{ "products:delete": true }`).
+  permissions Json
+
+  isActive           Boolean   @default(true)
+  twoFactorEnabled   Boolean   @default(false)
+  failedLoginAttempts Int      @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sessions           AdminSession[]
+  productHistories   ProductHistory[]
+  inventoryMovements InventoryMovement[]
+  assignedInquiries  Inquiry[]
+  activityLogs       ActivityLog[]
+  authoredArticles   Article[]
+
+  @@index([isActive])
+  @@index([role])
+}
+
+model AdminSession {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  adminId   String
+  admin     AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([adminId])
+  @@index([expiresAt])
+}
+
+// ---------------------------------------------------------------------------
+// 2. Catalog (multi-level categories, brands, products, media, audit trail)
+// ---------------------------------------------------------------------------
+
+model Category {
+  id       String  @id @default(cuid())
+  name     String
+  slug     String  @unique
+
+  /// Self-referencing tree: null = root category.
+  parentId String?
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryTree")
+
+  icon          String?
+  imageFileId   String?
+  /// AGENTS.md §2: which storage provider `imageFileId` refers to.
+  storageProvider String @default("telegram")
+
+  /// Dynamic per-category spec keys: `[{ "key": "ram", "label": "رم", "type": "string" }]`.
+  specTemplate Json
+  seo          Json
+
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+  deletedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Product[]
+
+  @@index([parentId])
+  @@index([isActive, sortOrder])
+  @@index([deletedAt])
+}
+
+model Brand {
+  id   String @id @default(cuid())
+  name String
+  slug String @unique
+
+  logoFileId      String?
+  /// AGENTS.md §2: which storage provider `logoFileId` refers to.
+  storageProvider String @default("telegram")
+
+  description String?
+  seo         Json
+
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+  deletedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Product[]
+
+  @@index([isActive, sortOrder])
+  @@index([deletedAt])
+}
+
+model Product {
+  id   String @id @default(cuid())
+  name String
+  slug String @unique
+  sku  String @unique
+
+  shortDescription String?
+  fullDescription  String?
+
+  // --- Pricing (AGENTS.md §3/§7: Int Toman, no cart/checkout yet) -----------
+  price           Int?
+  compareAtPrice  Int?
+  showPrice       Boolean       @default(true)
+  isAvailable     Boolean       @default(true)
+  pricingStatus   PricingStatus @default(REGULAR)
+
+  // --- Inventory ------------------------------------------------------------
+  stock             Int @default(0)
+  lowStockThreshold Int @default(5)
+
+  // --- Presentation ---------------------------------------------------------
+  specs          Json
+  tags           String[]      @default([])
+  status         ProductStatus @default(DRAFT)
+  isFeatured     Boolean       @default(false)
+  isNew          Boolean       @default(false)
+  showOnHome     Boolean       @default(false)
+  isRecommended  Boolean       @default(false)
+  customBadge    String?
+  sortOrder      Int           @default(0)
+  viewCount      Int           @default(0)
+  /// e.g. `{ "showWhatsApp": true, "phone": "0912..." }`.
+  contactSettings Json
+  seo              Json
+
+  // --- Relations ------------------------------------------------------------
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  brandId    String?
+  brand      Brand?   @relation(fields: [brandId], references: [id], onDelete: SetNull)
+
+  deletedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  images            ProductImage[]
+  history           ProductHistory[]
+  inventoryMovements InventoryMovement[]
+  imeiDevices       DeviceImei[]
+  inquiries         Inquiry[]
+  analyticsEvents   AnalyticsEvent[]
+
+  @@index([categoryId])
+  @@index([brandId])
+  @@index([status, deletedAt])
+  @@index([isFeatured])
+  @@index([showOnHome])
+  @@index([isAvailable])
+  @@index([stock])
+  @@index([sortOrder])
+  @@index([createdAt])
+}
+
+model ProductImage {
+  id        String @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  storageProvider String @default("telegram")
+  fileId          String
+
+  altText   String?
+  sortOrder Int     @default(0)
+  isPrimary Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  @@index([productId, sortOrder])
+  @@index([fileId])
+}
+
+/// Field-level audit trail of product edits (who changed what, old -> new).
+model ProductHistory {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  adminId   String
+  /// Restrict: audit history must never be silently destroyed by an admin delete.
+  admin     AdminUser @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  field    String
+  oldValue Json?
+  newValue Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([productId, createdAt])
+  @@index([adminId])
+}
+
+// ---------------------------------------------------------------------------
+// 3. Inventory & IMEI
+// ---------------------------------------------------------------------------
+
+model InventoryMovement {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  type          InventoryMovementType
+  quantityChange Int
+  previousStock  Int
+  newStock       Int
+  reason String?
+
+  adminId String
+  /// Restrict: stock history is immutable audit data.
+  admin   AdminUser @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+
+  @@index([productId, createdAt])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model DeviceImei {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  imei         String @unique
+  serialNumber String?
+  model        String?
+  color        String?
+  storage      String?
+  status       DeviceImeiStatus @default(IN_STOCK)
+
+  entryDate DateTime @default(now())
+  notes     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([productId])
+  @@index([status])
+  @@index([entryDate])
+}
+
+// ---------------------------------------------------------------------------
+// 4. Contact & Inquiries
+// ---------------------------------------------------------------------------
+
+model ContactChannel {
+  id   String            @id @default(cuid())
+  name String
+  type ContactChannelType
+
+  icon  String?
+  color String?
+
+  link           String?
+  phoneNumber    String?
+  identifier     String?
+  messageTemplate String?
+
+  /// Where this channel is rendered, e.g. `["header", "footer", "product"]`.
+  displayLocations String[] @default([])
+
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  analyticsEvents AnalyticsEvent[]
+
+  @@index([isActive, sortOrder])
+}
+
+model Customer {
+  id   String @id @default(cuid())
+  name String
+  /// Normalized Iranian mobile (`09xxxxxxxxx`), unique per person.
+  phone String @unique
+  notes String?
+
+  firstContactAt DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  inquiries Inquiry[]
+
+  @@index([createdAt])
+}
+
+model Inquiry {
+  id         String @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  type        InquiryType
+  description String
+  status      InquiryStatus @default(NEW)
+
+  assignedAdminId String?
+  assignedAdmin   AdminUser? @relation(fields: [assignedAdminId], references: [id], onDelete: SetNull)
+
+  followUpAt DateTime?
+  notes      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([productId])
+  @@index([status])
+  @@index([assignedAdminId])
+  @@index([followUpAt])
+  @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// 5. Media
+// ---------------------------------------------------------------------------
+
+model MediaAsset {
+  id String @id @default(cuid())
+
+  storageProvider String @default("telegram")
+  fileId          String @unique
+
+  filename  String
+  mimeType  String
+  sizeBytes Int
+  width     Int?
+  height    Int?
+  altText   String?
+
+  /// Free-form bucket, e.g. "products", "banners", "articles".
+  category String?
+
+  createdAt DateTime @default(now())
+
+  @@index([category])
+  @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// 6. CMS (pages, articles, FAQ)
+// ---------------------------------------------------------------------------
+
+model Page {
+  id    String @id @default(cuid())
+  title String
+  slug  String @unique
+
+  content Json
+  seo     Json
+
+  status    ContentStatus @default(DRAFT)
+  deletedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, deletedAt])
+}
+
+model Article {
+  id    String @id @default(cuid())
+  title String
+  slug  String @unique
+
+  content Json
+
+  coverFileId String?
+  /// AGENTS.md §2: which storage provider `coverFileId` refers to.
+  storageProvider String @default("telegram")
+
+  authorId String
+  /// Restrict: editorial attribution must not vanish with the author account.
+  author   AdminUser @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  category String?
+  tags     String[] @default([])
+  seo      Json
+
+  publishedAt DateTime?
+  status      ContentStatus @default(DRAFT)
+  deletedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([authorId])
+  @@index([status, publishedAt])
+  @@index([deletedAt])
+}
+
+model Faq {
+  id       String @id @default(cuid())
+  question String
+  answer   String
+
+  category String?
+
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@index([category])
+}
+
+// ---------------------------------------------------------------------------
+// 7. Appearance (banners + key/value site settings)
+// ---------------------------------------------------------------------------
+
+model Banner {
+  id          String  @id @default(cuid())
+  title       String
+  description String?
+
+  /// AGENTS.md §2: applies to BOTH `desktopFileId` and `mobileFileId`.
+  storageProvider String @default("telegram")
+  desktopFileId   String?
+  mobileFileId    String?
+
+  link String?
+
+  startsAt DateTime?
+  endsAt   DateTime?
+
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@index([startsAt, endsAt])
+}
+
+/// Draft/publish workflow for global UI settings (theme, contact info, SEO defaults...).
+model SiteSetting {
+  id  String @id @default(cuid())
+  key String @unique
+
+  draftValue     Json
+  publishedValue Json
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// 8. SEO
+// ---------------------------------------------------------------------------
+
+model RedirectRule {
+  id String @id @default(cuid())
+
+  fromPath   String @unique
+  toPath     String
+  /// 301 (permanent) by default; 302/307/308 validated at the app layer (zod).
+  statusCode Int    @default(301)
+
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+}
+
+// ---------------------------------------------------------------------------
+// 9. Analytics
+// ---------------------------------------------------------------------------
+
+model AnalyticsEvent {
+  id   String            @id @default(cuid())
+  type AnalyticsEventType
+
+  productId String?
+  product   Product?          @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  channelId String?
+  channel   ContactChannel?   @relation(fields: [channelId], references: [id], onDelete: SetNull)
+
+  path String
+
+  deviceType String?
+  os         String?
+  referrer   String?
+
+  createdAt DateTime @default(now())
+
+  @@index([type, createdAt])
+  @@index([productId])
+  @@index([channelId])
+  @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// 10. Logs
+// ---------------------------------------------------------------------------
+
+/// Who changed which entity in which module (before/after snapshots as JSON).
+model ActivityLog {
+  id String @id @default(cuid())
+
+  adminId String
+  /// Restrict: audit logs are immutable — deactivate users instead of deleting them.
+  admin   AdminUser @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  action  String
+  module  String
+  entityId String?
+
+  beforeData Json?
+  afterData  Json?
+
+  ip String?
+
+  createdAt DateTime @default(now())
+
+  @@index([adminId])
+  @@index([module, createdAt])
+  @@index([entityId])
+  @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// 11. Notifications
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id       String @id @default(cuid())
+  title    String
+  message  String
+  severity NotificationSeverity @default(INFO)
+  isRead   Boolean @default(false)
+
+  /// Empty array = broadcast to every admin role.
+  targetRoles String[] @default([])
+
+  createdAt DateTime @default(now())
+
+  @@index([isRead, createdAt])
+  @@index([severity])
+}
+
+// ---------------------------------------------------------------------------
+// 12. Backups
+// ---------------------------------------------------------------------------
+
+model BackupRecord {
+  id       String @id @default(cuid())
+  filename String
+  sizeBytes Int
+
+  type   BackupType
+  status BackupStatus
+
+  storageLocation String
+  checksum        String?
+
+  createdAt DateTime @default(now())
+
+  @@index([status])
+  @@index([createdAt])
 }
