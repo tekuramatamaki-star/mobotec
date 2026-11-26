@@ -55,7 +55,12 @@ You are acting as a **Principal Full-Stack Engineer** building a production-grad
 - **Typecheck Order:** Before running `npm run typecheck`, run `npx next typegen` if `.next/types` is missing.
 - **Session Handoff (`PROJECT_STATUS.md`):** At the end of every completed task or phase, update `PROJECT_STATUS.md` in the root directory with: (1) Current Phase, (2) Completed files/features, (3) Pending items. Read `PROJECT_STATUS.md` at the start of every new session.
 - **Auto Push to Remote:** After creating a verified atomic Git commit, run `git push -u origin main` (or current active branch) so all progress is backed up to the `mobotec` repository. If remote `origin` is not configured yet, notify the user instead of failing.
-
+## 7. Persian-First & Iranian Localization Standards (Admin & Public)
+- **Language & Direction:** 100% Persian UI (`lang="fa" dir="rtl"`), `Vazirmatn` font, zero unnecessary English labels.
+- **Dates & Timezone:** Store all timestamps in UTC/Gregorian in PostgreSQL. Render all UI dates in **Jalali (Shamsi)** calendar with `Asia/Tehran` timezone and 24-hour clock.
+- **Currency & Numbers:** Store prices in unified **Toman** (`BigInt` or `Int` in DB). Display Persian digits in UI; accept both Persian and English digits in all inputs.
+- **Search & Validation:** Normalize Persian `ی/ي` and `ک/ك` and half-spaces (ZWNJ) in search queries. Validate Iranian mobile numbers (`09xxxxxxxxx`).
+- **Soft Delete:** Major entities (Product, Category, Brand, Page, Article) must use `deletedAt DateTime?` for Trash & Recovery instead of immediate hard deletion.
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
