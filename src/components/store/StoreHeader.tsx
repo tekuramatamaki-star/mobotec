@@ -112,13 +112,11 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
               className="h-8 w-auto object-contain"
             />
           ) : (
-            <div className="flex items-center gap-1">
-              <div className="flex items-center gap-1 px-2 py-1 rounded bg-yellow-400 text-neutral-950 text-xs font-bold">
-                موبوتک
-              </div>
+            <div className="flex items-center gap-1 px-2 py-1 rounded bg-yellow-400 text-neutral-950 text-xs font-bold">
+              موبوتک
             </div>
           )}
-          <span className="text-xs md:text-sm font-semibold leading-tight">
+          <span className="hidden md:inline text-xs md:text-sm font-semibold leading-tight">
             {shell.siteName}
           </span>
         </Link>

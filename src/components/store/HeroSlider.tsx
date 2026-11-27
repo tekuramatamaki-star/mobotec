@@ -108,7 +108,7 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
             href={current.link ?? "/products"}
             className="inline-flex items-center gap-2 px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg text-sm transition-colors"
           >
-            ب Brandenها را ببینید
+            برندها را ببینید
             <ChevronRight size={16} />
           </Link>
         </div>

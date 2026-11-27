@@ -9,7 +9,7 @@ const vazirmatn = Vazirmatn({
 
 export const metadata: Metadata = {
   title: "موبوتک | پنل مدیریت",
-  description: "پنل مدیریتுமی موبوتک",
+  description: "پنل مدیریت فروشگاه موبوتک",
 };
 
 export default function RootLayout({

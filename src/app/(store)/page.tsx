@@ -58,7 +58,7 @@ export default async function HomePage() {
   const orderedSections = sections.filter((s) => sectionVisibility[s.key] !== false);
 
   return (
-    <div className="flex flex-col h-full bg-neutral-950 text-neutral-50">
+    <div className="flex flex-col h-full bg-[#0A0A0A] text-neutral-50">
       <StoreHeader
         shell={shell}
         headerChannels={[]}
@@ -95,7 +95,18 @@ function HeroSection({ banners }: { banners: BannerDto[] }) {
 
 function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
   const visible = categories.slice(0, 7);
-  if (visible.length === 0) return null;
+  if (visible.length === 0) {
+    return (
+      <div className="px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-bold text-neutral-100">دسته‌بندی‌ها</h2>
+        </div>
+        <div className="flex items-center justify-center py-16">
+          <p className="text-neutral-500">دسته‌بندی ثبت نشده است.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="px-4 sm:px-6 lg:px-8">
@@ -134,7 +145,18 @@ function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
 
 function BrandsSection({ brands }: { brands: BrandDto[] }) {
   const visible = brands.slice(0, 8);
-  if (visible.length === 0) return null;
+  if (visible.length === 0) {
+    return (
+      <div className="px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-bold text-neutral-100">محبوب‌ترین برندها</h2>
+        </div>
+        <div className="flex items-center justify-center py-16">
+          <p className="text-neutral-500">برند ثبت نشده است.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="px-4 sm:px-6 lg:px-8">

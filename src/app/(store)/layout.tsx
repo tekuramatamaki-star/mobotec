@@ -10,10 +10,16 @@
  */
 import { getStorefrontShellData } from "@/services/db/storefront";
 import Link from "next/link";
+import type { Metadata } from "next";
 
 interface StoreLayoutProps {
   children: React.ReactNode;
 }
+
+export const metadata: Metadata = {
+  title: "موبوتک | فروشگاه موبایل و لوازم جانبی",
+  description: "فروشگاه موبوتک - خرید موبایل، تبلت و لوازم جانبی با ضمانت اصالت و بهترین قیمت",
+};
 
 export default async function StoreLayout({
   children,
