@@ -24,7 +24,10 @@ export type ActivityModule =
   | "analytics"
   | "users"
   | "logs"
-  | "notifications";
+  | "notifications"
+  | "trash"
+  | "settings"
+  | "backups";
 
 // ---------------------------------------------------------------------------
 // Pagination

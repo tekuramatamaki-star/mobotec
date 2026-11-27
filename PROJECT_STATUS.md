@@ -1,12 +1,12 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-11-26 (after Phase 3.6 Checkpoint A — Phase 3.6 in progress).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-11-27 (after Phase 3.6 Checkpoint B — Phase 3 complete).
 
 ## 1. Current Phase
 
-**Phase 3.6 Checkpoint A complete** — Users & Security (RBAC), Activity Logs, and Notifications. Built, verified, committed, and pushed to `origin/main`.
+**Phase 3 complete** — All 18 admin modules built, verified, committed, and pushed to `origin/main`. Ready for **Phase 4 (Public Storefront)**.
 
-**Phase 3.5 complete** — Checkpoints A (Appearance Management & Banners), B (Content Management: Pages, Articles, FAQ), and C (SEO Management, Analytics & Reports, Live Dashboard Upgrade) all built, verified, committed, and pushed to `origin/main`.
+**Phase 3.6 Checkpoint B complete** — Trash & Recovery, System Settings, and Backup & Restore Center.
 
 ## 2. Completed
 
@@ -261,8 +261,54 @@
 - **ActivityLog extensions:** Modules `users`, `logs`, `notifications` added to `ActivityModule` type
 - Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (all routes generated, no errors)
 
+### Phase 3.6 Checkpoint B — Trash & Recovery, System Settings, Backup & Restore (2026-11-27)
+
+- **`src/services/db/trash.ts`** — Trash & Recovery service:
+  - `listTrashItems()` — paginated soft-deleted items across Product, Category, Brand, Page, Article with dependent counts
+  - `restoreTrashItem()` — sets `deletedAt = null`, logs to ActivityLog
+  - `permanentDeleteTrashItem()` — hard delete with dependency safety checks
+  - `purgeOldTrash()` — age-based cleanup of items older than N days
+- **Protected Admin API routes** (`requireAdminApi(["SUPER_ADMIN", "ADMIN"])`):
+  - `GET/POST /api/admin/trash` — list + restore/permanent-delete
+  - `POST /api/admin/trash/purge` — purge old items (SUPER_ADMIN only)
+- **`src/app/admin/(panel)/trash/page.tsx`** — Persian-First UI:
+  - Filter tabs by entity type (همه، محصولات، دسته‌بندی‌ها، برندها، صفحات، مقالات)
+  - Jalali deletion date, Restore button, Permanent Delete button with warning confirmation
+
+- **`src/services/db/settings.ts`** — System Settings service:
+  - `get/updateGeneralSettings()` — shop name, domain, timezone, currency, contact info via `system.general`
+  - `get/updateTechnicalSettings()` — maintenance mode toggle via `system.technical`
+  - `get/updateBackupSchedule()` — auto-backup schedule via `system.backupSchedule`
+  - `clearCache()` — `revalidatePath` for cache clearing
+  - `getSystemHealth()` — DB connectivity, storage/telegram presence booleans, record counts (no secrets exposed)
+- **Protected Admin API routes** (`requireAdminApi(["SUPER_ADMIN", "ADMIN"])`):
+  - `GET/PUT/PATCH/POST /api/admin/settings` — settings CRUD + cache clear
+  - `GET /api/admin/settings/health` — system health check
+- **`src/app/admin/(panel)/settings/page.tsx`** — 3-tab Persian-First UI:
+  - *تنظیمات عمومی* — shop settings with edit modal
+  - *تنظیمات فنی و سلامت سیستم* — maintenance mode, cache clear
+  - *وضعیت اتصالات* — read-only masked status badges (DB, storage, telegram, record counts)
+
+- **`src/services/db/backups.ts`** — Backup & Restore service:
+  - `createBackupSnapshot()` — versioned JSON export with SHA-256 checksum, records BackupRecord
+  - `restoreBackupSnapshot()` — validates checksum, creates pre-restore safety snapshot, restores in transaction
+  - `listBackups()` / `deleteBackup()` — history management
+  - `validateBackupPayload()` — standalone validation utility
+- **Protected Admin API routes** (`requireAdminApi(["SUPER_ADMIN"])`):
+  - `GET/POST /api/admin/backups` — list + create (downloadable JSON)
+  - `POST /api/admin/backups/restore` — restore from uploaded JSON
+  - `DELETE /api/admin/backups/[id]` — delete backup record
+- **`src/app/admin/(panel)/backups/page.tsx`** — Persian-First UI:
+  - «ایجاد و دانلود بکاپ کامل» button with download
+  - Backup history table (filename, size in Persian digits, Jalali date, status, checksum, delete)
+  - Auto-backup schedule form
+  - Multi-step Restore flow: آپلود → پیش‌نمایش → تأیید نهایی
+
+- **ActivityLog extensions:** Modules `trash`, `settings`, `backups` added to `ActivityModule` type
+- Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (57 routes generated)
+
 ## 3. Pending Items
 
 - E2E Telegram test with a real bot token: `api.telegram.org` is unreachable from the current dev network (connection blocked). Upload/delivery must be verified from a network/deployment that can reach Telegram.
-- Later phases: modular cart/payment readiness (§3) — products, categories and brands modules are now complete, enabling cart integration.
+- **Phase 3 (18-Module Admin Panel) is 100% complete.** Ready for **Phase 4 (Public Storefront)**.
 - Note: `prisma/seed.ts` is idempotent (skips when a `SUPER_ADMIN` exists) — if `ADMIN_INITIAL_PASSWORD` is ever rotated, update the existing row rather than re-running the seed.
