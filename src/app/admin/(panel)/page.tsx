@@ -14,6 +14,7 @@ import { getDashboardRecentInquiries } from "@/services/db/dashboard";
 import { getDashboardRecentActivities } from "@/services/db/dashboard";
 import { getDashboardBackupStatus } from "@/services/db/dashboard";
 import { getDashboardLowStockAlerts } from "@/services/db/dashboard";
+import { persianRoleLabel } from "@/lib/auth/roles";
 import { formatJalaliDate, toPersianDigits } from "@/lib/persian";
 import { requireAdmin } from "@/lib/auth/guard";
 
@@ -70,7 +71,7 @@ export default async function DashboardPage() {
       <div>
         <h1 className="text-2xl font-bold text-neutral-50">داشبورد مدیریت</h1>
         <p className="mt-1 text-neutral-400">
-          خوش آمدید، {admin.username} ({admin.role})
+          خوش آمدید، {admin.username} ({persianRoleLabel(admin.role)})
         </p>
       </div>
 

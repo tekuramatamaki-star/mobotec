@@ -21,7 +21,10 @@ export type ActivityModule =
   | "appearance"
   | "content"
   | "seo"
-  | "analytics";
+  | "analytics"
+  | "users"
+  | "logs"
+  | "notifications";
 
 // ---------------------------------------------------------------------------
 // Pagination

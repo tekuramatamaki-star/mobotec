@@ -1,8 +1,10 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-11-26 (after Phase 3.5 Checkpoint C — Phase 3.5 complete).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-11-26 (after Phase 3.6 Checkpoint A — Phase 3.6 in progress).
 
 ## 1. Current Phase
+
+**Phase 3.6 Checkpoint A complete** — Users & Security (RBAC), Activity Logs, and Notifications. Built, verified, committed, and pushed to `origin/main`.
 
 **Phase 3.5 complete** — Checkpoints A (Appearance Management & Banners), B (Content Management: Pages, Articles, FAQ), and C (SEO Management, Analytics & Reports, Live Dashboard Upgrade) all built, verified, committed, and pushed to `origin/main`.
 
@@ -225,6 +227,39 @@
 
 - **ActivityLog extensions:** Modules `seo` and `analytics` added to `ActivityModule` type
 - Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (all 42 routes + sitemap.xml + robots.txt generated)
+
+### Phase 3.6 Checkpoint A — Users & Security, Activity Logs, Notifications (2026-11-26)
+
+- **`src/lib/auth/roles.ts`** — Persian role map (`SUPER_ADMIN`: `مدیر کل`, `ADMIN`: `مدیر`, `PRODUCT_MANAGER`: `مدیر محصولات`, `INVENTORY_MANAGER`: `مدیر انبار`, `CONTENT_MANAGER`: `مدیر محتوا`, `SEO_MANAGER`: `مدیر سئو`, `VIEWER`: `ناظر`) with `persianRoleLabel()` and `roleBadgeColor()` helpers
+- **`src/app/admin/shell.tsx`** + **`src/app/admin/(panel)/page.tsx`** — Role badges and dashboard greeting now display in Persian instead of raw English enums
+- **`src/services/db/users.ts`** — Users & Security service:
+  - List admins (excludes `passwordHash`), create admin (hashes via `src/lib/auth/password.ts`), update role/permissions/isActive
+  - Reset password, unlock locked accounts (`failedLoginAttempts = 0`, `lockedUntil = null`), revoke all sessions (`deleteMany` on `AdminSession`)
+  - Prevents deleting/deactivating the last active `SUPER_ADMIN` or self-demotion
+  - All mutations log to ActivityLog with `module: "users"`
+- **Protected Admin API routes** (`requireAdminApi(["SUPER_ADMIN", "ADMIN"])` / `requireAdminApi()`):
+  - `GET/POST /api/admin/users` — paginated list + create
+  - `GET/PATCH/POST/DELETE /api/admin/users/[id]` — get/update + actions: `reset-password`, `unlock`, `revoke-sessions`, `deactivate`
+- **`src/app/admin/(panel)/users/page.tsx`** — Persian-First UI:
+  - Admin table (username, email, Persian role badge, permissions count, status, Jalali `lastLoginAt`, active session count)
+  - Create/Edit modal with per-module permission checkboxes
+  - Reset Password modal, Unlock button, "خروج از همه دستگاه‌ها" action
+- **`src/services/db/logs.ts`** — Activity Logs service:
+  - Paginated read-only query over `ActivityLog` with filters: admin, module, action, date range, search
+  - Append-only (no delete/edit API)
+  - `getLogModules()`, `getLogActions()`, `getLogAdmins()` for filter dropdowns
+  - `formatJsonDiff()` utility for before/after JSON diff display
+- **`src/app/api/admin/logs/route.ts`** — GET only (append-only audit trail)
+- **`src/app/admin/(panel)/logs/page.tsx`** — Filter bar, Persian table with Jalali timestamp, admin name, module, action badge, IP, detail modal with formatted JSON diff, CSV export with UTF-8 BOM (`\uFEFF`)
+- **`src/services/db/notifications.ts`** — Notifications service:
+  - List filtered by severity (`INFO`, `WARNING`, `CRITICAL`) and read status
+  - Mark single as read, mark all as read, delete read notifications
+  - All mutations log to ActivityLog with `module: "notifications"`
+- **`src/app/api/admin/notifications/route.ts`** — GET/POST (list + mark-read/mark-all-read/delete-read actions)
+- **`src/app/admin/(panel)/notifications/page.tsx`** — Severity badges, Jalali dates, unread filter, "علامت‌گذاری همه به‌عنوان خوانده‌شده" button
+- **`src/lib/format-json-diff.ts`** — Pure utility for JSON diff display (safe for client components, no Prisma import)
+- **ActivityLog extensions:** Modules `users`, `logs`, `notifications` added to `ActivityModule` type
+- Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (all routes generated, no errors)
 
 ## 3. Pending Items
 

@@ -28,6 +28,7 @@ import {
 } from 'lucide-react'
 
 import { formatJalaliDate } from '@/lib/persian'
+import { persianRoleLabel, roleBadgeColor } from '@/lib/auth/roles'
 
 interface AdminSessionShape {
   id: string
@@ -124,8 +125,12 @@ export function AdminShell({
         </nav>
 
         <div className="p-4 border-t border-neutral-800">
-          <div className="text-xs text-neutral-500 mb-3">
-            {session?.role}
+          <div className="flex items-center gap-2">
+            <span
+              className={`text-xs font-semibold px-2 py-1 rounded border ${roleBadgeColor(session?.role)}`}
+            >
+              {persianRoleLabel(session?.role)}
+            </span>
           </div>
           <button
             onClick={handleLogout}
