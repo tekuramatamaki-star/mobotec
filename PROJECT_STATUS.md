@@ -1,10 +1,12 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-11-27 (after Phase 3.6 Checkpoint B — Phase 3 complete).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-11-27 (after Phase 4 Checkpoint A).
 
 ## 1. Current Phase
 
-**Phase 3 complete** — All 18 admin modules built, verified, committed, and pushed to `origin/main`. Ready for **Phase 4 (Public Storefront)**.
+**Phase 4 Checkpoint A complete** — Public Storefront Shell & Dynamic Homepage.
+
+**Phase 3 complete** — All 18 admin modules built, verified, committed, and pushed to `origin/main`.
 
 **Phase 3.6 Checkpoint B complete** — Trash & Recovery, System Settings, and Backup & Restore Center.
 
@@ -307,8 +309,53 @@
 - **ActivityLog extensions:** Modules `trash`, `settings`, `backups` added to `ActivityModule` type
 - Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (57 routes generated)
 
+### Phase 4 Checkpoint A — Public Storefront Shell & Dynamic Homepage (2026-11-27)
+
+- **`src/services/db/storefront.ts`** — Public data service:
+  - `getStorefrontShellData()` — merges `system.general`, `system.technical`, `appearance.general/header/footer/homepage` SiteSetting keys
+  - `getContactChannelsByLocation()` — ContactChannels grouped by `header`/`footer`/`floating` display locations
+  - `getNavCategories()` — active Category tree with children
+  - `getActiveBrands()` — active Brands with logo fileId
+  - `getNewestProducts()` / `getFeaturedProducts()` / `getRecommendedProducts()` — ProductCardDto with primary image, brand, discount
+  - `getLatestArticles()` — published Articles with cover image + Jalali dates
+  - `getHomepageData()` — combined homepage data
+  - All images via `/api/media/[fileId]`; no secrets exposed
+
+- **`src/app/(store)/layout.tsx`** — Storefront route group layout:
+  - Maintenance mode screen when `system.technical.maintenanceMode` is true
+  - Black & Yellow dark theme, Vazirmatn font, `lang="fa" dir="rtl"`
+
+- **`src/components/store/StoreHeader.tsx`** — Sticky header (two-row):
+  - Top row: mobile drawer trigger, Mobotech logo (dynamic SVG/text), central rounded search bar, quick contact button
+  - Bottom nav row: دسته‌بندی کالاها dropdown + محصولات/وبلاگ/سوالات متداول/تماس با ما links
+
+- **`src/components/store/StoreFooter.tsx`** — Footer:
+  - 4-item trust strip (اصالت کالا، ارسال سریع، مشاوره تخصصی خرید، ۷ روز ضمانت بازگشت)
+  - Brand column + dynamic social icons, 2 link columns, dynamic «ارتباط با ما» column
+  - Mobotech copyright (`© ۱۴۰۵ — تمامی حقوق برای فروشگاه موبوتک محفوظ است.`)
+
+- **`src/components/store/MobileBottomNav.tsx`** — Fixed bottom nav: خانه، محصولات، وبلاگ، تماس با ما
+
+- **`src/components/store/FloatingContactWidget.tsx`** — Floating contact action buttons (header/floating channels)
+
+- **`src/components/store/ProductCard.tsx`** — Product card:
+  - Square image via `/api/media/[fileId]`, brand label, 2-line clamped title
+  - Discount badge, crossed-out old price + Toman price or «استعلام قیمت»
+
+- **`src/components/store/HeroSlider.tsx`** — Hero carousel:
+  - 16:7 rounded-3xl, desktop/mobile banner support, dark gradient overlay
+  - Title, subtitle, yellow CTA, dots + prev/next arrows
+  - Default Mobotech welcome hero when no banners exist
+
+- **`src/app/(store)/page.tsx`** — Dynamic homepage:
+  - Respects `appearance.homepage` section toggles/order
+  - Hero Slider, Categories Strip, Newest Products, Popular Brands, Featured Products, Trust Strip, Latest Articles
+
+- **Removed:** `src/app/page.tsx` (starter page)
+
+- Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (57 routes including `/`, `/robots.txt`, `/sitemap.xml`)
+
 ## 3. Pending Items
 
 - E2E Telegram test with a real bot token: `api.telegram.org` is unreachable from the current dev network (connection blocked). Upload/delivery must be verified from a network/deployment that can reach Telegram.
-- **Phase 3 (18-Module Admin Panel) is 100% complete.** Ready for **Phase 4 (Public Storefront)**.
 - Note: `prisma/seed.ts` is idempotent (skips when a `SUPER_ADMIN` exists) — if `ADMIN_INITIAL_PASSWORD` is ever rotated, update the existing row rather than re-running the seed.
