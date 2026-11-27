@@ -225,7 +225,7 @@ function TrustStripSection() {
   const trustItems = [
     {
       icon: (
-        <svg className="w-6 h-6 text-[#facc15]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <svg className="w-6 h-6 text-[#facc15]" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
           <path d="M20 6L9 17l-5-5" />
         </svg>
       ),
@@ -234,7 +234,7 @@ function TrustStripSection() {
     },
     {
       icon: (
-        <svg className="w-6 h-6 text-[#facc15]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <svg className="w-6 h-6 text-[#facc15]" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
           <path d="M17.817 13.547l1.815 4.537a.5.5 0 0 1-.635.56l-2.318-.58a.5.5 0 0 0-.5-.09L9 16l-3.571-.893a.5.5 0 0 1-.5-.893l3.428-3.714a.5.5 0 0 1 .714 0l2.321 2.143a.5.5 0 0 0 .699.09l3.857-.964a.5.5 0 0 1 .635.56M4 15v-2c0-.55.45-1 1-1h9c.55 0 1 .45 1 1v2m-8.5-1h9c.55 0 1-.45 1-1v-4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1Z" />
         </svg>
       ),
@@ -243,7 +243,7 @@ function TrustStripSection() {
     },
     {
       icon: (
-        <svg className="w-6 h-6 text-[#facc15]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <svg className="w-6 h-6 text-[#facc15]" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
           <path d="M21 11.5a8.38 8.38 0 0 1-.993 8.3l-4.76 4.76a2 2 0 0 1-2.828 0l-4.244-4.244a8 8 0 1 1 11.314 0z" />
           <path d="M18.5 4.5a2.5 2.5 0 1 0 0 5" />
         </svg>
@@ -253,7 +253,7 @@ function TrustStripSection() {
     },
     {
       icon: (
-        <svg className="w-6 h-6 text-[#facc15]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <svg className="w-6 h-6 text-[#facc15]" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
           <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0h.582m4.243 4.243L8.6 8.6m0 0L4 16m0 0h5.582m15.356 2A8.001 8.001 0 0 0 12 20.582m0 0h.582m4.243 4.243L13.4 13.4m0 0L10 16m0 0h5.582m15.356 2A8.001 8.001 0 0 0 20.582 13m0 0h.582m4.243 4.243L18.6 18.6m0 0L14 22m0 0h5.582m15.356 2A8.001 8.001 0 0 0 22 16" />
         </svg>
       ),

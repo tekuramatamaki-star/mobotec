@@ -1,8 +1,10 @@
 # PROJECT_STATUS.md â€” Session Handoff
 
-> Maintained per AGENTS.md Â§6. **Last updated:** 2026-11-27 (after Phase 4 Checkpoint A).
+> Maintained per AGENTS.md Â§6. **Last updated:** 2026-11-27 (after Phase 4 Checkpoint B).
 
 ## 1. Current Phase
+
+**Phase 4 Checkpoint B complete** â€” Public Catalog, Category/Brand Pages, and Product Detail Page.
 
 **Phase 4 Checkpoint A complete** â€” Public Storefront Shell & Dynamic Homepage.
 
@@ -356,6 +358,40 @@
 - Verification (all exit 0): `npx next typegen` âœ“ Â· `npm run typecheck` âœ“ Â· `npm run lint` âœ“ (0 errors) Â· `npm run build` âœ“ (57 routes including `/`, `/robots.txt`, `/sitemap.xml`)
 
 ## 3. Pending Items
+### Phase 4 Checkpoint B — Public Catalog, Category/Brand Pages, and Product Detail Page (2026-11-27)
+
+- **src/services/db/storefront-catalog.ts** — Public content service layer:
+  - getPublicProducts(filters) — paginated product list with normalized Persian search, category/brand filter, stock filter, price range, sort (newest/price asc/desc/popular)
+  - getPublicCategoryBySlug(slug) — category with parent/children breadcrumb tree
+  - getPublicBrandBySlug(slug) — brand detail with logo
+  - getPublicProductBySlug(slug) — full product detail with images, specs, contact channels, related products
+- **Protected Admin API routes:**
+  - GET /api/admin/pages — paginated pages list
+  - POST /api/admin/pages — create page
+  - GET/PATCH/DELETE /api/admin/pages/[id] — get/update/delete page
+  - POST /api/admin/pages/[id] with ction=restore — restore from trash
+- **src/app/(store)/products/page.tsx** — Persian-First catalog listing:
+  - Search bar, Category filter, Brand filter, «??? ??????? ?????» toggle, Price range filter, Sort dropdown
+  - Responsive product grid using ContentBlockEditor-compatible ProductCard + Persian pagination
+- **src/app/(store)/category/[slug]/page.tsx** — Category page with breadcrumb, sub-category chips, filtered product grid
+- **src/app/(store)/brand/[slug]/page.tsx** — Brand page with logo, description, filtered product grid
+- **src/app/(store)/products/[slug]/page.tsx** — Product detail page:
+  - Breadcrumb, Persian title, SKU, availability badge, Toman price + crossed-out compareAtPrice + discount badge
+  - ContentBlockEditor-compatible ProductGallery with thumbnail navigation + lightbox modal
+  - ProductContactActions with dynamic contact buttons (WhatsApp, Telegram, Phone, etc.) using enderContactMessage + uildContactLink
+  - ProductInquiryForm submitting to POST /api/inquiries with Iranian mobile validation
+  - Dynamic technical specifications table + product description
+  - Related products strip
+  - Dynamic SEO metadata via generateMetadata
+- **src/app/api/inquiries/route.ts** — Public inquiry creation (zod-validated, no auth):
+  - Validates Iranian mobile via isValidIranianMobile
+  - Upserts Customer by normalized phone, creates Inquiry with status NEW
+- Verification (all exit 0): 
+px next typegen ? · 
+pm run typecheck ? · 
+pm run lint ? (0 errors) · 
+pm run build ? (59 routes including /, /robots.txt, /sitemap.xml)
+
 
 - E2E Telegram test with a real bot token: `api.telegram.org` is unreachable from the current dev network (connection blocked). Upload/delivery must be verified from a network/deployment that can reach Telegram.
 - Note: `prisma/seed.ts` is idempotent (skips when a `SUPER_ADMIN` exists) â€” if `ADMIN_INITIAL_PASSWORD` is ever rotated, update the existing row rather than re-running the seed.

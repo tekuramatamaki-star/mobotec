@@ -1,0 +1,261 @@
+/**
+ * Product Detail Page — `/products/[slug]`
+ *
+ * Server component that fetches full product data and renders:
+ *   - Breadcrumb: خانه / دسته‌بندی / نام محصول
+ *   - Interactive Image Gallery (ProductGallery)
+ *   - Product Info & Pricing Box (brand badge, title, SKU, availability,
+ *     Toman price + crossed-out compareAtPrice + discount badge,
+ *     «تماس برای استعلام قیمت» when showPrice is false / price is null)
+ *   - Smart Contact Buttons (ProductContactActions) — WhatsApp, Telegram,
+ *     Phone, Eitaa, etc. using renderContactMessage + buildContactLink
+ *   - Public Inquiry Form (ProductInquiryForm) — POST /api/inquiries
+ *   - Dynamic Technical Specifications Table + description + related products
+ *   - Dynamic SEO Metadata via generateMetadata
+ *
+ * All DB queries via src/services/db/storefront-catalog.ts.
+ */
+import { getPublicProductBySlug } from "@/services/db/storefront-catalog";
+import { notFound } from "next/navigation";
+import { toPersianDigits, formatToman, formatJalaliDate } from "@/lib/persian";
+import Link from "next/link";
+
+import ProductCard from "@/components/store/ProductCard";
+import ProductGallery from "@/components/store/product/ProductGallery";
+import ProductContactActions from "@/components/store/product/ProductContactActions";
+import ProductInquiryForm from "@/components/store/product/ProductInquiryForm";
+
+interface ProductDetailPageProps {
+  params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({
+  params,
+}: ProductDetailPageProps) {
+  const { slug } = await params;
+  const product = await getPublicProductBySlug(slug);
+
+  if (!product) {
+    return {
+      title: "محصول یافت نشد | موبوتک",
+      description: "محصول مورد نظر یافت نشد.",
+    };
+  }
+
+  const priceText = product.showPrice && product.price != null
+    ? formatToman(product.price)
+    : "استعلام قیمت";
+
+  return {
+    title: `${product.name} | موبوتک`,
+    description:
+      product.shortDescription ??
+      `خرید ${product.name} با قیمت ${priceText} از فروشگاه موبوتک.`,
+    openGraph: {
+      images: product.images[0]?.fileId
+        ? [{ url: `/api/media/${product.images[0].fileId}` }]
+        : undefined,
+    },
+  };
+}
+
+export default async function ProductDetailPage({
+  params,
+}: ProductDetailPageProps) {
+  const { slug } = await params;
+  const product = await getPublicProductBySlug(slug);
+
+  if (!product) {
+    return notFound();
+  }
+
+  const showPrice = product.showPrice && product.price != null && product.isAvailable;
+  const productPrice = product.price;
+  const productCompareAtPrice = product.compareAtPrice;
+  const discountPercent =
+    productPrice && productCompareAtPrice && productCompareAtPrice > productPrice
+      ? Math.round(((productCompareAtPrice - productPrice) / productCompareAtPrice) * 100)
+      : null;
+  const breadcrumbPath = product.category
+    ? [
+        { name: "خانه", href: "/" },
+        { name: product.category.name, href: `/category/${product.category.slug}` },
+        { name: product.name, href: `/products/${product.slug}` },
+      ]
+    : [
+        { name: "خانه", href: "/" },
+        { name: product.name, href: `/products/${product.slug}` },
+      ];
+
+  const productUrl = `https://mobotec.ir/products/${product.slug}`;
+
+  return (
+    <div className="flex flex-col h-full bg-[#0A0A0A] text-neutral-50">
+      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Breadcrumb */}
+        <nav className="flex items-center gap-1 mb-6 text-sm text-neutral-500">
+          {breadcrumbPath.map((item, idx) => (
+            <>
+              {idx > 0 && <span className="text-neutral-700">/</span>}
+              <Link
+                href={item.href}
+                className="text-neutral-400 hover:text-yellow-400 transition-colors"
+              >
+                {item.name}
+              </Link>
+            </>
+          ))}
+        </nav>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          {/* Left: Image Gallery */}
+          <div className="lg:col-span-5">
+            <ProductGallery images={product.images} />
+          </div>
+
+          {/* Right: Info & Actions */}
+          <div className="lg:col-span-7 space-y-8">
+            {/* Product header */}
+            <div className="flex flex-col lg:flex-row lg:items-start gap-6">
+              <div className="flex-1">
+                <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-yellow-400/10 text-yellow-400 text-xs font-semibold border border-yellow-400/20 mb-3">
+                  {product.brand?.name || "بدون برند"}
+                </span>
+                <h1 className="text-2xl md:text-3xl font-bold text-neutral-50 mb-2 leading-tight">
+                  {product.name}
+                </h1>
+                {product.sku && (
+                  <p className="text-xs text-neutral-500 dir-ltr">
+                    کد کالا: {product.sku}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-col items-end">
+                {!product.isAvailable && (
+                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded bg-red-500/10 text-red-400 text-xs font-bold border border-red-500/20 mb-3">
+                    ناموجود در انبار
+                  </span>
+                )}
+                {showPrice ? (
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-3xl font-bold text-neutral-50">
+                      {formatToman(product.price)}
+                    </span>
+                    {product.compareAtPrice &&
+                      product.compareAtPrice > (product.price ?? 0) && (
+                      <span className="text-lg text-neutral-500 line-through">
+                        {formatToman(product.compareAtPrice)}
+                      </span>
+                    )}
+                    {product.customBadge && (
+                      <span className="ml-2 px-2 py-0.5 rounded bg-yellow-400 text-neutral-950 text-xs font-bold">
+                        {product.customBadge}
+                      </span>
+                    )}
+                    {discountPercent != null &&
+                      discountPercent > 0 && (
+                      <span className="ml-2 px-2 py-0.5 rounded bg-red-500 text-red-50 text-xs font-bold">
+                        −{discountPercent}%
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded bg-yellow-400/10 text-yellow-400 text-xs font-bold border border-yellow-400/20">
+                    تماس برای استعلام قیمت
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Contact actions */}
+            <ProductContactActions
+              product={product}
+              contactChannels={product.contactChannels}
+            />
+
+            {/* Inquiry form */}
+            <ProductInquiryForm product={product} />
+
+            {/* Specifications table */}
+            {(product.specs.length > 0 ||
+              (product.fullDescription &&
+                product.fullDescription.length > 0)) && (
+              <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6">
+                <h3 className="text-lg font-bold text-neutral-300 mb-4">
+                  مشخصات فنی
+                </h3>
+                {product.specs.length > 0 && (
+                  <table className="w-full text-sm">
+                    <thead className="bg-neutral-800/50">
+                      <tr>
+                        <th className="text-right p-3 text-neutral-300">
+                          ویژگی
+                        </th>
+                        <th className="text-right p-3 text-neutral-300">
+                          مقدار
+                        </th>
+                        <th className="text-right p-3 text-neutral-300">
+                          واحد
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-neutral-800/50">
+                      {product.specs.map((spec) => (
+                        <tr
+                          key={spec.key}
+                          className="hover:bg-neutral-800/30"
+                        >
+                          <td className="p-3 text-neutral-400">
+                            {spec.label}
+                          </td>
+                          <td className="p-3 text-neutral-100 dir-ltr">
+                            {spec.value}
+                          </td>
+                          <td className="p-3 text-neutral-500 text-xs dir-ltr">
+                            {spec.unit}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+                {product.fullDescription && (
+                  <div className="mt-6 pt-6 border-t border-neutral-800">
+                    <h4 className="text-sm font-bold text-neutral-300 mb-3">
+                      توضیحات محصول
+                    </h4>
+                    <div className="text-neutral-400 text-sm leading-relaxed whitespace-pre-line">
+                      {product.fullDescription}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Related products */}
+            {product.relatedProducts.length > 0 && (
+              <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-bold text-neutral-300">
+                    محصولات مرتبط
+                  </h3>
+                  <Link
+                    href={`/category/${product.category?.slug}`}
+                    className="text-sm text-yellow-400 hover:text-yellow-300 font-medium"
+                  >
+                    مشاهده همه
+                  </Link>
+                </div>
+                <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
+                  {product.relatedProducts.map((rp) => (
+                    <ProductCard key={rp.id} product={rp} />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
