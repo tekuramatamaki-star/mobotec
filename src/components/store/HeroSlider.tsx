@@ -71,24 +71,20 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
   const imageUrl = imageId ? `/api/media/${imageId}` : null;
 
   return (
-    <section className="relative w-full overflow-hidden">
-      {/* Background image */}
-      <div className="absolute inset-0 z-0">
-        {imageUrl ? (
-          <img
-            src={imageUrl}
-            alt={current.title}
-            className="w-full h-[200px] md:h-[280px] object-cover"
-          />
-        ) : (
-          <div className="w-full h-[200px] md:h-[280px] bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900">
-            <div className="absolute inset-0 flex items-center justify-center">
-              <svg className="w-16 h-16 text-neutral-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M3 10h18M3 10l3 9m-3-9h3.642c.312 0 .608.15.79.37l1.19.6c.35.19.61.53.72.92l.35 1.2c.16.55.16 1.16.16 1.81v2.5c0 .65-.1 1.31-.28 1.91l-.36 1.2c-.22.73-.56 1.35-.99 1.78l-1.19.6c-.39.22-.84.36-1.31.36h-3.64c-.6 0-1.16-.2-1.56-.54l-1.19-.6c-.54-.3-.94-.86-1.06-1.48l-.35-1.2c-.18-.59-.18-1.25-.18-1.91v-2.5c0-.65.1-1.31.28-1.91l.36-1.2c.22-.73.56-1.35.99-1.78l1.19-.6c.39-.22.84-.36 1.31-.36z" />
-              </svg>
-            </div>
-          </div>
-        )}
+    <section className="relative w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="relative overflow-hidden rounded-3xl border border-neutral-800 bg-neutral-900">
+        {/* Background image */}
+        <div className="absolute inset-0 z-0">
+          {imageUrl ? (
+            <img
+              src={imageUrl}
+              alt={current.title}
+              className="w-full h-[200px] md:h-[280px] object-cover"
+            />
+          ) : (
+            <div className="w-full h-[200px] md:h-[280px] bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900" />
+          )}
+        </div>
         {/* Gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-transparent" />
       </div>
@@ -108,7 +104,7 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
             href={current.link ?? "/products"}
             className="inline-flex items-center gap-2 px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg text-sm transition-colors"
           >
-            برندها را ببینید
+            مشاهده محصولات
             <ChevronRight size={16} />
           </Link>
         </div>

@@ -85,7 +85,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
 
   return (
     <header
-      className={`sticky top-0 z-40 border-b border-neutral-800 bg-${shell.headerBackgroundColor.replace("#", "")} text-${shell.headerTextColor.replace("#", "")}`}
+      className="sticky top-0 z-50 border-b border-neutral-800 bg-[#0A0A0A]/95 backdrop-blur-md text-FAFAFA"
     >
       {/* Top row */}
       <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-6 md:py-3.5">
@@ -123,7 +123,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
 
         {/* Central search bar */}
         {shell.headerShowSearch && (
-          <div className="hidden md:flex-1 max-w-md md:max-w-lg">
+          <div className="hidden md:flex-1 max-w-xl">
             <form
               onSubmit={handleSearchSubmit}
               className="relative"

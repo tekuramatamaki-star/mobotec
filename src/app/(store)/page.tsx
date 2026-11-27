@@ -225,28 +225,37 @@ function TrustStripSection() {
   const trustItems = [
     {
       icon: (
-        <svg className="w-6 h-6 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L15 8h2l-5 5-5-5h2z"/></svg>
+        <svg className="w-6 h-6 text-[#facc15]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M20 6L9 17l-5-5" />
+        </svg>
       ),
       title: "ضمانت اصالت کالا",
       desc: "همه‌ی محصولات اورجینال",
     },
     {
       icon: (
-        <svg className="w-6 h-6 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M12 3v1m0 16v-1m-9-9h.01M12 12a1 1 0 100-2 1 1 0 000 2z"/></svg>
+        <svg className="w-6 h-6 text-[#facc15]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M17.817 13.547l1.815 4.537a.5.5 0 0 1-.635.56l-2.318-.58a.5.5 0 0 0-.5-.09L9 16l-3.571-.893a.5.5 0 0 1-.5-.893l3.428-3.714a.5.5 0 0 1 .714 0l2.321 2.143a.5.5 0 0 0 .699.09l3.857-.964a.5.5 0 0 1 .635.56M4 15v-2c0-.55.45-1 1-1h9c.55 0 1 .45 1 1v2m-8.5-1h9c.55 0 1-.45 1-1v-4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1Z" />
+        </svg>
       ),
       title: "ارسال سریع",
       desc: "ارسال به سراسر کشور",
     },
     {
       icon: (
-        <svg className="w-6 h-6 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L15 8h2l-5 5-5-5h2z"/><path d="M12 3v1m0 16v-1m-9-9h.01"/></svg>
+        <svg className="w-6 h-6 text-[#facc15]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.993 8.3l-4.76 4.76a2 2 0 0 1-2.828 0l-4.244-4.244a8 8 0 1 1 11.314 0z" />
+          <path d="M18.5 4.5a2.5 2.5 0 1 0 0 5" />
+        </svg>
       ),
       title: "مشاوره تخصصی خرید",
       desc: "راهنمایی پیش از انتخاب",
     },
     {
       icon: (
-        <svg className="w-6 h-6 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C8 2 4 4 4 8c0 4 8 16 8 16s8-12 8-16c0-4-4-6-8-6z"/><path d="M9 14l2-2 4 4"/></svg>
+        <svg className="w-6 h-6 text-[#facc15]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0h.582m4.243 4.243L8.6 8.6m0 0L4 16m0 0h5.582m15.356 2A8.001 8.001 0 0 0 12 20.582m0 0h.582m4.243 4.243L13.4 13.4m0 0L10 16m0 0h5.582m15.356 2A8.001 8.001 0 0 0 20.582 13m0 0h.582m4.243 4.243L18.6 18.6m0 0L14 22m0 0h5.582m15.356 2A8.001 8.001 0 0 0 22 16" />
+        </svg>
       ),
       title: "۷ روز ضمانت بازگشت",
       desc: "بازگشت آسان کالا",
@@ -258,7 +267,7 @@ function TrustStripSection() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 md:gap-6">
         {trustItems.map((item, idx) => (
           <div key={idx} className="flex items-center gap-3 p-4 rounded-xl bg-neutral-900 border border-neutral-800">
-            <div className="p-2 rounded-lg bg-yellow-400/10 text-yellow-400">
+            <div className="p-2 rounded-lg bg-[#facc15]/10 text-[#facc15]">
               {item.icon}
             </div>
             <div>
@@ -271,3 +280,4 @@ function TrustStripSection() {
     </div>
   );
 }
+

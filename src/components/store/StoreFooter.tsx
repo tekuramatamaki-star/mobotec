@@ -54,40 +54,6 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
 
   return (
     <footer className="bg-neutral-950 border-t border-neutral-800 mt-auto">
-      {/* Trust strip */}
-      <div className="bg-neutral-900 border border-neutral-800 px-6 py-6 md:px-8 md:py-4">
-        <div className="max-w-7xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-6 md:gap-8">
-          <div className="flex items-center gap-3">
-            <svg className="w-6 h-6 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L15 8h2l-5 5-5-5h2z"/></svg>
-            <div>
-              <p className="text-sm font-semibold text-neutral-200">ضمانت اصالت کالا</p>
-              <p className="text-xs text-neutral-400">همه‌ی محصولات اورجینال</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <svg className="w-6 h-6 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M12 3v1m0 16v-1m-9-9h.01M12 12a1 1 0 100-2 1 1 0 000 2z"/></svg>
-            <div>
-              <p className="text-sm font-semibold text-neutral-200">ارسال سریع</p>
-              <p className="text-xs text-neutral-400">ارسال به سراسر کشور</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <svg className="w-6 h-6 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L15 8h2l-5 5-5-5h2z"/><path d="M12 3v1m0 16v-1m-9-9h.01"/></svg>
-            <div>
-              <p className="text-sm font-semibold text-neutral-200">مشاوره تخصصی خرید</p>
-              <p className="text-xs text-neutral-400">راهنمایی پیش از انتخاب</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <svg className="w-6 h-6 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C8 2 4 4 4 8c0 4 8 16 8 16s8-12 8-16c0-4-4-6-8-6z"/><path d="M9 14l2-2 4 4"/></svg>
-            <div>
-              <p className="text-sm font-semibold text-neutral-200">۷ روز ضمانت بازگشت</p>
-              <p className="text-xs text-neutral-400">بازگشت آسان کالا</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* Columns */}
       <div className="max-w-7xl mx-auto px-6 py-8 md:px-8">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-8 md:gap-12">
