@@ -97,6 +97,7 @@ export default async function ProductsPage({
         <form
           action=""
           method="get"
+          key={JSON.stringify(filters)}
           className="bg-neutral-900 border border-neutral-800 rounded-xl p-5 sm:p-6 mb-8"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -108,7 +109,7 @@ export default async function ProductsPage({
                 <input
                   type="search"
                   name="q"
-                  value={filters.search ?? ""}
+                  defaultValue={filters.search ?? ""}
                   placeholder="نام محصول، برند، کد کالا..."
                   className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-10 pl-3 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
                 />
