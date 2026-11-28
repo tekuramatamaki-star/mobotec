@@ -1,8 +1,12 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-11-27 (after Phase 4 Checkpoint B).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-11-28 (after Phase 4 Checkpoint C — Phase 4 complete).
 
 ## 1. Current Phase
+
+**Phase 4 complete (100%)** — Public Storefront: shell, homepage, catalog, product detail, content pages, block renderer, analytics tracking & SEO schema markup.
+
+**Phase 4 Checkpoint C complete** — Content Pages, Block Renderer, Analytics Tracking, SEO Schema Markup & Route Consistency.
 
 **Phase 4 Checkpoint B complete** — Public Catalog, Category/Brand Pages, and Product Detail Page.
 
@@ -357,41 +361,36 @@
 
 - Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (57 routes including `/`, `/robots.txt`, `/sitemap.xml`)
 
+### Phase 4 Checkpoint B — Public Catalog, Category/Brand Pages, and Product Detail Page (2026-11-27)
+
+- **src/services/db/storefront-catalog.ts** — Public content service layer:
+  - getPublicProducts(filters) — paginated product list with normalized Persian search, category/brand filter, stock filter, price range, sort (newest / price asc / desc / popular)
+  - getPublicCategoryBySlug(slug) — category with parent/children breadcrumb tree
+  - getPublicBrandBySlug(slug) — brand detail with logo
+  - getPublicProductBySlug(slug) — full product detail with images, specs, contact channels, related products
+- **src/app/(store)/products/page.tsx** — Persian-First catalog listing: search bar, category filter, brand filter, «فقط کالاهای موجود» toggle, price range filter, sort dropdown, responsive product grid + Persian pagination
+- **src/app/(store)/category/[slug]/page.tsx** — Category page with breadcrumb, sub-category chips, filtered product grid
+- **src/app/(store)/brand/[slug]/page.tsx** — Brand page with logo, description, filtered product grid
+- **src/app/(store)/products/[slug]/page.tsx** — Product detail page: breadcrumb, SKU, availability badge, Toman price + crossed-out compareAtPrice + discount badge, ProductGallery with thumbnails/lightbox, ProductContactActions (renderContactMessage + buildContactLink), ProductInquiryForm, specifications table, related products, dynamic SEO metadata via generateMetadata
+- **src/app/api/inquiries/route.ts** — Public inquiry creation (zod-validated, no auth): validates Iranian mobile via isValidIranianMobile, upserts Customer by normalized phone, creates Inquiry with status NEW
+- Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (59 routes including `/`, `/robots.txt`, `/sitemap.xml`)
+
+### Phase 4 Checkpoint C — Content Pages, Block Renderer, Analytics Tracking & SEO JSON-LD (2026-11-28)
+
+- **src/services/db/storefront-content.ts** — Public content data service:
+  - `getPublicPageBySlug` (published, soft-delete aware), `getPublicArticles` (paginated, category/search filters), `getPublicArticleCategories`, `getPublicArticleBySlug` (with `content` blocks + SEO), `getPublicFaqs` (active only), `getContactPageData` (contact channels filtered by display location `contact`; store contact details = `system.general` with `appearance.footer` fallback)
+- **src/components/store/ContentBlockRenderer.tsx** — Renders `ContentBlockEditor` JSON blocks (`heading`, `paragraph`, `image` via `/api/media/[fileId]`, `list`, `button`, `table`) in Persian RTL Black & Yellow styling; exports `parseContentBlocks()` to safely normalize raw DB JSON
+- **src/app/(store)/blog/page.tsx** — `/blog` listing: search, real category dropdown, Jalali dates, category badges, Persian pagination, generateMetadata
+- **src/app/(store)/blog/[slug]/page.tsx** — Article detail: ContentBlockRenderer, Jalali publish date (with time), author, category badge, tags, breadcrumb, dynamic generateMetadata (SEO fields)
+- **src/app/(store)/faq/page.tsx** + **src/components/store/FaqAccordion.tsx** — Server page (`force-dynamic`) + client RTL accordion grouped by category with Persian-normalized search (ی/ي, ک/ك, ZWNJ)
+- **src/app/(store)/contact/page.tsx** + **contact/ContactChannels.tsx** + **contact/ContactInquiryForm.tsx** — Active `contact` channels via `buildContactLink` (CONTACT_CLICK tracking), store details rendered only when set in Admin, general inquiry form → `POST /api/inquiries` (Persian validation + Iranian mobile check, `inquiryType: OTHER`)
+- **src/app/(store)/pages/[slug]/page.tsx** — Static page viewer (ContentBlockRenderer) + dynamic generateMetadata
+- **src/app/(store)/not-found.tsx** — Persian Black & Yellow 404 page with `/` and `/products` CTAs
+- **Route consistency audit (zero 404 links):** StoreHeader/StoreFooter/MobileBottomNav all point to real routes — fixed homepage `/categories/[slug]`→`/category/[slug]`, `/brands/[slug]`→`/brand/[slug]`, footer `/category`→`/products`, and `sitemap.ts` category/brand URLs
+- **src/components/store/AnalyticsTracker.tsx** — Client component mounted in the `(store)` layout: non-blocking `POST /api/analytics/event` (`keepalive: true`, silent failures) for PAGE_VIEW on every route change; `ProductViewTracker` → PRODUCT_VIEW on `/products/[slug]`; `trackContactClick` wired into ProductContactActions, FloatingContactWidget and `/contact` channel links
+- **src/components/store/JsonLd.tsx** — Server-safe (no hooks) JSON-LD component: Organization/Store on `/`, Product + BreadcrumbList on `/products/[slug]`, Article on `/blog/[slug]`, FAQPage on `/faq` (escapes `<` to prevent script breakout)
+- **Bug fixes:** repaired corrupted Persian text on the maintenance screen (`(store)/layout.tsx`); fixed `ArticleDto.content` missing from the public service; fixed contact channel filter (`contact_page` → `contact` per `DISPLAY_LOCATIONS`); fixed invalid `inquiryType` enum value on `/contact` (API returned 400); `PROJECT_STATUS.md` re-encoded to valid UTF-8
+- Zero kebab-case SVG props (`stroke-width`, etc.) in `src/app/(store)/**` and `src/components/store/**`
+- Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (62 routes — `/blog`, `/blog/[slug]`, `/contact`, `/faq`, `/pages/[slug]` generated)
+
 ## 3. Pending Items
-### Phase 4 Checkpoint B � Public Catalog, Category/Brand Pages, and Product Detail Page (2026-11-27)
-
-- **src/services/db/storefront-catalog.ts** � Public content service layer:
-  - getPublicProducts(filters) � paginated product list with normalized Persian search, category/brand filter, stock filter, price range, sort (newest/price asc/desc/popular)
-  - getPublicCategoryBySlug(slug) � category with parent/children breadcrumb tree
-  - getPublicBrandBySlug(slug) � brand detail with logo
-  - getPublicProductBySlug(slug) � full product detail with images, specs, contact channels, related products
-- **Protected Admin API routes:**
-  - GET /api/admin/pages � paginated pages list
-  - POST /api/admin/pages � create page
-  - GET/PATCH/DELETE /api/admin/pages/[id] � get/update/delete page
-  - POST /api/admin/pages/[id] with ction=restore � restore from trash
-- **src/app/(store)/products/page.tsx** � Persian-First catalog listing:
-  - Search bar, Category filter, Brand filter, �??? ??????? ?????� toggle, Price range filter, Sort dropdown
-  - Responsive product grid using ContentBlockEditor-compatible ProductCard + Persian pagination
-- **src/app/(store)/category/[slug]/page.tsx** � Category page with breadcrumb, sub-category chips, filtered product grid
-- **src/app/(store)/brand/[slug]/page.tsx** � Brand page with logo, description, filtered product grid
-- **src/app/(store)/products/[slug]/page.tsx** � Product detail page:
-  - Breadcrumb, Persian title, SKU, availability badge, Toman price + crossed-out compareAtPrice + discount badge
-  - ContentBlockEditor-compatible ProductGallery with thumbnail navigation + lightbox modal
-  - ProductContactActions with dynamic contact buttons (WhatsApp, Telegram, Phone, etc.) using enderContactMessage + uildContactLink
-  - ProductInquiryForm submitting to POST /api/inquiries with Iranian mobile validation
-  - Dynamic technical specifications table + product description
-  - Related products strip
-  - Dynamic SEO metadata via generateMetadata
-- **src/app/api/inquiries/route.ts** � Public inquiry creation (zod-validated, no auth):
-  - Validates Iranian mobile via isValidIranianMobile
-  - Upserts Customer by normalized phone, creates Inquiry with status NEW
-- Verification (all exit 0): 
-px next typegen ? � 
-pm run typecheck ? � 
-pm run lint ? (0 errors) � 
-pm run build ? (59 routes including /, /robots.txt, /sitemap.xml)
-
-
-- E2E Telegram test with a real bot token: `api.telegram.org` is unreachable from the current dev network (connection blocked). Upload/delivery must be verified from a network/deployment that can reach Telegram.
-- Note: `prisma/seed.ts` is idempotent (skips when a `SUPER_ADMIN` exists) — if `ADMIN_INITIAL_PASSWORD` is ever rotated, update the existing row rather than re-running the seed.

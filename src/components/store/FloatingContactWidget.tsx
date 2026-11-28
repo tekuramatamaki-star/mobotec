@@ -9,6 +9,8 @@
 import { useState } from "react";
 import { MessageCircle, Send, Phone as PhoneIcon, Menu } from "lucide-react";
 
+import { trackContactClick } from "@/components/store/AnalyticsTracker";
+
 interface FloatingContactWidgetProps {
   channels: {
     id: string;
@@ -77,6 +79,7 @@ export default function FloatingContactWidget({ channels }: FloatingContactWidge
                 key={channel.id}
                 href={link}
                 className="w-10 h-10 rounded-lg bg-neutral-800 border border-neutral-700 flex items-center justify-center text-neutral-100 shadow-md hover:bg-yellow-400 hover:text-neutral-950 transition-colors"
+                onClick={() => trackContactClick(channel.id)}
               >
                 <Icon size={18} />
               </a>

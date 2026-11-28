@@ -111,7 +111,7 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
             <h3 className="text-sm font-semibold text-neutral-200 mb-4">راهنمای خرید</h3>
             <ul className="space-y-3">
               <li><Link href="/products" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">جستجو و خرید محصول</Link></li>
-              <li><Link href="/categories" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">دسته‌بندی کالاها</Link></li>
+              <li><Link href="/products" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">دسته‌بندی کالاها</Link></li>
               <li><Link href="/blog" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">مقالات و راهنما</Link></li>
               <li><Link href="/faq" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">سوالات متداول</Link></li>
             </ul>
@@ -119,10 +119,10 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
           <div>
             <h3 className="text-sm font-semibold text-neutral-200 mb-4">موبوتک</h3>
             <ul className="space-y-3">
-              <li><Link href="/about-us" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">درباره ما</Link></li>
-              <li><Link href="/terms" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">قوانین و مقررات</Link></li>
-              <li><Link href="/privacy" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">حریم خصوصی</Link></li>
-              <li><Link href="/warranty" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">شرایط ضمانت</Link></li>
+              <li><Link href="/pages/about-us" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">درباره ما</Link></li>
+              <li><Link href="/pages/terms" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">قوانین و مقررات</Link></li>
+              <li><Link href="/pages/privacy" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">حریم خصوصی</Link></li>
+              <li><Link href="/pages/warranty" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">شرایط ضمانت</Link></li>
             </ul>
           </div>
 

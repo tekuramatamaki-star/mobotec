@@ -28,6 +28,7 @@ import MobileBottomNav from "@/components/store/MobileBottomNav";
 import FloatingContactWidget from "@/components/store/FloatingContactWidget";
 import HeroSlider from "@/components/store/HeroSlider";
 import ProductCard from "@/components/store/ProductCard";
+import JsonLd from "@/components/store/JsonLd";
 import Link from "next/link";
 
 interface HomepageSectionConfig {
@@ -59,6 +60,15 @@ export default async function HomePage() {
 
   return (
     <div className="flex flex-col h-full bg-[#0A0A0A] text-neutral-50">
+      {/* Organization / Store structured data for search engines */}
+      <JsonLd
+        type="Organization"
+        data={{
+          name: shell.siteName,
+          description: shell.siteTagline,
+          logoFileId: shell.logoFileId,
+        }}
+      />
       <StoreHeader
         shell={shell}
         headerChannels={[]}
@@ -117,7 +127,7 @@ function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
         {visible.map((cat) => (
           <Link
             key={cat.id}
-            href={`/categories/${cat.slug}`}
+            href={`/category/${cat.slug}`}
             className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-neutral-900 border border-neutral-800 hover:border-yellow-400/50 hover:bg-neutral-850 transition-colors"
           >
             {cat.imageFileId ? (
@@ -167,7 +177,7 @@ function BrandsSection({ brands }: { brands: BrandDto[] }) {
         {visible.map((brand) => (
           <Link
             key={brand.id}
-            href={`/brands/${brand.slug}`}
+            href={`/brand/${brand.slug}`}
             className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-neutral-900 border border-neutral-800 hover:border-yellow-400/50 hover:bg-neutral-850 transition-colors grayscale hover:grayscale-0"
           >
             {brand.logoFileId ? (

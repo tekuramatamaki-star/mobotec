@@ -180,7 +180,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
               {navCategories.map((cat) => (
                 <Link
                   key={cat.id}
-                  href={`/categories/${cat.slug}`}
+                  href={`/category/${cat.slug}`}
                   className="block px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-neutral-100"
                 >
                   {cat.name}

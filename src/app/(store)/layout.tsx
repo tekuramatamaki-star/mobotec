@@ -9,6 +9,7 @@
  * This layout only wraps children in a `<div>` to avoid hydration mismatch.
  */
 import { getStorefrontShellData } from "@/services/db/storefront";
+import { AnalyticsTracker } from "@/components/store/AnalyticsTracker";
 import Link from "next/link";
 import type { Metadata } from "next";
 
@@ -38,8 +39,8 @@ export default async function StoreLayout({
             سایت موبوتک در حال به‌روزرسانی است
           </h1>
           <p className="text-neutral-400 mb-8">
-            سایت ما به‌ أجل بهبود خدمات و به‌روزرسانی محصولات موقتا غیرفعال است.
-            لطفاً در kurze زمانی بازدید فرمایید.
+            سایت ما برای ارائه خدمات بهتر و به‌روزرسانی محصولات موقتاً غیرفعال است.
+            لطفاً در کوتاه‌ترین زمان ممکن بازدید فرمایید.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link
@@ -62,6 +63,8 @@ export default async function StoreLayout({
 
   return (
     <div className="flex-1 min-h-dvh flex-col bg-[#0A0A0A] text-neutral-100">
+      {/* Non-blocking analytics (PAGE_VIEW on every route change) */}
+      <AnalyticsTracker />
       {children}
     </div>
   );

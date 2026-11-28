@@ -26,6 +26,7 @@ import {
   DEFAULT_PRODUCT_INQUIRY_TEMPLATE,
 } from "@/lib/contact-template";
 import { formatToman } from "@/lib/persian";
+import { trackContactClick } from "@/components/store/AnalyticsTracker";
 
 interface ProductContactActionsProps {
   product: {
@@ -109,6 +110,7 @@ export default function ProductContactActions({
                 rel="noopener noreferrer"
                 className="flex items-center gap-2 px-3 py-2 rounded-lg bg-neutral-800 border border-neutral-700 text-neutral-100 hover:bg-yellow-400 hover:border-yellow-400 hover:text-neutral-950 text-sm font-medium transition-colors"
                 aria-label={`تماس از طریق ${channel.name}`}
+                onClick={() => trackContactClick(channel.id, product.id)}
               >
                 <Icon size={18} />
                 {displayText}

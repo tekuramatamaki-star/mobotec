@@ -59,10 +59,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       entries.push(formatUrl(`/products/${p.slug}`, p.updatedAt));
     }
     for (const c of categories) {
-      entries.push(formatUrl(`/categories/${c.slug}`, c.updatedAt));
+      entries.push(formatUrl(`/category/${c.slug}`, c.updatedAt));
     }
     for (const b of brands) {
-      entries.push(formatUrl(`/brands/${b.slug}`, b.updatedAt));
+      entries.push(formatUrl(`/brand/${b.slug}`, b.updatedAt));
     }
     for (const pg of pages) {
       entries.push(formatUrl(`/content/${pg.slug}`, pg.updatedAt));

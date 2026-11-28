@@ -17,13 +17,15 @@
  */
 import { getPublicProductBySlug } from "@/services/db/storefront-catalog";
 import { notFound } from "next/navigation";
-import { toPersianDigits, formatToman, formatJalaliDate } from "@/lib/persian";
+import { formatToman } from "@/lib/persian";
 import Link from "next/link";
 
 import ProductCard from "@/components/store/ProductCard";
 import ProductGallery from "@/components/store/product/ProductGallery";
 import ProductContactActions from "@/components/store/product/ProductContactActions";
 import ProductInquiryForm from "@/components/store/product/ProductInquiryForm";
+import JsonLd from "@/components/store/JsonLd";
+import { ProductViewTracker } from "@/components/store/AnalyticsTracker";
 
 interface ProductDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -87,10 +89,20 @@ export default async function ProductDetailPage({
         { name: product.name, href: `/products/${product.slug}` },
       ];
 
-  const productUrl = `https://mobotec.ir/products/${product.slug}`;
-
   return (
     <div className="flex flex-col h-full bg-[#0A0A0A] text-neutral-50">
+      {/* Product + Breadcrumb structured data */}
+      <JsonLd
+        type="Product"
+        data={product}
+        breadcrumbs={breadcrumbPath.map((item) => ({
+          name: item.name,
+          url: item.href,
+        }))}
+      />
+      {/* Non-blocking PRODUCT_VIEW analytics event */}
+      <ProductViewTracker productId={product.id} />
+
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Breadcrumb */}
         <nav className="flex items-center gap-1 mb-6 text-sm text-neutral-500">
