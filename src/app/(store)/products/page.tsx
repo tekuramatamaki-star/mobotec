@@ -114,13 +114,13 @@ export default async function ProductsPage({
                   className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-10 pl-3 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
                 />
                 {filters.search && (
-                  <button
-                    type="button"
-                    onClick={() => {}}
+                  <Link
+                    href={buildUrl({ ...filters, q: undefined })}
                     className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-neutral-500 hover:text-neutral-300"
+                    title="پاک کردن جستجو"
                   >
                     ×
-                  </button>
+                  </Link>
                 )}
               </div>
             </div>
@@ -275,13 +275,12 @@ export default async function ProductsPage({
                 محصولی با معیارهای انتخاب شده یافت نشد. لطفاً فیلترها را
                 تغییر دهید.
               </p>
-              <button
-                type="button"
-                onClick={() => {}}
-                className="mt-4 px-5 py-2 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg transition-colors"
+              <Link
+                href="/products"
+                className="mt-4 inline-flex px-5 py-2 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg transition-colors"
               >
                 پاک کردن فیلترها
-              </button>
+              </Link>
             </div>
           ) : products.items.map((p) => (
             <ProductCard key={p.id} product={p} />
