@@ -109,16 +109,26 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
             <img
               src={`/api/media/${shell.logoFileId}`}
               alt={shell.siteName}
-              className="h-8 w-auto object-contain"
+              className="h-10 sm:h-11 w-auto object-contain"
             />
           ) : (
-            <div className="flex items-center gap-1 px-2 py-1 rounded bg-yellow-400 text-neutral-950 text-xs font-bold">
-              موبوتک
-            </div>
+            <>
+              {/* Mobile: square icon logo */}
+              <img
+                src="/brand/logo-icon.jpg"
+                alt={shell.siteName}
+                className="h-8 w-8 md:hidden object-contain rounded-lg"
+                style={{ mixBlendMode: 'lighten' as const }}
+              />
+              {/* Desktop: full horizontal logo */}
+              <img
+                src="/brand/logo-full.jpg"
+                alt={shell.siteName}
+                className="hidden md:block h-10 sm:h-11 w-auto object-contain"
+                style={{ mixBlendMode: 'lighten' as const }}
+              />
+            </>
           )}
-          <span className="hidden md:inline text-xs md:text-sm font-semibold leading-tight">
-            {shell.siteName}
-          </span>
         </Link>
 
         {/* Central search bar */}

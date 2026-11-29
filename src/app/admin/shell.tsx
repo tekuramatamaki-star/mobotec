@@ -98,7 +98,15 @@ export function AdminShell({
         aria-label="منوی اصلی"
       >
         <div className="flex items-center justify-between p-4 border-b border-neutral-800">
-          <span className="font-bold text-yellow-400 text-lg">موبوتک</span>
+          <div className="flex items-center gap-2">
+            <img
+              src="/brand/logo-icon.jpg"
+              alt="موبوتک"
+              className="size-9 rounded-xl"
+              style={{ mixBlendMode: 'lighten' as const }}
+            />
+            <span className="font-bold text-yellow-400 text-lg">موبوتک</span>
+          </div>
           <button
             onClick={() => setDrawerOpen(false)}
             className="p-1 text-neutral-400 hover:text-neutral-200 md:hidden"

@@ -19,6 +19,8 @@ interface StoreFooterProps {
     footerCopyrightText: string;
     footerSocialLinks: Record<string, string>;
     shopName: string;
+    logoFileId: string | null;
+    logoStorageProvider: string;
   };
   footerChannels: {
     id: string;
@@ -61,7 +63,21 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
           {/* Brand column */}
           <div className="col-span-2 md:col-span-2">
             <div className="flex items-center gap-2 mb-4">
-              <svg className="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L15 8h2l-5 5-5-5h2z"/></svg>
+              {shell.logoFileId ? (
+                <img
+                  src={`/api/media/${shell.logoFileId}`}
+                  alt={shell.shopName}
+                  className="h-11 sm:h-12 w-auto object-contain"
+                  style={{ mixBlendMode: 'lighten' as const }}
+                />
+              ) : (
+                <img
+                  src="/brand/logo-full.jpg"
+                  alt={shell.shopName}
+                  className="h-11 sm:h-12 w-auto object-contain"
+                  style={{ mixBlendMode: 'lighten' as const }}
+                />
+              )}
               <div>
                 <p className="text-sm font-semibold text-neutral-200">{shell.shopName}</p>
                 <p className="text-xs font-medium text-yellow-400">فروشگاه موبایل و لوازم جانبی</p>

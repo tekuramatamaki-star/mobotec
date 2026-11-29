@@ -64,6 +64,15 @@ function LoginForm() {
     <div className="w-full max-w-md">
       <div className="bg-neutral-900 border border-neutral-800 rounded-xl shadow-2xl p-8">
         <div className="mb-6 text-center">
+          <div className="flex items-center justify-center gap-2 mb-3">
+            <img
+              src="/brand/logo-icon.jpg"
+              alt="موبوتک"
+              className="size-9 rounded-xl"
+              style={{ mixBlendMode: 'lighten' as const }}
+            />
+            <span className="text-xl font-bold text-neutral-50">موبوتک</span>
+          </div>
           <h1 className="text-2xl font-bold text-neutral-50">ورود به پنل مدیریت</h1>
           <p className="mt-1 text-sm text-neutral-400">
             موبوتک — سامانه مدیریت فروش موبایل
