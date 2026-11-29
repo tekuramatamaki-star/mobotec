@@ -2,6 +2,7 @@
  * POST /api/admin/appearance/publish — publish draft or discard draft
  */
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth/guard";
 import {
   publishAppearance,
@@ -35,6 +36,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     } else {
       result = await discardAppearanceDraft(auth.session.id, ip);
     }
+
+    // Revalidate storefront layout and all public pages so published changes appear immediately
+    revalidatePath("/", "layout");
+    revalidatePath("/products", "layout");
+    revalidatePath("/blog", "layout");
+    revalidatePath("/contact", "layout");
+    revalidatePath("/faq", "layout");
+    revalidatePath("/category", "layout");
+    revalidatePath("/brand", "layout");
+    revalidatePath("/pages", "layout");
 
     return NextResponse.json(result);
   } catch (error) {

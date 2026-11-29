@@ -1008,11 +1008,12 @@ export default function AppearancePage() {
               </h3>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm text-neutral-400 mb-2">توضیحات فوتر</label>
+                  <label className="block text-sm text-neutral-400 mb-2">توضیحات زیر لوگوی فوتر</label>
                   <textarea
                     value={footerData.description}
                     onChange={(e) => setFooterData((p) => ({ ...p, description: e.target.value }))}
                     rows={3}
+                    placeholder="موبوتک با هدف عرضه‌ی گوشی موبایل و لوازم جانبی اصل، با ضمانت اصالت و ارسال سریع به سراسر ایران..."
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
                   />
                 </div>

@@ -84,7 +84,7 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
               )}
             </Link>
             {shell.footerDescription && (
-              <p className="text-sm text-neutral-400 max-w-xs md:max-w-lg leading-relaxed">
+              <p className="mt-4 max-w-sm text-sm leading-7 text-neutral-400">
                 {shell.footerDescription}
               </p>
             )}
