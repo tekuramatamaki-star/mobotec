@@ -62,30 +62,32 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
 
           {/* Brand column */}
           <div className="col-span-2 md:col-span-2">
-            <div className="flex items-center gap-2 mb-4">
+            <Link
+              href="/"
+              className="mb-4 inline-block"
+              aria-label="موبوتک - فروشگاه موبایل و لوازم جانبی"
+            >
               {shell.logoFileId ? (
                 <img
                   src={`/api/media/${shell.logoFileId}`}
-                  alt={shell.shopName}
+                  alt="موبوتک - فروشگاه موبایل و لوازم جانبی"
                   className="h-11 sm:h-12 w-auto object-contain"
-                  style={{ mixBlendMode: 'lighten' as const }}
+                  style={{ mixBlendMode: 'lighten' as const, filter: 'contrast(1.1)' as const }}
                 />
               ) : (
                 <img
                   src="/brand/logo-full.jpg"
-                  alt={shell.shopName}
+                  alt="موبوتک - فروشگاه موبایل و لوازم جانبی"
                   className="h-11 sm:h-12 w-auto object-contain"
-                  style={{ mixBlendMode: 'lighten' as const }}
+                  style={{ mixBlendMode: 'lighten' as const, filter: 'contrast(1.1)' as const }}
                 />
               )}
-              <div>
-                <p className="text-sm font-semibold text-neutral-200">{shell.shopName}</p>
-                <p className="text-xs font-medium text-yellow-400">فروشگاه موبایل و لوازم جانبی</p>
-              </div>
-            </div>
-            <p className="text-sm text-neutral-400 max-w-xs md:max-w-lg leading-relaxed">
-              {shell.footerDescription}
-            </p>
+            </Link>
+            {shell.footerDescription && (
+              <p className="text-sm text-neutral-400 max-w-xs md:max-w-lg leading-relaxed">
+                {shell.footerDescription}
+              </p>
+            )}
             <div className="mt-4 flex gap-3">
               {socialLinks.map(([key, url]) => {
                 const Icon = ICON_MAP[key.toUpperCase()];
