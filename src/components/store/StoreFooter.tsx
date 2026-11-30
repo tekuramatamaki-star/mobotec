@@ -1,6 +1,6 @@
 /**
  * StoreFooter — Matches the reference footer layout:
- *   - 4-item trust strip (اصالت کالا، ارسال سریع، مشاوره تخصصی خرید، ۷ روز ضمانت بازگشت)
+ *   - 4-item trust strip (اصالت کالا، ارسال سریع، مشاوره تخصصی خرید، استعلام قیمت لحظه‌ای)
  *   - Brand column + dynamic social/contact icons
  *   - 2 link columns (راهنمای خرید، موبوتک)
  *   - Dynamic «ارتباط با ما» column (only rendering fields populated in Admin)
