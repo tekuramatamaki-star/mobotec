@@ -294,6 +294,7 @@ export default function AppearancePage() {
   const [bannerFormErrors, setBannerFormErrors] = useState<Record<string, string>>({});
   const [bannerSubmitting, setBannerSubmitting] = useState(false);
   const [bannerActiveFilePicker, setBannerActiveFilePicker] = useState<"desktop" | "mobile" | null>(null);
+  const [pageError, setPageError] = useState<string | null>(null);
 
   // Media pickers
   const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
@@ -398,11 +399,11 @@ export default function AppearancePage() {
         await loadStatus();
       } else {
         const error = await res.json();
-        alert(error.error || "ذخیره پیش‌نویس ناموفق بود");
+        setPageError(error.error || "ذخیره پیش‌نویس ناموفق بود");
       }
     } catch (err) {
       console.error("Failed to save draft:", err);
-      alert("خطا در ذخیره پیش‌نویس");
+      setPageError("خطا در ذخیره پیش‌نویس");
     } finally {
       setSaving(false);
     }
@@ -422,11 +423,11 @@ export default function AppearancePage() {
         await loadStatus();
       } else {
         const error = await res.json();
-        alert(error.error || (action === "publish" ? "انتشار ناموفق بود" : "لغو پیش‌نویس ناموفق بود"));
+        setPageError(error.error || (action === "publish" ? "انتشار ناموفق بود" : "لغو پیش‌نویس ناموفق بود"));
       }
     } catch (err) {
       console.error("Failed to publish/discard:", err);
-      alert("خطا در عملیات");
+      setPageError("خطا در عملیات");
     } finally {
       setPublishing(false);
     }
@@ -475,10 +476,6 @@ export default function AppearancePage() {
       setBannerFormErrors({ title: "عنوان بنر الزامی است" });
       return;
     }
-    if (bannerForm.link && !bannerForm.link.startsWith("http")) {
-      setBannerFormErrors({ link: "لینک باید با http یا https شروع شود" });
-      return;
-    }
 
     setBannerSubmitting(true);
     try {
@@ -496,11 +493,15 @@ export default function AppearancePage() {
         loadBanners();
       } else {
         const error = await res.json();
-        alert(error.error || "ذخیره بنر ناموفق بود");
+        if (error.fieldErrors) {
+          setBannerFormErrors(error.fieldErrors);
+        } else {
+          setBannerFormErrors({ _form: error.error || "ذخیره بنر ناموفق بود" });
+        }
       }
     } catch (err) {
       console.error("Failed to save banner:", err);
-      alert("خطا در ذخیره بنر");
+      setBannerFormErrors({ _form: "خطا در ذخیره بنر" });
     } finally {
       setBannerSubmitting(false);
     }
@@ -514,11 +515,11 @@ export default function AppearancePage() {
         loadBanners();
       } else {
         const error = await res.json();
-        alert(error.error || "حذف بنر ناموفق بود");
+        setPageError(error.error || "حذف بنر ناموفق بود");
       }
     } catch (err) {
       console.error("Failed to delete banner:", err);
-      alert("خطا در حذف بنر");
+      setPageError("خطا در حذف بنر");
     }
   };
 
@@ -1296,6 +1297,12 @@ export default function AppearancePage() {
         </div>
       </div>
 
+      {pageError && (
+        <div className="p-3 rounded-lg bg-red-900/20 border border-red-800 text-red-400 text-sm">
+          {pageError}
+        </div>
+      )}
+
       {/* Section Tabs */}
       <div className="bg-neutral-900 rounded-xl border border-neutral-800 overflow-hidden">
         <div className="border-b border-neutral-800 overflow-x-auto">
@@ -1377,6 +1384,11 @@ export default function AppearancePage() {
         }
       >
         <form onSubmit={submitBanner} className="space-y-4">
+          {bannerFormErrors._form && (
+            <div className="p-3 rounded-lg bg-red-900/20 border border-red-800 text-red-400 text-sm">
+              {bannerFormErrors._form}
+            </div>
+          )}
           <div>
             <label className="block text-sm text-neutral-400 mb-2">عنوان بنر <span className="text-red-400">*</span></label>
             <input
@@ -1394,79 +1406,88 @@ export default function AppearancePage() {
               value={bannerForm.description}
               onChange={(e) => setBannerForm((p) => ({ ...p, description: e.target.value }))}
               rows={3}
-              className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
+              className={`w-full bg-neutral-950 border rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 ${bannerFormErrors.description ? "border-red-500" : "border-neutral-700"}`}
             />
+            {bannerFormErrors.description && <p className="mt-1 text-sm text-red-400">{bannerFormErrors.description}</p>}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
+            <div className="min-w-0 overflow-hidden">
               <label className="block text-sm text-neutral-400 mb-2">تصویر دسکتاپ</label>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => { setBannerActiveFilePicker("desktop"); setMediaPickerOpen(true); }}
-                  className="flex-1 p-4 bg-neutral-950 border border-neutral-700 rounded-lg flex items-center justify-center gap-3 hover:border-yellow-400 transition-colors"
-                >
-{bannerForm.desktopFileId ? (
-                      <>
-                        <img src={mediaUrl(bannerForm.desktopFileId as string)} alt="بنر دسکتاپ" className="h-12 w-auto object-contain" />
-                      <span className="text-sm text-neutral-300 truncate flex-1">{bannerForm.desktopFileId}</span>
-                    </>
-                  ) : (
-                    <span className="text-neutral-500">انتخاب نشده</span>
-                  )}
-                </button>
-                {bannerForm.desktopFileId && (
+              {bannerForm.desktopFileId ? (
+                <div className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-2.5 flex items-center gap-3 overflow-hidden">
+                  <img src={mediaUrl(bannerForm.desktopFileId as string)} alt="بنر دسکتاپ" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
+                  <span className="text-xs text-neutral-300 truncate">تصویر انتخاب شد</span>
+                  <button
+                    type="button"
+                    onClick={() => { setBannerActiveFilePicker("desktop"); setMediaPickerOpen(true); }}
+                    className="shrink-0 px-2.5 py-1 text-xs bg-neutral-800 border border-neutral-700 rounded text-neutral-300 hover:text-yellow-400 hover:border-yellow-400 transition-colors"
+                  >
+                    تغییر
+                  </button>
                   <button
                     type="button"
                     onClick={() => setBannerForm((p) => ({ ...p, desktopFileId: null }))}
-                    className="p-2 text-neutral-500 hover:text-red-400"
+                    className="shrink-0 px-2.5 py-1 text-xs bg-neutral-800 border border-neutral-700 rounded text-neutral-300 hover:text-red-400 hover:border-red-400 transition-colors"
                     aria-label="حذف"
                   >
-                    <Trash2 size={18} />
+                    حذف
                   </button>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm text-neutral-400 mb-2">تصویر موبایل</label>
-              <div className="flex items-center gap-3">
+                </div>
+              ) : (
                 <button
                   type="button"
-                  onClick={() => { setBannerActiveFilePicker("mobile"); setMediaPickerOpen(true); }}
-                  className="flex-1 p-4 bg-neutral-950 border border-neutral-700 rounded-lg flex items-center justify-center gap-3 hover:border-yellow-400 transition-colors"
+                  onClick={() => { setBannerActiveFilePicker("desktop"); setMediaPickerOpen(true); }}
+                  className="w-full min-w-0 p-2.5 bg-neutral-950 border border-neutral-700 rounded-xl flex items-center justify-center gap-3 hover:border-yellow-400 transition-colors overflow-hidden"
                 >
-{bannerForm.mobileFileId ? (
-                      <>
-                        <img src={mediaUrl(bannerForm.mobileFileId as string)} alt="بنر موبایل" className="h-12 w-auto object-contain" />
-                      <span className="text-sm text-neutral-300 truncate flex-1">{bannerForm.mobileFileId}</span>
-                    </>
-                  ) : (
-                    <span className="text-neutral-500">انتخاب نشده</span>
-                  )}
+                  <span className="text-neutral-500 text-xs">انتخاب نشده</span>
                 </button>
-                {bannerForm.mobileFileId && (
+              )}
+              {bannerFormErrors.desktopFileId && <p className="mt-1 text-sm text-red-400">{bannerFormErrors.desktopFileId}</p>}
+            </div>
+
+            <div className="min-w-0 overflow-hidden">
+              <label className="block text-sm text-neutral-400 mb-2">تصویر موبایل</label>
+              {bannerForm.mobileFileId ? (
+                <div className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-2.5 flex items-center gap-3 overflow-hidden">
+                  <img src={mediaUrl(bannerForm.mobileFileId as string)} alt="بنر موبایل" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
+                  <span className="text-xs text-neutral-300 truncate">تصویر انتخاب شد</span>
+                  <button
+                    type="button"
+                    onClick={() => { setBannerActiveFilePicker("mobile"); setMediaPickerOpen(true); }}
+                    className="shrink-0 px-2.5 py-1 text-xs bg-neutral-800 border border-neutral-700 rounded text-neutral-300 hover:text-yellow-400 hover:border-yellow-400 transition-colors"
+                  >
+                    تغییر
+                  </button>
                   <button
                     type="button"
                     onClick={() => setBannerForm((p) => ({ ...p, mobileFileId: null }))}
-                    className="p-2 text-neutral-500 hover:text-red-400"
+                    className="shrink-0 px-2.5 py-1 text-xs bg-neutral-800 border border-neutral-700 rounded text-neutral-300 hover:text-red-400 hover:border-red-400 transition-colors"
                     aria-label="حذف"
                   >
-                    <Trash2 size={18} />
+                    حذف
                   </button>
-                )}
-              </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => { setBannerActiveFilePicker("mobile"); setMediaPickerOpen(true); }}
+                  className="w-full min-w-0 p-2.5 bg-neutral-950 border border-neutral-700 rounded-xl flex items-center justify-center gap-3 hover:border-yellow-400 transition-colors overflow-hidden"
+                >
+                  <span className="text-neutral-500 text-xs">انتخاب نشده</span>
+                </button>
+              )}
+              {bannerFormErrors.mobileFileId && <p className="mt-1 text-sm text-red-400">{bannerFormErrors.mobileFileId}</p>}
             </div>
           </div>
 
           <div>
             <label className="block text-sm text-neutral-400 mb-2">لینک بنر</label>
             <input
-              type="url"
+              type="text"
               value={bannerForm.link}
               onChange={(e) => setBannerForm((p) => ({ ...p, link: e.target.value }))}
-              placeholder="https://example.com"
+              placeholder="https://example.com یا /products"
               className={`w-full bg-neutral-950 border rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 ${bannerFormErrors.link ? "border-red-500" : "border-neutral-700"}`}
             />
             {bannerFormErrors.link && <p className="mt-1 text-sm text-red-400">{bannerFormErrors.link}</p>}
@@ -1479,8 +1500,9 @@ export default function AppearancePage() {
                 type="datetime-local"
                 value={bannerForm.startsAt}
                 onChange={(e) => setBannerForm((p) => ({ ...p, startsAt: e.target.value }))}
-                className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
+                className={`w-full bg-neutral-950 border rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 ${bannerFormErrors.startsAt ? "border-red-500" : "border-neutral-700"}`}
               />
+              {bannerFormErrors.startsAt && <p className="mt-1 text-sm text-red-400">{bannerFormErrors.startsAt}</p>}
             </div>
             <div>
               <label className="block text-sm text-neutral-400 mb-2">تاریخ پایان</label>
@@ -1488,8 +1510,9 @@ export default function AppearancePage() {
                 type="datetime-local"
                 value={bannerForm.endsAt}
                 onChange={(e) => setBannerForm((p) => ({ ...p, endsAt: e.target.value }))}
-                className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
+                className={`w-full bg-neutral-950 border rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 ${bannerFormErrors.endsAt ? "border-red-500" : "border-neutral-700"}`}
               />
+              {bannerFormErrors.endsAt && <p className="mt-1 text-sm text-red-400">{bannerFormErrors.endsAt}</p>}
             </div>
           </div>
 

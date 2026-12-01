@@ -39,17 +39,33 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-const createBodySchema = z.object({
-  title: z.string().trim().min(1, "عنوان بنر الزامی است").max(200),
-  description: z.string().trim().max(500).optional().nullable(),
+const createBodySchemaBase = z.object({
+  title: z.string().trim().min(1, "عنوان بنر الزامی است").max(200, "عنوان نباید بیش از ۲۰۰ کاراکتر باشد"),
+  description: z.string().trim().max(500).optional().nullable().or(z.literal("")),
   storageProvider: z.string().trim().default("telegram"),
-  desktopFileId: z.string().trim().optional().nullable(),
-  mobileFileId: z.string().trim().optional().nullable(),
-  link: z.string().trim().url("لینک نامعتبر است").max(500).optional().nullable().or(z.literal("")),
-  startsAt: z.string().datetime().optional().nullable(),
-  endsAt: z.string().datetime().optional().nullable(),
+  desktopFileId: z.string().trim().optional().nullable().or(z.literal("")),
+  mobileFileId: z.string().trim().optional().nullable().or(z.literal("")),
+  link: z.string().trim().max(500).optional().nullable().or(z.literal("")),
+  startsAt: z.string().datetime().optional().nullable().or(z.literal("")),
+  endsAt: z.string().datetime().optional().nullable().or(z.literal("")),
   sortOrder: z.number().int().min(0).optional().default(0),
   isActive: z.boolean().optional().default(true),
+});
+
+const bannerDateRangeRefine = (data: { startsAt?: string | null; endsAt?: string | null }) => {
+  if (data.startsAt && data.endsAt) {
+    const start = new Date(data.startsAt);
+    const end = new Date(data.endsAt);
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) return false;
+    if (start.getFullYear() < 2000 || end.getFullYear() < 2000) return false;
+    return end > start;
+  }
+  return true;
+};
+
+const createBodySchema = createBodySchemaBase.refine(bannerDateRangeRefine, {
+  message: "تاریخ پایان باید بعد از تاریخ شروع باشد",
+  path: ["endsAt"],
 });
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
@@ -58,10 +74,29 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   try {
     const body = await request.json();
-    const parsed = createBodySchema.safeParse(body);
+
+    // Normalize empty strings to null for optional fields
+    const normalizedBody = {
+      ...body,
+      description: body.description === "" ? null : body.description,
+      link: body.link === "" ? null : body.link,
+      desktopFileId: body.desktopFileId === "" ? null : body.desktopFileId,
+      mobileFileId: body.mobileFileId === "" ? null : body.mobileFileId,
+      startsAt: body.startsAt === "" ? null : body.startsAt,
+      endsAt: body.endsAt === "" ? null : body.endsAt,
+    };
+
+    const parsed = createBodySchema.safeParse(normalizedBody);
     if (!parsed.success) {
+      const fieldErrors: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const field = String(issue.path[0]);
+        if (field && !fieldErrors[field]) {
+          fieldErrors[field] = issue.message;
+        }
+      }
       return NextResponse.json(
-        { error: "داده‌های ورودی نامعتبر است", details: parsed.error.flatten() },
+        { error: "لطفاً خطاهای زیر را برطرف کنید", fieldErrors },
         { status: 400 }
       );
     }

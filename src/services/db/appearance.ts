@@ -172,22 +172,41 @@ const listBannersQuerySchema = z.object({
 
 export type ListBannersInput = z.infer<typeof listBannersQuerySchema>;
 
-const createBannerSchema = z.object({
+const createBannerSchemaBase = z.object({
   title: z.string().trim().min(1, "عنوان بنر الزامی است").max(200, "عنوان نباید بیش از ۲۰۰ کاراکتر باشد"),
-  description: z.string().trim().max(500).optional().nullable(),
+  description: z.string().trim().max(500).optional().nullable().or(z.literal("")),
   storageProvider: z.string().trim().default("telegram"),
-  desktopFileId: z.string().trim().optional().nullable(),
-  mobileFileId: z.string().trim().optional().nullable(),
-  link: z.string().trim().url("لینک نامعتبر است").max(500).optional().nullable().or(z.literal("")),
-  startsAt: z.string().datetime().optional().nullable(),
-  endsAt: z.string().datetime().optional().nullable(),
+  desktopFileId: z.string().trim().optional().nullable().or(z.literal("")),
+  mobileFileId: z.string().trim().optional().nullable().or(z.literal("")),
+  link: z.string().trim().max(500).optional().nullable().or(z.literal("")),
+  startsAt: z.string().datetime().optional().nullable().or(z.literal("")),
+  endsAt: z.string().datetime().optional().nullable().or(z.literal("")),
   sortOrder: z.number().int().min(0).optional().default(0),
   isActive: z.boolean().optional().default(true),
 });
 
+const bannerDateRangeRefine = (data: { startsAt?: string | null; endsAt?: string | null }) => {
+  if (data.startsAt && data.endsAt) {
+    const start = new Date(data.startsAt);
+    const end = new Date(data.endsAt);
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) return false;
+    if (start.getFullYear() < 2000 || end.getFullYear() < 2000) return false;
+    return end > start;
+  }
+  return true;
+};
+
+const createBannerSchema = createBannerSchemaBase.refine(bannerDateRangeRefine, {
+  message: "تاریخ پایان باید بعد از تاریخ شروع باشد",
+  path: ["endsAt"],
+});
+
 export type CreateBannerInput = z.infer<typeof createBannerSchema>;
 
-const updateBannerSchema = createBannerSchema.partial();
+const updateBannerSchema = createBannerSchemaBase.partial().refine(bannerDateRangeRefine, {
+  message: "تاریخ پایان باید بعد از تاریخ شروع باشد",
+  path: ["endsAt"],
+});
 
 export type UpdateBannerInput = z.infer<typeof updateBannerSchema>;
 
@@ -536,11 +555,11 @@ export async function createBanner(
   const banner = await prisma.banner.create({
     data: {
       title: input.title,
-      description: input.description ?? null,
+      description: input.description || null,
       storageProvider: input.storageProvider,
-      desktopFileId: input.desktopFileId ?? null,
-      mobileFileId: input.mobileFileId ?? null,
-      link: input.link ?? null,
+      desktopFileId: input.desktopFileId || null,
+      mobileFileId: input.mobileFileId || null,
+      link: input.link || null,
       startsAt: input.startsAt ? new Date(input.startsAt) : null,
       endsAt: input.endsAt ? new Date(input.endsAt) : null,
       sortOrder: input.sortOrder,
@@ -600,13 +619,13 @@ export async function updateBanner(
     where: { id },
     data: {
       title: input.title,
-      description: input.description,
+      description: input.description === undefined ? undefined : (input.description || null),
       storageProvider: input.storageProvider,
-      desktopFileId: input.desktopFileId,
-      mobileFileId: input.mobileFileId,
-      link: input.link,
-      startsAt: input.startsAt ? new Date(input.startsAt) : null,
-      endsAt: input.endsAt ? new Date(input.endsAt) : null,
+      desktopFileId: input.desktopFileId === undefined ? undefined : (input.desktopFileId || null),
+      mobileFileId: input.mobileFileId === undefined ? undefined : (input.mobileFileId || null),
+      link: input.link === undefined ? undefined : (input.link || null),
+      startsAt: input.startsAt === undefined ? undefined : (input.startsAt ? new Date(input.startsAt) : null),
+      endsAt: input.endsAt === undefined ? undefined : (input.endsAt ? new Date(input.endsAt) : null),
       sortOrder: input.sortOrder,
       isActive: input.isActive,
     },
