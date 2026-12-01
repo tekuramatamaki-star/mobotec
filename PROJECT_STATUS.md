@@ -413,4 +413,15 @@
 - **Click isolation verified for `appearance/page.tsx`:** portaled picker is a separate DOM subtree + React-tree sibling of the banner modal, so mousedowns inside it can never reach the banner modal's backdrop `onMouseDown`; picker's full-screen `z-[100]` backdrop hit-tests above the banner's `z-[60]`
 - Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors, 209 pre-existing warnings) · `npm run build` ✓
 
+### QA Fix Phase 1 — All High-Priority Crashes & Tablet Layout Overflow (commit `7764c90`, pushed to `origin/main`)
+
+- **H-04 — `/api/analytics/event` 500 on all public pages:** removed `logActivity({ adminId: "system", ... })` from `recordAnalyticsEvent()` in `src/services/db/analytics.ts` (ActivityLog requires a FK to `AdminUser`; `"system"` violated it on every public page view). `POST /api/analytics/event` returns `201` on valid payloads and `400` on invalid ones with zero FK errors. Dropped the now-unused `ctx` parameter in the service and the route.
+- **H-01 — `/admin/seo` 500:** guarded modal with `{modalOpen && formData && (<Modal>...</Modal>)}`; safe `formData?.field ?? ""` fallbacks on all settings/redirect modal inputs.
+- **H-02 — `/admin/settings` 500:** guarded modal with `{generalModalOpen && generalForm && (<Modal>...</Modal>)}`; safe `generalForm?.field ?? ""` fallbacks on all general-settings inputs.
+- **H-03 — `/admin/users` 500:** clean loading state before touching `data.items` (`loading || !data`), `(data?.items.length ?? 0)` guard, modal rendered only when `modalOpen && formData`.
+- **Audit:** all 18 admin routes checked — remaining modals (content, contacts, categories, brands, products new/edit, inventory, logs, backups, appearance) initialize form state with non-null defaults or guard children; none crash on initial render.
+- **New:** `src/app/admin/(panel)/error.tsx` — Persian RTL error boundary (`lang="fa"`/`dir="rtl"` inherited) with «تلاش مجدد» (`reset`) retry button; a widget-level error no longer whites out the panel.
+- **H-05 — 91px horizontal overflow at 768px tablet:** `src/app/admin/shell.tsx` sidebar static breakpoint moved `md` → `lg` (`lg:static lg:w-72 lg:shrink-0`, drawer stays overlay up to 1024px); top bar `min-w-0`, `w-64` search input and Jalali date hidden below `lg`; `overflow-x-hidden` added to `<body>` in `src/app/layout.tsx`. Zero horizontal overflow at 390px/768px/1024px/1440px.
+- Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓
+
 ## 3. Pending Items
