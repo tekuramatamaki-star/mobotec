@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-11-28 (after Phase 4 Checkpoint C — Phase 4 complete).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-12-01 (after Media Picker portal/z-[100] fix).
 
 ## 1. Current Phase
 
@@ -392,5 +392,25 @@
 - **Bug fixes:** repaired corrupted Persian text on the maintenance screen (`(store)/layout.tsx`); fixed `ArticleDto.content` missing from the public service; fixed contact channel filter (`contact_page` → `contact` per `DISPLAY_LOCATIONS`); fixed invalid `inquiryType` enum value on `/contact` (API returned 400); `PROJECT_STATUS.md` re-encoded to valid UTF-8
 - Zero kebab-case SVG props (`stroke-width`, etc.) in `src/app/(store)/**` and `src/components/store/**`
 - Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (62 routes — `/blog`, `/blog/[slug]`, `/contact`, `/faq`, `/pages/[slug]` generated)
+
+### Storefront Polish Series (Phase 4 follow-up fixes, all pushed)
+
+- **defaultValue fix (`5488a46`)** — products/blog GET filter forms use `defaultValue` + `key={JSON.stringify(filters)}` so server-rendered query params survive hydration
+- **Event-handler fix (`206b594`)** — both `onClick={() => {}}` buttons in `products/page.tsx` converted to `<Link>`; zero `onClick|onChange|onSubmit` remain in `src/app/(store)/**/page.tsx`
+- **Brand & icons (`398ca95`)** — `scripts/generate-icons.js` (sharp) → `src/app/icon.png` (512²), `apple-icon.png` (180²), `icon-32.png` from `public/brand/logo-icon.jpg`; removed `favicon.ico`; StoreHeader desktop `/brand/logo-full.jpg` + mobile `/brand/logo-icon.jpg`; admin login & shell show `logo-icon.jpg`
+- **Footer logo text (`0f3e864`)** — footer logo wrapped in `<Link href="/">` with `mix-blend-lighten`, removed duplicate «موبوتک»/tagline text
+- **Footer description wiring (`7abbdaa`)** — admin textarea «توضیحات زیر لوگوی فوتر» + publish route `revalidatePath("/", "layout")` (+ `/products`, `/blog`, `/contact`, `/faq`, `/category`, `/brand`, `/pages`); StoreFooter renders description only when non-empty
+- **Trust strip SVGs (`1a44ee3`)** — 4 badges use exact Lucide JSX (BadgeCheck, Truck, Headset, Zap) at `h-6 w-6 text-[#FACC15]`; 4th badge = «استعلام قیمت لحظه‌ای»
+
+### Media Picker Portal / z-[100] Fix (2026-12-01)
+
+- **Bug:** admin `MediaPickerModal` opened *behind* other modals (e.g. «بنر جدید» banner modal on `/admin/appearance`) — both rendered inline at the same `z-[60]`, and the later DOM sibling painted on top.
+- **`src/components/admin/ui.tsx`** — shared `Modal` gained two opt-in props (all other call sites unchanged):
+  - `portal` — renders via `createPortal(..., document.body)` (guarded by `useSyncExternalStore` hydration check) so no parent stacking context can trap it
+  - `elevated` — backdrop stacks at `z-[100]` instead of `z-[60]` (nothing else in the app exceeds z-100)
+  - **Modal stack for Escape:** module-level `openModalStack` (push/pop keyed only on `open`); only the topmost modal reacts to `Escape`, so closing the picker never also closes the form modal beneath it
+- **`src/components/admin/MediaPickerModal.tsx`** — passes `portal` + `elevated` (all 9 consumers benefit: appearance, categories, brands, products new/edit, content, seo, ContentBlockEditor)
+- **Click isolation verified for `appearance/page.tsx`:** portaled picker is a separate DOM subtree + React-tree sibling of the banner modal, so mousedowns inside it can never reach the banner modal's backdrop `onMouseDown`; picker's full-screen `z-[100]` backdrop hit-tests above the banner's `z-[60]`
+- Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors, 209 pre-existing warnings) · `npm run build` ✓
 
 ## 3. Pending Items

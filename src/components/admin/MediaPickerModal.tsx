@@ -212,6 +212,8 @@ export function MediaPickerModal({
           : "یک تصویر را انتخاب کنید یا تصویر جدید بارگذاری کنید"
       }
       size="xl"
+      portal
+      elevated
       footer={
         <>
           <span className="mr-auto text-xs text-neutral-500">

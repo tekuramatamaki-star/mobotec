@@ -6,7 +6,8 @@
  * Used by the media library, categories, brands and products pages so every
  * dialog/switch/badge in the panel behaves and looks the same.
  */
-import { useEffect } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 import { toPersianDigits } from "@/lib/persian";
@@ -21,6 +22,18 @@ const MODAL_WIDTHS = {
   xl: "max-w-4xl",
 } as const;
 
+/**
+ * Stack of currently-open modals (bottom → top). Only the topmost entry
+ * reacts to Escape, so closing an elevated overlay (e.g. the Media Picker)
+ * never also dismisses the form modal stacked beneath it.
+ */
+const openModalStack: object[] = [];
+
+/** No-op store subscription for the hydration check below. */
+function emptySubscribe() {
+  return () => {};
+}
+
 export interface ModalProps {
   open: boolean;
   onClose: () => void;
@@ -29,11 +42,24 @@ export interface ModalProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
   size?: keyof typeof MODAL_WIDTHS;
+  /**
+   * Render through `createPortal(..., document.body)` so no parent stacking
+   * context (another modal, drawer or transformed ancestor) can trap it.
+   */
+  portal?: boolean;
+  /**
+   * Stack at `z-[100]` instead of the standard `z-[60]` — permanently above
+   * every other admin modal (used by the Media Picker, which opens on top of
+   * product/banner/content forms).
+   */
+  elevated?: boolean;
 }
 
 /**
  * RTL dialog: overlay click / Escape closes it. Rendered inline (no portal)
- * — `z-[60]` keeps it above the sidebar drawer (z-50) and its overlay (z-40).
+ * by default — `z-[60]` keeps it above the sidebar drawer (z-50) and its
+ * overlay (z-40). Pass `portal` to escape parent stacking contexts entirely
+ * and `elevated` to stack at `z-[100]` above every other admin modal.
  */
 export function Modal({
   open,
@@ -43,21 +69,51 @@ export function Modal({
   children,
   footer,
   size = "md",
+  portal = false,
+  elevated = false,
 }: ModalProps) {
+  // Stable identity for this modal instance in the open-modal stack.
+  const [token] = useState<object>(() => ({}));
+
+  // Stack membership: only `open` pushes/pops, so parent re-renders with a
+  // fresh inline `onClose` arrow can never reshuffle the stack order.
+  useEffect(() => {
+    if (!open) return;
+    openModalStack.push(token);
+    return () => {
+      const index = openModalStack.indexOf(token);
+      if (index !== -1) openModalStack.splice(index, 1);
+    };
+  }, [open, token]);
+
+  // Escape listener re-binds on `onClose` identity changes but never
+  // touches the stack. Only the topmost modal reacts, so closing an
+  // elevated overlay (Media Picker) never also dismisses the modal beneath.
   useEffect(() => {
     if (!open) return;
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+      if (event.key !== "Escape") return;
+      if (openModalStack[openModalStack.length - 1] !== token) return;
+      onClose();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, token, onClose]);
+
+  // Hydration-safe client check: server snapshot `false`, client `true`.
+  // Portal only after hydration so SSR markup and the first client render
+  // stay identical (no mismatch).
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
   if (!open) return null;
 
-  return (
+  const dialog = (
     <div
-      className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-black/70 p-4 sm:p-6"
+      className={`fixed inset-0 ${elevated ? "z-[100]" : "z-[60]"} flex items-start justify-center overflow-y-auto bg-black/70 p-4 sm:p-6`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -96,6 +152,11 @@ export function Modal({
       </div>
     </div>
   );
+
+  if (portal && mounted && typeof document !== "undefined") {
+    return createPortal(dialog, document.body);
+  }
+  return dialog;
 }
 
 // ---------------------------------------------------------------------------
