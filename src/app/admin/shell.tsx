@@ -94,7 +94,7 @@ export function AdminShell({
       <aside
         className={`fixed top-0 bottom-0 right-0 z-50 w-80 bg-neutral-900 border-l border-neutral-800 flex flex-col transition-transform duration-300 ${
           drawerOpen ? 'translate-x-0' : 'translate-x-full'
-        } md:static md:z-auto md:translate-x-0 md:w-72 lg:w-80 md:shrink-0`}
+        } lg:static lg:z-auto lg:translate-x-0 lg:w-72 lg:shrink-0`}
         aria-label="منوی اصلی"
       >
         <div className="flex items-center justify-between p-4 border-b border-neutral-800">
@@ -161,7 +161,7 @@ export function AdminShell({
       {/* Main content area — sits beside the sidebar on desktop, full-width on mobile */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top bar */}
-        <header className="flex items-center justify-between p-4 border-b border-neutral-800 bg-neutral-950/80 backdrop-blur z-20 flex-shrink-0">
+        <header className="min-w-0 flex items-center justify-between p-4 border-b border-neutral-800 bg-neutral-950/80 backdrop-blur z-20 flex-shrink-0">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setDrawerOpen((o) => !o)}
@@ -177,7 +177,7 @@ export function AdminShell({
 
           <div className="flex items-center gap-4">
             {/* Global search */}
-            <div className="hidden md:flex items-center">
+            <div className="hidden lg:flex items-center">
               <div className="relative">
                 <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" />
                 <input
@@ -190,7 +190,7 @@ export function AdminShell({
             </div>
 
             {/* Jalali date */}
-            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-neutral-900 border border-neutral-800 rounded-lg text-xs text-neutral-400 font-mono">
+            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-neutral-900 border border-neutral-800 rounded-lg text-xs text-neutral-400 font-mono">
               {formatJalaliDate(new Date(), true)}
             </div>
 

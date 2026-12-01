@@ -36,13 +36,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   try {
-    const ip =
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-      request.headers.get("x-real-ip") ??
-      undefined;
-    const userAgent = request.headers.get("user-agent") ?? undefined;
-
-    const event = await recordAnalyticsEvent(parsed.data, { ip, userAgent });
+    const event = await recordAnalyticsEvent(parsed.data);
     return NextResponse.json({ ok: true, event }, { status: 201 });
   } catch (error) {
     if (error instanceof Error && error.name === "ServiceError") {

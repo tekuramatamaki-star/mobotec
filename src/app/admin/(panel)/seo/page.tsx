@@ -956,18 +956,19 @@ export default function SeoPage() {
       )}
 
       {/* ========== Settings Modal ========== */}
-      <Modal
-        open={modalOpen}
-        onClose={closeModal}
-        title={
-          modalType === "settings"
-            ? "ویرایش تنظیمات جهانی سئو"
-            : editingRedirect
-              ? "ویرایش ریدایرکت"
-              : "افزودن ریدایرکت جدید"
-        }
-        size="xl"
-        footer={
+      {modalOpen && formData && (
+        <Modal
+          open={modalOpen}
+          onClose={closeModal}
+          title={
+            modalType === "settings"
+              ? "ویرایش تنظیمات جهانی سئو"
+              : editingRedirect
+                ? "ویرایش ریدایرکت"
+                : "افزودن ریدایرکت جدید"
+          }
+          size="xl"
+          footer={
           <>
             <button
               type="button"
@@ -1000,7 +1001,7 @@ export default function SeoPage() {
               <label className="block text-sm text-neutral-400 mb-1">قالب عنوان سایت</label>
               <input
                 type="text"
-                value={formData.siteTitleTemplate}
+                value={formData?.siteTitleTemplate ?? ""}
                 onChange={(e) =>
                   setFormData((p: any) => ({ ...p, siteTitleTemplate: e.target.value }))
                 }
@@ -1013,7 +1014,7 @@ export default function SeoPage() {
                 توضیحات متا پیش‌فرض
               </label>
               <textarea
-                value={formData.defaultMetaDescription}
+                value={formData?.defaultMetaDescription ?? ""}
                 onChange={(e) =>
                   setFormData((p: any) => ({ ...p, defaultMetaDescription: e.target.value }))
                 }
@@ -1026,7 +1027,7 @@ export default function SeoPage() {
               </label>
               <input
                 type="text"
-                value={formData.canonicalBaseUrl}
+                value={formData?.canonicalBaseUrl ?? ""}
                 onChange={(e) =>
                   setFormData((p: any) => ({ ...p, canonicalBaseUrl: e.target.value }))
                 }
@@ -1039,7 +1040,7 @@ export default function SeoPage() {
                 دستورالعمل‌های robots.txt
               </label>
               <textarea
-                value={formData.robotsDirectives}
+                value={formData?.robotsDirectives ?? ""}
                 onChange={(e) =>
                   setFormData((p: any) => ({ ...p, robotsDirectives: e.target.value }))
                 }
@@ -1049,7 +1050,7 @@ export default function SeoPage() {
             <div className="flex items-center gap-3">
               <label className="text-sm text-neutral-300">فعال بودن اندیس‌سازی:</label>
               <Toggle
-                checked={formData.indexEnabled}
+                checked={formData?.indexEnabled ?? true}
                 onChange={(checked: boolean) =>
                   setFormData((p: any) => ({ ...p, indexEnabled: checked }))
                 }
@@ -1063,10 +1064,10 @@ export default function SeoPage() {
                 }}
                 className="flex-1 p-4 bg-neutral-950 border border-neutral-700 rounded-lg flex items-center justify-center gap-3 hover:border-yellow-400 transition-colors"
               >
-                {formData.ogImageFileId ? (
+                {formData?.ogImageFileId ? (
                   <>
                     <img
-                      src={mediaUrl(formData.ogImageFileId)}
+                      src={mediaUrl(formData.ogImageFileId ?? "")}
                       alt="تصویر OG"
                       className="h-12 w-auto object-contain mr-2"
                     />
@@ -1088,7 +1089,7 @@ export default function SeoPage() {
               <label className="block text-sm text-neutral-400 mb-1">مسیر مبدا</label>
               <input
                 type="text"
-                value={formData.fromPath}
+                value={formData?.fromPath ?? ""}
                 onChange={(e) =>
                   setFormData((p: any) => ({ ...p, fromPath: e.target.value }))
                 }
@@ -1100,7 +1101,7 @@ export default function SeoPage() {
               <label className="block text-sm text-neutral-400 mb-1">مسیر مقصد</label>
               <input
                 type="text"
-                value={formData.toPath}
+                value={formData?.toPath ?? ""}
                 onChange={(e) =>
                   setFormData((p: any) => ({ ...p, toPath: e.target.value }))
                 }
@@ -1111,7 +1112,7 @@ export default function SeoPage() {
             <div>
               <label className="block text-sm text-neutral-400 mb-1">کد وضعیت</label>
               <select
-                value={formData.statusCode}
+                value={formData?.statusCode ?? 301}
                 onChange={(e) =>
                   setFormData((p: any) => ({ ...p, statusCode: Number(e.target.value) }))
                 }
@@ -1124,7 +1125,7 @@ export default function SeoPage() {
             <div className="flex items-center gap-3">
               <input
                 type="checkbox"
-                checked={formData.isActive}
+                checked={formData?.isActive ?? false}
                 onChange={(e) =>
                   setFormData((p: any) => ({ ...p, isActive: e.target.checked }))
                 }
@@ -1135,6 +1136,7 @@ export default function SeoPage() {
           </div>
         )}
       </Modal>
+      )}
 
       {/* ========== Media Picker ========== */}
       <MediaPickerModal

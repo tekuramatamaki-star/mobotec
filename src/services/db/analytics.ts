@@ -5,13 +5,13 @@
  *  - All DB access through Prisma (src/services/db/).
  *  - Privacy-friendly: no PII stored — only path, deviceType, os, referrer,
  *    productId, channelId (all nullable except path).
- *  - All mutations log to ActivityLog with module: "analytics".
+ *  - Public event recording does NOT write to ActivityLog (it requires an
+ *    AdminUser FK and public events carry no authenticated admin).
  */
 import { z } from "zod";
 
 import { getPrisma } from "@/lib/prisma";
 
-import { logActivity } from "./activity";
 import { ServiceError, intSchema } from "./types";
 
 import type { Prisma } from "@/generated/prisma/client";
@@ -87,7 +87,6 @@ export interface DeviceOsBreakdown {
 
 export async function recordAnalyticsEvent(
   input: unknown,
-  ctx: { ip?: string; userAgent?: string },
 ): Promise<AnalyticsEventDto> {
   const parsed = analyticsEventSchema.safeParse(input ?? {});
   if (!parsed.success) {
@@ -110,20 +109,8 @@ export async function recordAnalyticsEvent(
     },
   });
 
-  await logActivity({
-    adminId: "system",
-    action: "CREATE",
-    module: "analytics",
-    entityId: created.id,
-    after: {
-      type: created.type,
-      path: created.path,
-      productId: created.productId,
-      channelId: created.channelId,
-    },
-    ip: ctx.ip,
-  });
-
+  // Public analytics events are NOT audited via ActivityLog: ActivityLog has a
+  // required FK to AdminUser, and public events carry no authenticated admin.
   return {
     id: created.id,
     type: created.type as AnalyticsEventDto["type"],

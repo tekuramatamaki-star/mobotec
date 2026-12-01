@@ -23,7 +23,7 @@ export default function RootLayout({
       dir="rtl"
       className={`${vazirmatn.variable} bg-neutral-950 text-neutral-50 antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <body className="min-h-full flex flex-col font-sans overflow-x-hidden">{children}</body>
     </html>
   );
 }

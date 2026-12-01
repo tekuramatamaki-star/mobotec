@@ -437,8 +437,14 @@ export default function UsersPage() {
       )}
 
       {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+      {loading || !data ? (
+        <div className="rounded-lg border border-neutral-800 bg-neutral-900 p-10 text-center">
+          <p className="text-neutral-500 text-sm">در حال بارگذاری...</p>
+        </div>
+      ) : (
+        <>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
           <thead className="bg-neutral-900">
             <tr>
               <th className="text-right p-3">نام کاربری</th>
@@ -452,13 +458,7 @@ export default function UsersPage() {
             </tr>
           </thead>
           <tbody>
-            {loading || data === null ? (
-              <tr>
-                <td colSpan={8} className="py-10 text-center text-neutral-500">
-                  در حال بارگذاری...
-                </td>
-              </tr>
-            ) : data.items.length === 0 ? (
+            {(data?.items.length ?? 0) === 0 ? (
               <tr>
                 <td colSpan={8} className="py-10 text-center text-neutral-500">
                   <EmptyState title="کاربری یافت نشد" hint="ابتدا یک مدیر جدید بسازید" />
@@ -546,22 +546,22 @@ export default function UsersPage() {
               ))
             )}
           </tbody>
-        </table>
-      </div>
-
-      {data && (
-        <Pagination
-          page={data.page}
-          totalPages={data.totalPages}
-          onChange={setPage}
-          total={data.total}
-        />
+          </table>
+          </div>
+          <Pagination
+            page={data.page}
+            totalPages={data.totalPages}
+            onChange={setPage}
+            total={data.total}
+          />
+        </>
       )}
 
       {/* ========== Create/Edit Modal ========== */}
-      <Modal
-        open={modalOpen}
-        onClose={closeModal}
+      {modalOpen && formData && (
+        <Modal
+          open={modalOpen}
+          onClose={closeModal}
         title={
           modalMode === "create" ? "افزودن مدیر جدید" : "ویرایش مدیر"
         }
@@ -688,6 +688,7 @@ export default function UsersPage() {
           </div>
         </div>
       </Modal>
+      )}
 
       {/* ========== Reset Password Modal ========== */}
       <Modal

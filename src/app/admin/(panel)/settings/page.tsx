@@ -509,12 +509,13 @@ export default function SettingsPage() {
       )}
 
       {/* ========== General Settings Modal ========== */}
-      <Modal
-        open={generalModalOpen}
-        onClose={closeGeneralModal}
-        title="ویرایش تنظیمات عمومی"
-        size="lg"
-        footer={
+      {generalModalOpen && generalForm && (
+        <Modal
+          open={generalModalOpen}
+          onClose={closeGeneralModal}
+          title="ویرایش تنظیمات عمومی"
+          size="lg"
+          footer={
           <>
             <button
               type="button"
@@ -547,7 +548,7 @@ export default function SettingsPage() {
             </label>
             <input
               type="text"
-              value={generalForm.shopName}
+              value={generalForm?.shopName ?? ""}
               onChange={(e) =>
                 setGeneralForm((p: any) => ({ ...p, shopName: e.target.value }))
               }
@@ -558,7 +559,7 @@ export default function SettingsPage() {
             <label className="block text-sm text-neutral-400 mb-1">دامنه</label>
             <input
               type="text"
-              value={generalForm.domain}
+              value={generalForm?.domain ?? ""}
               onChange={(e) =>
                 setGeneralForm((p: any) => ({ ...p, domain: e.target.value }))
               }
@@ -571,7 +572,7 @@ export default function SettingsPage() {
             </label>
             <input
               type="text"
-              value={generalForm.timezone}
+              value={generalForm?.timezone ?? ""}
               onChange={(e) =>
                 setGeneralForm((p: any) => ({ ...p, timezone: e.target.value }))
               }
@@ -582,7 +583,7 @@ export default function SettingsPage() {
             <label className="block text-sm text-neutral-400 mb-1">واحد پول</label>
             <input
               type="text"
-              value={generalForm.currency}
+              value={generalForm?.currency ?? ""}
               onChange={(e) =>
                 setGeneralForm((p: any) => ({ ...p, currency: e.target.value }))
               }
@@ -593,7 +594,7 @@ export default function SettingsPage() {
             <label className="block text-sm text-neutral-400 mb-1">تلفن تماس</label>
             <input
               type="text"
-              value={generalForm.contactPhone}
+              value={generalForm?.contactPhone ?? ""}
               onChange={(e) =>
                 setGeneralForm((p: any) => ({ ...p, contactPhone: e.target.value }))
               }
@@ -604,7 +605,7 @@ export default function SettingsPage() {
             <label className="block text-sm text-neutral-400 mb-1">ایمیل تماس</label>
             <input
               type="email"
-              value={generalForm.contactEmail}
+              value={generalForm?.contactEmail ?? ""}
               onChange={(e) =>
                 setGeneralForm((p: any) => ({ ...p, contactEmail: e.target.value }))
               }
@@ -615,7 +616,7 @@ export default function SettingsPage() {
             <label className="block text-sm text-neutral-400 mb-1">آدرس</label>
             <input
               type="text"
-              value={generalForm.contactAddress}
+              value={generalForm?.contactAddress ?? ""}
               onChange={(e) =>
                 setGeneralForm((p: any) => ({ ...p, contactAddress: e.target.value }))
               }
@@ -624,6 +625,7 @@ export default function SettingsPage() {
           </div>
         </div>
       </Modal>
+      )}
 
       {/* ========== Confirm Dialog ========== */}
       <ConfirmDialog
