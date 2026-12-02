@@ -163,7 +163,7 @@ export interface BannerDto {
 // Zod schemas
 // ---------------------------------------------------------------------------
 
-const listBannersQuerySchema = z.object({
+export const listBannersQuerySchema = z.object({
   search: z.string().trim().optional(),
   isActive: z.coerce.boolean().optional(),
   page: z.coerce.number().int().min(1).default(1),
@@ -196,39 +196,25 @@ const bannerDateRangeRefine = (data: { startsAt?: string | null; endsAt?: string
   return true;
 };
 
-const createBannerSchema = createBannerSchemaBase.refine(bannerDateRangeRefine, {
+export const createBannerSchema = createBannerSchemaBase.refine(bannerDateRangeRefine, {
   message: "تاریخ پایان باید بعد از تاریخ شروع باشد",
   path: ["endsAt"],
 });
 
 export type CreateBannerInput = z.infer<typeof createBannerSchema>;
 
-const updateBannerSchema = createBannerSchemaBase.partial().refine(bannerDateRangeRefine, {
+export const updateBannerSchema = createBannerSchemaBase.partial().refine(bannerDateRangeRefine, {
   message: "تاریخ پایان باید بعد از تاریخ شروع باشد",
   path: ["endsAt"],
 });
 
 export type UpdateBannerInput = z.infer<typeof updateBannerSchema>;
 
-const updateSortOrderSchema = z.object({
+export const updateSortOrderSchema = z.object({
   updates: z.array(z.object({
     id: z.string().cuid(),
     sortOrder: z.number().int().min(0),
   })).min(1),
-});
-
-const sectionSchema = z.object({
-  section: z.enum(APPEARANCE_SECTIONS_ENUM),
-  data: z.record(z.string(), z.unknown()),
-});
-
-const saveDraftBodySchema = z.object({
-  section: z.enum(APPEARANCE_SECTIONS_ENUM),
-  data: z.record(z.string(), z.unknown()),
-});
-
-const publishBodySchema = z.object({
-  action: z.enum(["publish", "discard"]),
 });
 
 // ---------------------------------------------------------------------------

@@ -12,12 +12,13 @@
  * - سئو: SEO title/description
  */
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Plus, Image as ImageIcon, Trash2, ChevronUp, ChevronDown, Save, X } from "lucide-react";
 
 import { toPersianDigits, toEnglishDigits } from "@/lib/persian";
 import { mediaUrl } from "@/lib/media";
 import { MediaPickerModal } from "@/components/admin/MediaPickerModal";
-import { Modal, Toggle, Badge, EmptyState } from "@/components/admin/ui";
+import { Toggle, EmptyState } from "@/components/admin/ui";
 
 import type { CategoryFlat } from "@/services/db/categories";
 import type { BrandDto } from "@/services/db/brands";
@@ -105,6 +106,7 @@ const TABS = [
 type TabId = typeof TABS[number]["id"];
 
 export default function NewProductPage() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabId>("basic");
   const [formData, setFormData] = useState<FormData>(initialFormData);
   const [saving, setSaving] = useState(false);
@@ -117,7 +119,7 @@ export default function NewProductPage() {
 
   const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
   const [mediaPickerMode, setMediaPickerMode] = useState<"gallery" | "spec">("gallery");
-  const [specImageIndex, setSpecImageIndex] = useState<number | null>(null);
+  const [specImageIndex] = useState<number | null>(null);
 
   async function loadFilters() {
     try {
@@ -322,7 +324,7 @@ export default function NewProductPage() {
 
       setSaveSuccess(true);
       setTimeout(() => {
-        window.location.href = `/admin/products/${data.item.id}/edit`;
+        router.push(`/admin/products/${data.item.id}/edit`);
       }, 1500);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "ایجاد محصول ناموفق بود");
@@ -388,10 +390,11 @@ export default function NewProductPage() {
             <div className="space-y-6">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-neutral-300 mb-1">
+                  <label htmlFor="product-name" className="block text-sm font-medium text-neutral-300 mb-1">
                     نام محصول <span className="text-red-400">*</span>
                   </label>
                   <input
+                    id="product-name"
                     type="text"
                     value={formData.name}
                     onChange={(e) => updateField("name", e.target.value)}
@@ -401,8 +404,9 @@ export default function NewProductPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-neutral-300 mb-1">اسلاگ</label>
+                  <label htmlFor="product-slug" className="block text-sm font-medium text-neutral-300 mb-1">اسلاگ</label>
                   <input
+                    id="product-slug"
                     type="text"
                     value={formData.slug}
                     onChange={(e) => updateField("slug", e.target.value)}
@@ -412,10 +416,11 @@ export default function NewProductPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-neutral-300 mb-1">
+                  <label htmlFor="product-sku" className="block text-sm font-medium text-neutral-300 mb-1">
                     کد کالا (SKU) <span className="text-red-400">*</span>
                   </label>
                   <input
+                    id="product-sku"
                     type="text"
                     value={formData.sku}
                     onChange={(e) => updateField("sku", e.target.value.toUpperCase())}
@@ -425,10 +430,11 @@ export default function NewProductPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-neutral-300 mb-1">
+                  <label htmlFor="product-category" className="block text-sm font-medium text-neutral-300 mb-1">
                     دسته‌بندی <span className="text-red-400">*</span>
                   </label>
                   <select
+                    id="product-category"
                     value={formData.categoryId}
                     onChange={(e) => updateField("categoryId", e.target.value)}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-neutral-100 focus:outline-none focus:border-yellow-400"
@@ -442,8 +448,9 @@ export default function NewProductPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-neutral-300 mb-1">برند</label>
+                  <label htmlFor="product-brand" className="block text-sm font-medium text-neutral-300 mb-1">برند</label>
                   <select
+                    id="product-brand"
                     value={formData.brandId}
                     onChange={(e) => updateField("brandId", e.target.value)}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-neutral-100 focus:outline-none focus:border-yellow-400"
@@ -457,8 +464,9 @@ export default function NewProductPage() {
                   </select>
                 </div>
                 <div className="lg:col-span-2">
-                  <label className="block text-sm font-medium text-neutral-300 mb-1">وضعیت</label>
+                  <label htmlFor="product-status" className="block text-sm font-medium text-neutral-300 mb-1">وضعیت</label>
                   <select
+                    id="product-status"
                     value={formData.status}
                     onChange={(e) => updateField("status", e.target.value as FormData["status"])}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-neutral-100 focus:outline-none focus:border-yellow-400"
@@ -471,8 +479,9 @@ export default function NewProductPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-neutral-300 mb-1">توضیح کوتاه</label>
+                <label htmlFor="product-short-description" className="block text-sm font-medium text-neutral-300 mb-1">توضیح کوتاه</label>
                 <textarea
+                  id="product-short-description"
                   value={formData.shortDescription}
                   onChange={(e) => updateField("shortDescription", e.target.value)}
                   rows={3}
@@ -483,8 +492,9 @@ export default function NewProductPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-neutral-300 mb-1">توضیح کامل</label>
+                <label htmlFor="product-full-description" className="block text-sm font-medium text-neutral-300 mb-1">توضیح کامل</label>
                 <textarea
+                  id="product-full-description"
                   value={formData.fullDescription}
                   onChange={(e) => updateField("fullDescription", e.target.value)}
                   rows={6}
@@ -495,7 +505,7 @@ export default function NewProductPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-neutral-300 mb-1">برچسب‌ها</label>
+                <label htmlFor="product-tags" className="block text-sm font-medium text-neutral-300 mb-1">برچسب‌ها</label>
                 <div className="flex flex-wrap gap-2 mb-2">
                   {formData.tags.map((tag) => (
                     <span key={tag} className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-neutral-800 text-neutral-300 text-sm border border-neutral-700">
@@ -512,6 +522,7 @@ export default function NewProductPage() {
                   ))}
                 </div>
                 <input
+                  id="product-tags"
                   type="text"
                   onKeyDown={(e) => handleTagKeyDown(e, (e.target as HTMLInputElement).value)}
                   className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-yellow-400"
@@ -526,8 +537,9 @@ export default function NewProductPage() {
             <div className="space-y-6">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-neutral-300 mb-1">قیمت (تومان)</label>
+                  <label htmlFor="product-price" className="block text-sm font-medium text-neutral-300 mb-1">قیمت (تومان)</label>
                   <input
+                    id="product-price"
                     type="number"
                     min="0"
                     step="1000"
@@ -538,8 +550,9 @@ export default function NewProductPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-neutral-300 mb-1">قیمت مقایسه (تومان)</label>
+                  <label htmlFor="product-compare-at-price" className="block text-sm font-medium text-neutral-300 mb-1">قیمت مقایسه (تومان)</label>
                   <input
+                    id="product-compare-at-price"
                     type="number"
                     min="0"
                     step="1000"
@@ -558,8 +571,9 @@ export default function NewProductPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-neutral-300 mb-1">وضعیت قیمت‌گذاری</label>
+                  <label htmlFor="product-pricing-status" className="block text-sm font-medium text-neutral-300 mb-1">وضعیت قیمت‌گذاری</label>
                   <select
+                    id="product-pricing-status"
                     value={formData.pricingStatus}
                     onChange={(e) => updateField("pricingStatus", e.target.value as FormData["pricingStatus"])}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-neutral-100 focus:outline-none focus:border-yellow-400"
@@ -571,8 +585,9 @@ export default function NewProductPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-neutral-300 mb-1">موجودی انبار</label>
+                  <label htmlFor="product-stock" className="block text-sm font-medium text-neutral-300 mb-1">موجودی انبار</label>
                   <input
+                    id="product-stock"
                     type="number"
                     min="0"
                     value={formData.stock}
@@ -581,8 +596,9 @@ export default function NewProductPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-neutral-300 mb-1">آستانه موجودی کم</label>
+                  <label htmlFor="product-low-stock-threshold" className="block text-sm font-medium text-neutral-300 mb-1">آستانه موجودی کم</label>
                   <input
+                    id="product-low-stock-threshold"
                     type="number"
                     min="0"
                     value={formData.lowStockThreshold}
@@ -661,6 +677,7 @@ export default function NewProductPage() {
                       </div>
                       <div className="p-2">
                         <input
+                          aria-label={`متن جایگزین تصویر ${index + 1}`}
                           type="text"
                           value={image.altText}
                           onChange={(e) =>
@@ -716,8 +733,9 @@ export default function NewProductPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {categorySpecTemplate.map((field) => (
                       <div key={field.key} className="bg-neutral-900 border border-neutral-800 rounded-lg p-3">
-                        <label className="block text-xs text-neutral-400 mb-1">{field.label} {field.unit ? `(${field.unit})` : ""}</label>
+                        <label htmlFor={`spec-template-${field.key}`} className="block text-xs text-neutral-400 mb-1">{field.label} {field.unit ? `(${field.unit})` : ""}</label>
                         <input
+                          id={`spec-template-${field.key}`}
                           type="text"
                           value={formData.specs.find(s => s.key === `__template_${field.key}`)?.value || ""}
                           onChange={(e) =>
@@ -760,6 +778,7 @@ export default function NewProductPage() {
                     .map((spec, index) => (
                       <div key={index} className="bg-neutral-900 border border-neutral-800 rounded-lg p-3 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
                         <input
+                          aria-label={`کلید مشخصه ${index + 1}`}
                           type="text"
                           placeholder="کلید (مثال: weight)"
                           value={spec.key}
@@ -775,6 +794,7 @@ export default function NewProductPage() {
                           maxLength={64}
                         />
                         <input
+                          aria-label={`برچسب مشخصه ${index + 1}`}
                           type="text"
                           placeholder="برچسب (مثال: وزن)"
                           value={spec.label}
@@ -790,6 +810,7 @@ export default function NewProductPage() {
                           maxLength={120}
                         />
                         <input
+                          aria-label={`مقدار مشخصه ${index + 1}`}
                           type="text"
                           placeholder="مقدار"
                           value={spec.value}
@@ -805,6 +826,7 @@ export default function NewProductPage() {
                           maxLength={500}
                         />
                         <input
+                          aria-label={`واحد مشخصه ${index + 1}`}
                           type="text"
                           placeholder="واحد (اختیاری)"
                           value={spec.unit}
@@ -859,8 +881,9 @@ export default function NewProductPage() {
                   label="پیشنهاد شده"
                 />
                 <div>
-                  <label className="block text-sm font-medium text-neutral-300 mb-1">برچسب سفارشی</label>
+                  <label htmlFor="product-custom-badge" className="block text-sm font-medium text-neutral-300 mb-1">برچسب سفارشی</label>
                   <input
+                    id="product-custom-badge"
                     type="text"
                     value={formData.customBadge}
                     onChange={(e) => updateField("customBadge", e.target.value)}
@@ -870,8 +893,9 @@ export default function NewProductPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-neutral-300 mb-1">ترتیب نمایش</label>
+                  <label htmlFor="product-sort-order" className="block text-sm font-medium text-neutral-300 mb-1">ترتیب نمایش</label>
                   <input
+                    id="product-sort-order"
                     type="number"
                     min="0"
                     value={formData.sortOrder}
@@ -889,8 +913,9 @@ export default function NewProductPage() {
                   label="فعال کردن استعلام سفارشی برای این محصول"
                 />
                 <div className="mt-4">
-                  <label className="block text-sm font-medium text-neutral-300 mb-1">پیام پیش‌فرض استعلام</label>
+                  <label htmlFor="product-default-message" className="block text-sm font-medium text-neutral-300 mb-1">پیام پیش‌فرض استعلام</label>
                   <textarea
+                    id="product-default-message"
                     value={formData.contactSettings.defaultMessage}
                     onChange={(e) => updateNestedField("contactSettings", "defaultMessage", e.target.value)}
                     rows={3}
@@ -907,8 +932,9 @@ export default function NewProductPage() {
           {activeTab === "seo" && (
             <div className="space-y-6">
               <div>
-                <label className="block text-sm font-medium text-neutral-300 mb-1">عنوان سئو (SEO Title)</label>
+                <label htmlFor="product-seo-title" className="block text-sm font-medium text-neutral-300 mb-1">عنوان سئو (SEO Title)</label>
                 <input
+                  id="product-seo-title"
                   type="text"
                   value={formData.seo.title}
                   onChange={(e) => updateNestedField("seo", "title", e.target.value)}
@@ -918,8 +944,9 @@ export default function NewProductPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-neutral-300 mb-1">توضیحات سئو (SEO Description)</label>
+                <label htmlFor="product-seo-description" className="block text-sm font-medium text-neutral-300 mb-1">توضیحات سئو (SEO Description)</label>
                 <input
+                  id="product-seo-description"
                   type="text"
                   value={formData.seo.description}
                   onChange={(e) => updateNestedField("seo", "description", e.target.value)}

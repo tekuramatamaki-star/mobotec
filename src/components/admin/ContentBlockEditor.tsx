@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 
 import { MediaPickerModal } from "./MediaPickerModal";
-import { EmptyState, Badge } from "./ui";
+import { Badge } from "./ui";
 import { mediaUrl } from "@/lib/media";
 
 import type { ContentBlock, ContentBlockType } from "@/services/db/content";

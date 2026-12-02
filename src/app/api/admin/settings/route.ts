@@ -18,8 +18,6 @@ import {
   updateTechnicalSettings,
 } from "@/services/db/settings";
 
-const healthSchema = z.object({});
-
 const cacheSchema = z.object({
   action: z.literal("clear-cache"),
 });

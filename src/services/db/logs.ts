@@ -90,7 +90,7 @@ const listLogsSchema = z.object({
 
 export type ParsedListLogsInput = z.infer<typeof listLogsSchema>;
 
-function parseListLogs(input: unknown): ParsedListLogsInput {
+export function parseListLogs(input: unknown): ParsedListLogsInput {
   const result = listLogsSchema.safeParse(input ?? {});
   if (!result.success) {
     const first = result.error.issues[0];

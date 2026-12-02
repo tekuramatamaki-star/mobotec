@@ -15,7 +15,6 @@ import {
   getCategory,
   updateCategory,
   softDeleteCategory,
-  restoreCategory,
 } from "@/services/db/categories";
 import type { CategoryInput } from "@/services/db/categories";
 

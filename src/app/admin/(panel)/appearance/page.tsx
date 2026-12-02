@@ -547,7 +547,7 @@ export default function AppearancePage() {
             {/* Logo & Favicon */}
             <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-6">
               <h3 className="text-neutral-100 font-medium mb-4 flex items-center gap-2">
-                <Image className="text-yellow-400" size={20} />
+                <Image className="text-yellow-400" size={20} aria-label="لوگوها و آیکون‌ها" />
                 لوگوها و آیکون‌ها
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -604,27 +604,30 @@ export default function AppearancePage() {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                  <label className="block text-sm text-neutral-400 mb-2">رنگ اصلی (Primary)</label>
+                  <label htmlFor="primary-color" className="block text-sm text-neutral-400 mb-2">رنگ اصلی (Primary)</label>
                   <input
                     type="color"
+                    id="primary-color"
                     value={generalData.primaryColor}
                     onChange={(e) => setGeneralData((p) => ({ ...p, primaryColor: e.target.value }))}
                     className="w-full h-12 rounded-lg border border-neutral-700 bg-neutral-950 cursor-pointer"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm text-neutral-400 mb-2">رنگ ثانویه (Secondary)</label>
+                  <label htmlFor="secondary-color" className="block text-sm text-neutral-400 mb-2">رنگ ثانویه (Secondary)</label>
                   <input
                     type="color"
+                    id="secondary-color"
                     value={generalData.secondaryColor}
                     onChange={(e) => setGeneralData((p) => ({ ...p, secondaryColor: e.target.value }))}
                     className="w-full h-12 rounded-lg border border-neutral-700 bg-neutral-950 cursor-pointer"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm text-neutral-400 mb-2">رنگ پس‌زمینه (Background)</label>
+                  <label htmlFor="general-background-color" className="block text-sm text-neutral-400 mb-2">رنگ پس‌زمینه (Background)</label>
                   <input
                     type="color"
+                    id="general-background-color"
                     value={generalData.backgroundColor}
                     onChange={(e) => setGeneralData((p) => ({ ...p, backgroundColor: e.target.value }))}
                     className="w-full h-12 rounded-lg border border-neutral-700 bg-neutral-950 cursor-pointer"
@@ -641,8 +644,9 @@ export default function AppearancePage() {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm text-neutral-400 mb-2">اندازه فونت</label>
+                  <label htmlFor="font-size" className="block text-sm text-neutral-400 mb-2">اندازه فونت</label>
                   <select
+                    id="font-size"
                     value={generalData.fontSize}
                     onChange={(e) => setGeneralData((p) => ({ ...p, fontSize: e.target.value }))}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
@@ -654,8 +658,9 @@ export default function AppearancePage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm text-neutral-400 mb-2">تم پیش‌فرض</label>
+                  <label htmlFor="default-theme" className="block text-sm text-neutral-400 mb-2">تم پیش‌فرض</label>
                   <select
+                    id="default-theme"
                     value={generalData.defaultTheme}
                     onChange={(e) => setGeneralData((p) => ({ ...p, defaultTheme: e.target.value }))}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
@@ -676,18 +681,20 @@ export default function AppearancePage() {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm text-neutral-400 mb-2">نام سایت</label>
+                  <label htmlFor="site-name" className="block text-sm text-neutral-400 mb-2">نام سایت</label>
                   <input
                     type="text"
+                    id="site-name"
                     value={generalData.siteName}
                     onChange={(e) => setGeneralData((p) => ({ ...p, siteName: e.target.value }))}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm text-neutral-400 mb-2">شعار سایت</label>
+                  <label htmlFor="site-tagline" className="block text-sm text-neutral-400 mb-2">شعار سایت</label>
                   <input
                     type="text"
+                    id="site-tagline"
                     value={generalData.siteTagline}
                     onChange={(e) => setGeneralData((p) => ({ ...p, siteTagline: e.target.value }))}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
@@ -722,35 +729,39 @@ export default function AppearancePage() {
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm text-neutral-400 mb-2">عنوان</label>
+                    <label htmlFor="hero-title" className="block text-sm text-neutral-400 mb-2">عنوان</label>
                     <input
                       type="text"
+                      id="hero-title"
                       value={homepageData.heroTitle}
                       onChange={(e) => setHomepageData((p) => ({ ...p, heroTitle: e.target.value }))}
                       className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm text-neutral-400 mb-2">متن دکمه اقدام</label>
+                    <label htmlFor="hero-cta-text" className="block text-sm text-neutral-400 mb-2">متن دکمه اقدام</label>
                     <input
                       type="text"
+                      id="hero-cta-text"
                       value={homepageData.heroCtaText}
                       onChange={(e) => setHomepageData((p) => ({ ...p, heroCtaText: e.target.value }))}
                       className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm text-neutral-400 mb-2">لینک دکمه اقدام</label>
+                    <label htmlFor="hero-cta-link" className="block text-sm text-neutral-400 mb-2">لینک دکمه اقدام</label>
                     <input
                       type="text"
+                      id="hero-cta-link"
                       value={homepageData.heroCtaLink}
                       onChange={(e) => setHomepageData((p) => ({ ...p, heroCtaLink: e.target.value }))}
                       className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
                     />
                   </div>
                   <div className="md:col-span-2">
-                    <label className="block text-sm text-neutral-400 mb-2">توضیحات</label>
+                    <label htmlFor="hero-description" className="block text-sm text-neutral-400 mb-2">توضیحات</label>
                     <textarea
+                      id="hero-description"
                       value={homepageData.heroDescription}
                       onChange={(e) => setHomepageData((p) => ({ ...p, heroDescription: e.target.value }))}
                       rows={3}
@@ -843,9 +854,10 @@ export default function AppearancePage() {
                       <GripVertical className="text-neutral-500 cursor-grab" size={18} />
                       <span className="text-neutral-100">{section.label}</span>
                     </div>
-                    <label className="flex items-center gap-2 cursor-pointer">
+                    <label htmlFor={`section-${section.value}-visible`} className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
+                        id={`section-${section.value}-visible`}
                         checked={homepageData.sectionVisibility[section.value]}
                         onChange={(e) => setHomepageData((p) => ({ ...p, sectionVisibility: { ...p.sectionVisibility, [section.value]: e.target.checked } }))}
                         className="w-4 h-4 rounded border-neutral-700 text-yellow-400 focus:ring-yellow-400 bg-neutral-900"
@@ -856,9 +868,10 @@ export default function AppearancePage() {
                 ))}
               </div>
               <div className="mt-4">
-                <label className="block text-sm text-neutral-400 mb-2">تعداد محصولات در هر بخش</label>
+                <label htmlFor="products-per-section" className="block text-sm text-neutral-400 mb-2">تعداد محصولات در هر بخش</label>
                 <input
                   type="number"
+                  id="products-per-section"
                   min="1"
                   max="20"
                   value={homepageData.productsPerSection}
@@ -881,9 +894,10 @@ export default function AppearancePage() {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="flex items-center gap-2 cursor-pointer">
+                  <label htmlFor="header-sticky" className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
+                      id="header-sticky"
                       checked={headerData.isSticky}
                       onChange={(e) => setHeaderData((p) => ({ ...p, isSticky: e.target.checked }))}
                       className="w-4 h-4 rounded border-neutral-700 text-yellow-400 focus:ring-yellow-400 bg-neutral-900"
@@ -892,9 +906,10 @@ export default function AppearancePage() {
                   </label>
                 </div>
                 <div>
-                  <label className="flex items-center gap-2 cursor-pointer">
+                  <label htmlFor="header-show-search" className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
+                      id="header-show-search"
                       checked={headerData.showSearch}
                       onChange={(e) => setHeaderData((p) => ({ ...p, showSearch: e.target.checked }))}
                       className="w-4 h-4 rounded border-neutral-700 text-yellow-400 focus:ring-yellow-400 bg-neutral-900"
@@ -903,9 +918,10 @@ export default function AppearancePage() {
                   </label>
                 </div>
                 <div>
-                  <label className="flex items-center gap-2 cursor-pointer">
+                  <label htmlFor="header-show-contact-button" className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
+                      id="header-show-contact-button"
                       checked={headerData.showContactButton}
                       onChange={(e) => setHeaderData((p) => ({ ...p, showContactButton: e.target.checked }))}
                       className="w-4 h-4 rounded border-neutral-700 text-yellow-400 focus:ring-yellow-400 bg-neutral-900"
@@ -914,9 +930,10 @@ export default function AppearancePage() {
                   </label>
                 </div>
                 <div>
-                  <label className="block text-sm text-neutral-400 mb-2">متن دکمه تماس</label>
+                  <label htmlFor="contact-button-text" className="block text-sm text-neutral-400 mb-2">متن دکمه تماس</label>
                   <input
                     type="text"
+                    id="contact-button-text"
                     value={headerData.contactButtonText}
                     onChange={(e) => setHeaderData((p) => ({ ...p, contactButtonText: e.target.value }))}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
@@ -933,18 +950,20 @@ export default function AppearancePage() {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm text-neutral-400 mb-2">رنگ پس‌زمینه</label>
+                  <label htmlFor="header-background-color" className="block text-sm text-neutral-400 mb-2">رنگ پس‌زمینه</label>
                   <input
                     type="color"
+                    id="header-background-color"
                     value={headerData.backgroundColor}
                     onChange={(e) => setHeaderData((p) => ({ ...p, backgroundColor: e.target.value }))}
                     className="w-full h-12 rounded-lg border border-neutral-700 bg-neutral-950 cursor-pointer"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm text-neutral-400 mb-2">رنگ متن</label>
+                  <label htmlFor="header-text-color" className="block text-sm text-neutral-400 mb-2">رنگ متن</label>
                   <input
                     type="color"
+                    id="header-text-color"
                     value={headerData.textColor}
                     onChange={(e) => setHeaderData((p) => ({ ...p, textColor: e.target.value }))}
                     className="w-full h-12 rounded-lg border border-neutral-700 bg-neutral-950 cursor-pointer"
@@ -964,6 +983,7 @@ export default function AppearancePage() {
                   <div key={idx} className="flex items-center gap-2 p-3 bg-neutral-950 rounded-lg border border-neutral-800">
                     <input
                       type="text"
+                      aria-label="برچسب"
                       placeholder="برچسب"
                       value={link.label}
                       onChange={(e) => setHeaderData((p) => ({ ...p, menuLinks: p.menuLinks.map((l: MenuLink, i: number) => i === idx ? { ...l, label: e.target.value } : l) }))}
@@ -971,6 +991,7 @@ export default function AppearancePage() {
                     />
                     <input
                       type="text"
+                      aria-label="لینک (مثال: /products)"
                       placeholder="لینک (مثال: /products)"
                       value={link.href}
                       onChange={(e) => setHeaderData((p) => ({ ...p, menuLinks: p.menuLinks.map((l: MenuLink, i: number) => i === idx ? { ...l, href: e.target.value } : l) }))}
@@ -1009,8 +1030,9 @@ export default function AppearancePage() {
               </h3>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm text-neutral-400 mb-2">توضیحات زیر لوگوی فوتر</label>
+                  <label htmlFor="footer-description" className="block text-sm text-neutral-400 mb-2">توضیحات زیر لوگوی فوتر</label>
                   <textarea
+                    id="footer-description"
                     value={footerData.description}
                     onChange={(e) => setFooterData((p) => ({ ...p, description: e.target.value }))}
                     rows={3}
@@ -1020,27 +1042,30 @@ export default function AppearancePage() {
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-sm text-neutral-400 mb-2">تلفن</label>
+                    <label htmlFor="contact-phone" className="block text-sm text-neutral-400 mb-2">تلفن</label>
                     <input
                       type="text"
+                      id="contact-phone"
                       value={footerData.contactPhone}
                       onChange={(e) => setFooterData((p) => ({ ...p, contactPhone: e.target.value }))}
                       className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm text-neutral-400 mb-2">ایمیل</label>
+                    <label htmlFor="contact-email" className="block text-sm text-neutral-400 mb-2">ایمیل</label>
                     <input
                       type="email"
+                      id="contact-email"
                       value={footerData.contactEmail}
                       onChange={(e) => setFooterData((p) => ({ ...p, contactEmail: e.target.value }))}
                       className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
                     />
                   </div>
                   <div className="md:col-span-3">
-                    <label className="block text-sm text-neutral-400 mb-2">آدرس</label>
+                    <label htmlFor="contact-address" className="block text-sm text-neutral-400 mb-2">آدرس</label>
                     <input
                       type="text"
+                      id="contact-address"
                       value={footerData.contactAddress}
                       onChange={(e) => setFooterData((p) => ({ ...p, contactAddress: e.target.value }))}
                       className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
@@ -1062,6 +1087,7 @@ export default function AppearancePage() {
                     <span className="w-24 text-sm text-neutral-400">{label}</span>
                     <input
                       type="url"
+                      aria-label={`لینک پروفایل ${label}`}
                       placeholder="لینک پروفایل"
                       value={footerData.socialLinks[key as keyof typeof footerData.socialLinks]}
                       onChange={(e) => setFooterData((p) => ({ ...p, socialLinks: { ...p.socialLinks, [key]: e.target.value } }))}
@@ -1080,9 +1106,10 @@ export default function AppearancePage() {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm text-neutral-400 mb-2">متن کپی‌رایت</label>
+                  <label htmlFor="copyright-text" className="block text-sm text-neutral-400 mb-2">متن کپی‌رایت</label>
                   <input
                     type="text"
+                    id="copyright-text"
                     value={footerData.copyrightText}
                     onChange={(e) => setFooterData((p) => ({ ...p, copyrightText: e.target.value }))}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
@@ -1090,18 +1117,20 @@ export default function AppearancePage() {
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm text-neutral-400 mb-2">رنگ پس‌زمینه</label>
+                    <label htmlFor="footer-background-color" className="block text-sm text-neutral-400 mb-2">رنگ پس‌زمینه</label>
                     <input
                       type="color"
+                      id="footer-background-color"
                       value={footerData.backgroundColor}
                       onChange={(e) => setFooterData((p) => ({ ...p, backgroundColor: e.target.value }))}
                       className="w-full h-12 rounded-lg border border-neutral-700 bg-neutral-950 cursor-pointer"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm text-neutral-400 mb-2">رنگ متن</label>
+                    <label htmlFor="footer-text-color" className="block text-sm text-neutral-400 mb-2">رنگ متن</label>
                     <input
                       type="color"
+                      id="footer-text-color"
                       value={footerData.textColor}
                       onChange={(e) => setFooterData((p) => ({ ...p, textColor: e.target.value }))}
                       className="w-full h-12 rounded-lg border border-neutral-700 bg-neutral-950 cursor-pointer"
@@ -1120,7 +1149,7 @@ export default function AppearancePage() {
             <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
                 <h3 className="text-neutral-100 font-medium flex items-center gap-2">
-                  <Image className="text-yellow-400" size={20} />
+                  <Image className="text-yellow-400" size={20} aria-label="مدیریت بنرها" />
                   مدیریت بنرها
                 </h3>
                 <button
@@ -1138,6 +1167,7 @@ export default function AppearancePage() {
                   <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500" />
                   <input
                     type="search"
+                    aria-label="جستجو در عنوان و توضیحات بنرها"
                     value={bannerSearch}
                     onChange={(e) => setBannerSearch(e.target.value)}
                     placeholder="جستجو در عنوان، توضیحات..."
@@ -1145,6 +1175,7 @@ export default function AppearancePage() {
                   />
                 </div>
                 <select
+                  aria-label="فیلتر وضعیت بنر"
                   value={bannerActiveFilter}
                   onChange={(e) => setBannerActiveFilter(e.target.value)}
                   className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
@@ -1390,9 +1421,10 @@ export default function AppearancePage() {
             </div>
           )}
           <div>
-            <label className="block text-sm text-neutral-400 mb-2">عنوان بنر <span className="text-red-400">*</span></label>
+            <label htmlFor="banner-title" className="block text-sm text-neutral-400 mb-2">عنوان بنر <span className="text-red-400">*</span></label>
             <input
               type="text"
+              id="banner-title"
               value={bannerForm.title}
               onChange={(e) => setBannerForm((p) => ({ ...p, title: e.target.value }))}
               className={`w-full bg-neutral-950 border rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 ${bannerFormErrors.title ? "border-red-500" : "border-neutral-700"}`}
@@ -1401,8 +1433,9 @@ export default function AppearancePage() {
           </div>
 
           <div>
-            <label className="block text-sm text-neutral-400 mb-2">توضیحات</label>
+            <label htmlFor="banner-description" className="block text-sm text-neutral-400 mb-2">توضیحات</label>
             <textarea
+              id="banner-description"
               value={bannerForm.description}
               onChange={(e) => setBannerForm((p) => ({ ...p, description: e.target.value }))}
               rows={3}
@@ -1482,9 +1515,10 @@ export default function AppearancePage() {
           </div>
 
           <div>
-            <label className="block text-sm text-neutral-400 mb-2">لینک بنر</label>
+            <label htmlFor="banner-link" className="block text-sm text-neutral-400 mb-2">لینک بنر</label>
             <input
               type="text"
+              id="banner-link"
               value={bannerForm.link}
               onChange={(e) => setBannerForm((p) => ({ ...p, link: e.target.value }))}
               placeholder="https://example.com یا /products"
@@ -1495,9 +1529,10 @@ export default function AppearancePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm text-neutral-400 mb-2">تاریخ شروع</label>
+              <label htmlFor="banner-starts-at" className="block text-sm text-neutral-400 mb-2">تاریخ شروع</label>
               <input
                 type="datetime-local"
+                id="banner-starts-at"
                 value={bannerForm.startsAt}
                 onChange={(e) => setBannerForm((p) => ({ ...p, startsAt: e.target.value }))}
                 className={`w-full bg-neutral-950 border rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 ${bannerFormErrors.startsAt ? "border-red-500" : "border-neutral-700"}`}
@@ -1505,9 +1540,10 @@ export default function AppearancePage() {
               {bannerFormErrors.startsAt && <p className="mt-1 text-sm text-red-400">{bannerFormErrors.startsAt}</p>}
             </div>
             <div>
-              <label className="block text-sm text-neutral-400 mb-2">تاریخ پایان</label>
+              <label htmlFor="banner-ends-at" className="block text-sm text-neutral-400 mb-2">تاریخ پایان</label>
               <input
                 type="datetime-local"
+                id="banner-ends-at"
                 value={bannerForm.endsAt}
                 onChange={(e) => setBannerForm((p) => ({ ...p, endsAt: e.target.value }))}
                 className={`w-full bg-neutral-950 border rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 ${bannerFormErrors.endsAt ? "border-red-500" : "border-neutral-700"}`}
@@ -1518,9 +1554,10 @@ export default function AppearancePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm text-neutral-400 mb-2">ترتیب نمایش</label>
+              <label htmlFor="banner-sort-order" className="block text-sm text-neutral-400 mb-2">ترتیب نمایش</label>
               <input
                 type="number"
+                id="banner-sort-order"
                 min="0"
                 value={bannerForm.sortOrder}
                 onChange={(e) => setBannerForm((p) => ({ ...p, sortOrder: parseInt(e.target.value) || 0 }))}
@@ -1528,9 +1565,10 @@ export default function AppearancePage() {
               />
             </div>
             <div className="flex items-center pt-6">
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label htmlFor="banner-is-active" className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
+                  id="banner-is-active"
                   checked={bannerForm.isActive}
                   onChange={(e) => setBannerForm((p) => ({ ...p, isActive: e.target.checked }))}
                   className="w-4 h-4 rounded border-neutral-700 text-yellow-400 focus:ring-yellow-400 bg-neutral-900"

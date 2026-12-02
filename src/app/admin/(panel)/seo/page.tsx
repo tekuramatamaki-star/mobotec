@@ -10,7 +10,7 @@
  * 3. بررسی صفحات ناقص (ممیزی سئو) — SEO audit: entities missing SEO title/description
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Plus, Search, Trash2, Edit3, Link2, AlertTriangle, Save, RefreshCw } from "lucide-react";
+import { Plus, Search, Trash2, Edit3, AlertTriangle, Save, RefreshCw } from "lucide-react";
 
 import { toPersianDigits, formatJalaliDate } from "@/lib/persian";
 import { mediaUrl } from "@/lib/media";
@@ -84,8 +84,8 @@ export default function SeoPage() {
 
   // ---- Settings state ----
   const [settingsData, setSettingsData] = useState<GlobalSeoDto | null>(null);
-  const [settingsLoading, setSettingsLoading] = useState(false);
-  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [, setSettingsLoading] = useState(false);
+  const [, setSettingsError] = useState<string | null>(null);
   const [hasChanges, setHasChanges] = useState(false);
 
   // ---- Redirects state ----
@@ -93,14 +93,14 @@ export default function SeoPage() {
   const [redirectsSearch, setRedirectsSearch] = useState("");
   const [redirectsPage, setRedirectsPage] = useState(1);
   const [redirectsLoading, setRedirectsLoading] = useState(false);
-  const [redirectsError, setRedirectsError] = useState<string | null>(null);
+  const [, setRedirectsError] = useState<string | null>(null);
 
   // ---- Audit state ----
   const [auditSummary, setAuditSummary] = useState<SeoAuditSummary | null>(null);
   const [auditDetail, setAuditDetail] = useState<SeoAuditDetail[] | null>(null);
   const [auditType, setAuditType] = useState<string | null>(null);
   const [auditLoading, setAuditLoading] = useState(false);
-  const [auditError, setAuditError] = useState<string | null>(null);
+  const [, setAuditError] = useState<string | null>(null);
 
   // ---- Modals ----
   const [modalOpen, setModalOpen] = useState(false);
@@ -376,7 +376,7 @@ export default function SeoPage() {
     }
   }, []);
 
-  const toggleRedirect = useCallback(async (id: string, current: boolean) => {
+  const toggleRedirect = useCallback(async (id: string) => {
     try {
       const res = await fetch(`/api/admin/seo/redirects/${id}`, {
         method: "POST",
@@ -450,8 +450,6 @@ export default function SeoPage() {
       return "—";
     }
   };
-
-  const redirectEditUrl = (rule: RedirectRuleDto) => `#redirect-${rule.id}`;
 
   // ========================================================================
   // RENDER
@@ -537,7 +535,7 @@ export default function SeoPage() {
                       checked={settingsData?.indexEnabled ?? true}
                       onChange={() => {}}
                       disabled
-                      aria-list="اندکس شدن در موتورهای جستجو"
+                      ariaLabel="اندکس شدن در موتورهای جستجو"
                     />
                     <span className="text-sm text-neutral-300">
                       فعال بودن اندیس‌سازی (index)
@@ -734,7 +732,7 @@ export default function SeoPage() {
                       <td className="py-3 px-4 text-right">
                         <button
                           type="button"
-                          onClick={() => toggleRedirect(rule.id, !rule.isActive)}
+                          onClick={() => toggleRedirect(rule.id)}
                           className={`text-sm px-2 py-1 rounded ${
                             rule.isActive
                               ? "text-green-400 hover:bg-green-900/20"

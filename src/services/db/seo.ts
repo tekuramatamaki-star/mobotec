@@ -12,7 +12,7 @@ import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
 
 import { logActivity } from "./activity";
-import { ServiceError, seoSchema, type SeoFields } from "./types";
+import { ServiceError, seoSchema } from "./types";
 
 import type { Prisma } from "@/generated/prisma/client";
 

@@ -12,12 +12,13 @@
  * - Pagination
  * - Trash view toggle
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Search, Plus, Edit, Trash2, Copy, RefreshCw } from "lucide-react";
 
 import { formatToman, toPersianDigits } from "@/lib/persian";
 import { mediaUrl } from "@/lib/media";
-import { ConfirmDialog, Modal, Toggle, Badge, EmptyState, Pagination } from "@/components/admin/ui";
+import { ConfirmDialog, Toggle, Badge, EmptyState, Pagination } from "@/components/admin/ui";
 import type { BadgeTone } from "@/components/admin/ui";
 
 import type { ProductListItem, ProductStatusValue } from "@/services/db/products";
@@ -31,7 +32,8 @@ interface ListResponse {
 }
 
 const PAGE_SIZE = 20;
-const PRODUCT_SORTS = ["newest", "oldest", "priceAsc", "priceDesc", "nameAsc", "stockAsc"] as const;
+
+type ProductSort = "newest" | "oldest" | "priceAsc" | "priceDesc" | "nameAsc" | "stockAsc";
 
 const STATUS_BADGES: Record<ProductStatusValue, BadgeTone> = {
   DRAFT: "gray",
@@ -39,13 +41,8 @@ const STATUS_BADGES: Record<ProductStatusValue, BadgeTone> = {
   ARCHIVED: "purple",
 };
 
-const STOCK_BADGES: Record<string, BadgeTone> = {
-  in: "green",
-  out: "red",
-  low: "yellow",
-};
-
 export default function ProductsPage() {
+  const router = useRouter();
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -53,7 +50,7 @@ export default function ProductsPage() {
   const [status, setStatus] = useState<ProductStatusValue | "">("PUBLISHED");
   const [isAvailable, setIsAvailable] = useState<boolean | "">("");
   const [stock, setStock] = useState<"in" | "out" | "low" | "">("");
-  const [sort, setSort] = useState<typeof PRODUCT_SORTS[number]>("newest");
+  const [sort, setSort] = useState<ProductSort>("newest");
   const [page, setPage] = useState(1);
   const [onlyDeleted, setOnlyDeleted] = useState(false);
   const [data, setData] = useState<ListResponse | null>(null);
@@ -75,7 +72,7 @@ export default function ProductsPage() {
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const [duplicating, setDuplicating] = useState(false);
 
-  async function loadProducts() {
+  const loadProducts = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -100,9 +97,9 @@ export default function ProductsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [page, search, categoryId, brandId, status, isAvailable, stock, sort, onlyDeleted]);
 
-  async function loadFilters() {
+  const loadFilters = useCallback(async () => {
     try {
       const [cats, brandsRes] = await Promise.all([
         fetch("/api/admin/categories?flat=true&includeInactive=false").then(r => r.json()),
@@ -113,19 +110,19 @@ export default function ProductsPage() {
     } catch {
       // ignore
     }
-  }
+  }, []);
 
   useEffect(() => {
     ;(async () => {
       await loadProducts();
     })();
-  }, [page, search, categoryId, brandId, status, isAvailable, stock, sort, onlyDeleted]);
+  }, [loadProducts]);
 
   useEffect(() => {
     ;(async () => {
       await loadFilters();
     })();
-  }, []);
+  }, [loadFilters]);
 
   // Debounced search
   useEffect(() => {
@@ -245,7 +242,7 @@ export default function ProductsPage() {
         </div>
         <button
           type="button"
-          onClick={() => window.location.href = "/admin/products/new"}
+          onClick={() => router.push("/admin/products/new")}
           className="px-4 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold text-sm flex items-center gap-2"
         >
           <Plus size={18} /> افزودن محصول
@@ -261,6 +258,7 @@ export default function ProductsPage() {
               className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500"
             />
             <input
+              aria-label="جستجوی نام، اسلاگ، SKU، برچسب‌ها"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
@@ -269,6 +267,7 @@ export default function ProductsPage() {
             />
           </div>
           <select
+            aria-label="دسته‌بندی"
             value={categoryId}
             onChange={(e) => { setCategoryId(e.target.value); setPage(1); }}
             className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[180px]"
@@ -277,6 +276,7 @@ export default function ProductsPage() {
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name} ({toPersianDigits(c.productCount)})</option>)}
           </select>
           <select
+            aria-label="برند"
             value={brandId}
             onChange={(e) => { setBrandId(e.target.value); setPage(1); }}
             className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[180px]"
@@ -285,6 +285,7 @@ export default function ProductsPage() {
             {brands.map((b) => <option key={b.id} value={b.id}>{b.name} ({toPersianDigits(b.productCount)})</option>)}
           </select>
           <select
+            aria-label="وضعیت"
             value={status}
             onChange={(e) => { setStatus(e.target.value as ProductStatusValue | ""); setPage(1); }}
             className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[140px]"
@@ -295,6 +296,7 @@ export default function ProductsPage() {
             <option value="ARCHIVED">بایگانی</option>
           </select>
           <select
+            aria-label="موجودی"
             value={stock}
             onChange={(e) => { setStock(e.target.value as "in" | "out" | "low" | ""); setPage(1); }}
             className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[140px]"
@@ -305,6 +307,7 @@ export default function ProductsPage() {
             <option value="low">کم</option>
           </select>
           <select
+            aria-label="نمایش قیمت"
             value={String(isAvailable)}
             onChange={(e) => { setIsAvailable(e.target.value === "true" ? true : e.target.value === "false" ? false : ""); setPage(1); }}
             className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[140px]"
@@ -314,8 +317,9 @@ export default function ProductsPage() {
             <option value="false">مخفی</option>
           </select>
           <select
+            aria-label="مرتب‌سازی"
             value={sort}
-            onChange={(e) => setSort(e.target.value as typeof PRODUCT_SORTS[number])}
+            onChange={(e) => setSort(e.target.value as ProductSort)}
             className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[140px]"
           >
             <option value="newest">جدیدترین</option>
@@ -341,6 +345,7 @@ export default function ProductsPage() {
             </span>
             <div className="flex items-center gap-2">
               <select
+                aria-label="عملیات انبوه"
                 value={bulkAction}
                 onChange={(e) => setBulkAction(e.target.value as typeof bulkAction)}
                 className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
@@ -392,6 +397,7 @@ export default function ProductsPage() {
               <tr className="border-b border-neutral-800">
                 <th className="py-3 px-4 text-sm font-medium text-neutral-400 w-10 text-center">
                   <input
+                    aria-label="انتخاب همه"
                     type="checkbox"
                     checked={selectedIds.size === items.length && items.length > 0}
                     onChange={toggleSelectAll}
@@ -419,6 +425,7 @@ export default function ProductsPage() {
                   >
                     <td className="py-3 px-4 text-center">
                       <input
+                        aria-label={`انتخاب ${item.name}`}
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => toggleSelect(item.id)}
@@ -488,7 +495,7 @@ export default function ProductsPage() {
                           <>
                             <button
                               type="button"
-                              onClick={() => window.location.href = `/admin/products/${item.id}/edit`}
+                              onClick={() => router.push(`/admin/products/${item.id}/edit`)}
                               className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-neutral-800 transition-colors"
                               title="ویرایش"
                             >

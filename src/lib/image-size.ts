@@ -21,11 +21,6 @@ function readUInt16BE(buf: Buffer, offset: number): number {
   return buf.readUInt16BE(offset);
 }
 
-function readUInt32LE(buf: Buffer, offset: number): number {
-  if (offset + 4 > buf.length) return 0;
-  return buf.readUInt32LE(offset);
-}
-
 function startsWith(buf: Buffer, bytes: number[], offset = 0): boolean {
   if (offset + bytes.length > buf.length) return false;
   return bytes.every((b, i) => buf[offset + i] === b);

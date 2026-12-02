@@ -16,8 +16,6 @@ import {
   getProduct,
   updateProduct,
   softDeleteProduct,
-  restoreProduct,
-  duplicateProduct,
 } from "@/services/db/products";
 import type { ProductInput } from "@/services/db/products";
 

@@ -40,6 +40,8 @@ yarn-error.log*
 # AI agent tooling (best-effort skill installs, regenerable)
 /.agents/
 /.claude/
+/.kilo/
+/.kilocode/
 /.windsurf/
 
 # vercel

@@ -15,7 +15,7 @@ import { hashPassword, serializePasswordHash } from "@/lib/auth/password";
 import { getPrisma } from "@/lib/prisma";
 
 import { logActivity } from "./activity";
-import { ServiceError, intSchema } from "./types";
+import { ServiceError } from "./types";
 
 import type { AdminRole, Prisma } from "@/generated/prisma/client";
 

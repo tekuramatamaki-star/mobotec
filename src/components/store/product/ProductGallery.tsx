@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 /**
@@ -11,7 +10,6 @@
  */
 import { useState } from "react";
 import { Search, X, Maximize } from "lucide-react";
-import Link from "next/link";
 import { toPersianDigits } from "@/lib/persian";
 
 interface ProductGalleryProps {

@@ -128,7 +128,6 @@ export default function ContentPage() {
   // ---- Modals ----
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<PageDto | ArticleDto | FaqDto | null>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [formData, setFormData] = useState<any>({
     title: "",
     slug: "",
@@ -172,7 +171,7 @@ export default function ContentPage() {
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload.error ?? "بارگذاری صفحات ناموفق بود");
       setPagesData(payload as ListResponse<PageDto>);
-    } catch (err) {
+    } catch {
     } finally {
       setPagesLoading(false);
     }
@@ -194,7 +193,7 @@ export default function ContentPage() {
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload.error ?? "بارگذاری مقالات ناموفق بود");
       setArticlesData(payload as ListResponse<ArticleDto>);
-    } catch (err) {
+    } catch {
     } finally {
       setArticlesLoading(false);
     }
@@ -214,7 +213,7 @@ export default function ContentPage() {
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload.error ?? "بارگذاری سؤالات متداول ناموفق بود");
       setFaqsData(payload as ListResponse<FaqDto>);
-    } catch (err) {
+    } catch {
     } finally {
       setFaqsLoading(false);
     }
@@ -546,7 +545,7 @@ export default function ContentPage() {
     }
   }, [deletingId, deletingType]);
 
-  const toggleFaqStatus = useCallback(async (id: string, current: boolean) => {
+  const toggleFaqStatus = useCallback(async (id: string) => {
     try {
       const res = await fetch(`/api/admin/faqs/${id}`, {
         method: "POST",
@@ -564,7 +563,7 @@ export default function ContentPage() {
           ),
         };
       });
-    } catch (err) {
+    } catch {
     }
   }, []);
 
@@ -671,7 +670,7 @@ export default function ContentPage() {
       <td className="py-3 px-4">
         <Toggle
           checked={f.isActive}
-          onChange={(checked: boolean) => toggleFaqStatus(f.id, checked)}
+          onChange={() => toggleFaqStatus(f.id)}
           aria-label="فعال/غیرفعال"
         />
       </td>

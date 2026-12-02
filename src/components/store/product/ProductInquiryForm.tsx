@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 /**
@@ -9,7 +8,7 @@
  * Shows clear Persian success/error feedback.
  */
 import { useState } from "react";
-import { Phone, Send, Mail, X } from "lucide-react";
+import { Send, Mail, X } from "lucide-react";
 
 import { isValidIranianMobile } from "@/lib/persian";
 

@@ -12,9 +12,7 @@ import { z } from "zod";
 
 import { getPrisma } from "@/lib/prisma";
 
-import { ServiceError, intSchema } from "./types";
-
-import type { Prisma } from "@/generated/prisma/client";
+import { ServiceError } from "./types";
 
 // ---------------------------------------------------------------------------
 // Event recording input schema (public POST /api/analytics/event)

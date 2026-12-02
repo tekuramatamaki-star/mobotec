@@ -34,7 +34,7 @@ export { CONTACT_CHANNEL_TYPES, DISPLAY_LOCATIONS, CONTACT_TEMPLATE_VARIABLES };
 // Zod schemas
 // ---------------------------------------------------------------------------
 
-const _contactChannelListQuerySchema = z.object({
+export const _contactChannelListQuerySchema = z.object({
   search: z.string().trim().optional(),
   type: z.enum(["WHATSAPP", "INSTAGRAM", "TELEGRAM", "EITAA", "BALE", "RUBIKA", "PHONE", "OTHER"]).optional(),
   isActive: z.coerce.boolean().optional(),
@@ -60,11 +60,11 @@ const _createContactChannelSchema = z.object({
 
 export type CreateContactChannelInput = z.infer<typeof _createContactChannelSchema>;
 
-const _updateContactChannelSchema = _createContactChannelSchema.partial();
+export const _updateContactChannelSchema = _createContactChannelSchema.partial();
 
 export type UpdateContactChannelInput = z.infer<typeof _updateContactChannelSchema>;
 
-const _updateSortOrderSchema = z.object({
+export const _updateSortOrderSchema = z.object({
   updates: z.array(z.object({
     id: z.string().cuid(),
     sortOrder: z.number().int().min(0),

@@ -12,7 +12,7 @@
  * - "علامت‌گذاری همه به‌عنوان خوانده‌شده" button
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Search, RefreshCw, Download, Check, Trash2 } from "lucide-react";
+import { Search, RefreshCw, Check, Trash2 } from "lucide-react";
 import {
   Badge,
   ConfirmDialog,
@@ -140,7 +140,6 @@ export default function NotificationsPage() {
         body: JSON.stringify({ action: "mark-all-read" }),
       });
       if (!res.ok) throw new Error("نشانی همه به عنوان خوانده‌شده نشد");
-      const payload = await res.json().catch(() => ({}));
       setData((d) => {
         if (!d) return d;
         return {
@@ -251,6 +250,7 @@ export default function NotificationsPage() {
         </span>
         <div className="h-4 w-px bg-neutral-800 mx-2" />
         <select
+          aria-label="شدت"
           value={severityFilter}
           onChange={(e) => { setSeverityFilter(e.target.value); setPage(1); }}
           className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
@@ -261,6 +261,7 @@ export default function NotificationsPage() {
           <option value="INFO">اطلاع</option>
         </select>
         <select
+          aria-label="وضعیت خوانده‌شدن"
           value={readFilter}
           onChange={(e) => { setReadFilter(e.target.value); setPage(1); }}
           className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
@@ -273,6 +274,7 @@ export default function NotificationsPage() {
           <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500" />
           <input
             type="search"
+            aria-label="جستجو در عنوان یا متن..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="جستجو در عنوان یا متن..."

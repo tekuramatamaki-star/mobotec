@@ -77,7 +77,7 @@ export type ParsedListNotificationsInput = z.infer<
   typeof listNotificationsSchema
 >;
 
-function parseListNotifications(input: unknown): ParsedListNotificationsInput {
+export function parseListNotifications(input: unknown): ParsedListNotificationsInput {
   const result = listNotificationsSchema.safeParse(input ?? {});
   if (!result.success) {
     const first = result.error.issues[0];
@@ -99,7 +99,7 @@ const markReadSchema = z.object({
 
 export type ParsedMarkReadInput = z.infer<typeof markReadSchema>;
 
-function parseMarkRead(input: unknown): ParsedMarkReadInput {
+export function parseMarkRead(input: unknown): ParsedMarkReadInput {
   const result = markReadSchema.safeParse(input ?? {});
   if (!result.success) {
     const first = result.error.issues[0];

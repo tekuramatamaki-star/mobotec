@@ -10,8 +10,6 @@ import { getPrisma } from "@/lib/prisma";
 import { logActivity } from "./activity";
 import { paginate } from "./types";
 
-import type { Prisma } from "@/generated/prisma/client";
-
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------

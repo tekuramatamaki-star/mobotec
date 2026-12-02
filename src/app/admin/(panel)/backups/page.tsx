@@ -12,8 +12,8 @@
  * - Multi-step confirmed Restore upload flow:
  *   «آپلود فایل بکاپ» → «پیش‌نمایش و بررسی سلامت فایل» → «تأیید نهایی بازیابی»
  */
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Plus, Search, Download, RefreshCw, Upload, Trash2, Check, AlertTriangle } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Download, Upload, Trash2, Check, AlertTriangle } from "lucide-react";
 
 import {
   Badge,
@@ -75,8 +75,6 @@ export default function BackupsPage() {
   // Schedule form
   const [scheduleForm, setScheduleForm] = useState<{ frequency: string; retentionCount: number }>({ frequency: "off", retentionCount: 30 });
 
-  const loadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   // ========================================================================
   // LOADERS
   // ========================================================================
@@ -118,7 +116,6 @@ export default function BackupsPage() {
       if (!res.ok) throw new Error("ایجاد بکاپ ناموفق بود");
 
       const checksum = res.headers.get("X-Backup-Checksum") ?? "";
-      const size = res.headers.get("X-Backup-Size") ?? "0";
       const filename = res.headers.get("content-disposition")?.match(/filename="(.+)"/)?.[1] ?? "backup.json";
 
       const blob = await res.blob();
@@ -194,7 +191,6 @@ export default function BackupsPage() {
         const payload = await res.json().catch(() => ({}));
         throw new Error(payload.error ?? "بازیابی ناموفق بود");
       }
-      const payload = await res.json();
       setRestoreStep("upload");
       setRestoreFile(null);
       setRestoreFileContent(null);

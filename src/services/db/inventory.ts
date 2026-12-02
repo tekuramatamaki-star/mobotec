@@ -73,7 +73,7 @@ export async function getStockSummary(): Promise<{
 // Inventory movements (audit trail)
 // ---------------------------------------------------------------------------
 
-const _listMovementsQuerySchema = z.object({
+export const _listMovementsQuerySchema = z.object({
   productId: z.string().cuid().optional(),
   type: z.enum(["INITIAL", "IN", "OUT", "ADJUSTMENT"]).optional(),
   page: z.coerce.number().int().min(1).default(1),
@@ -128,7 +128,7 @@ export async function listInventoryMovements(
 // Stock adjustment (atomic: update Product.stock + create InventoryMovement)
 // ---------------------------------------------------------------------------
 
-const _createMovementSchema = z.object({
+export const _createMovementSchema = z.object({
   productId: z.string().cuid(),
   type: z.enum(["INITIAL", "IN", "OUT", "ADJUSTMENT"]),
   quantityChange: z.number().int(),
@@ -218,7 +218,7 @@ export async function createInventoryMovement(
 // Device IMEI management
 // ---------------------------------------------------------------------------
 
-const _imeiListQuerySchema = z.object({
+export const _imeiListQuerySchema = z.object({
   productId: z.string().cuid().optional(),
   status: z.enum(["IN_STOCK", "RESERVED", "SOLD", "DEFECTIVE"]).optional(),
   search: z.string().trim().optional(),
@@ -283,7 +283,7 @@ export async function listDeviceImeis(
   );
 }
 
-const _createImeiSchema = z.object({
+export const _createImeiSchema = z.object({
   productId: z.string().cuid().optional(),
   imei: z
     .string()
@@ -367,7 +367,7 @@ const createData: Prisma.DeviceImeiUncheckedCreateInput = {
   };
 }
 
-const _updateImeiSchema = z.object({
+export const _updateImeiSchema = z.object({
   productId: z.string().cuid().optional().nullable(),
   status: z.enum(["IN_STOCK", "RESERVED", "SOLD", "DEFECTIVE"]).optional(),
   serialNumber: z.string().trim().max(100).optional().nullable(),

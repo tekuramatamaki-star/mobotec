@@ -11,8 +11,8 @@
  * - Top products & contact channel clicks tables
  * - CSV export with UTF-8 BOM (Persian-safe for Excel)
  */
-import { useCallback, useEffect, useRef, useState } from "react";
-import { BarChart2, Activity, ShoppingCart, Phone, Monitor, Cpu, Download, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Activity, ShoppingCart, Phone, Monitor, Cpu, Download, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/admin/ui";
 import { toPersianDigits } from "@/lib/persian";
 

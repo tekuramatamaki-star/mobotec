@@ -19,6 +19,33 @@ export function LoginForm() {
   );
 }
 
+/// Abort the login request after 15s so the button never stays stuck on
+/// «در حال ورود...» when the server is unreachable.
+const LOGIN_TIMEOUT_MS = 15_000;
+
+/**
+ * Extracts a safe Persian message from an API error body.
+ * Handles: `{ error: string }`, `{ error: { fieldErrors } }`, `{ message }`.
+ */
+function extractErrorMessage(data: unknown): string | null {
+  if (!data || typeof data !== "object") return null;
+  const record = data as Record<string, unknown>;
+
+  const error = record.error;
+  if (typeof error === "string" && error.trim().length > 0) return error;
+  if (error && typeof error === "object") {
+    const flat = Object.values(error as Record<string, string[]>)
+      .flat()
+      .filter((value): value is string => typeof value === "string" && value.length > 0);
+    if (flat.length > 0) return flat.join("، ");
+  }
+
+  const message = record.message;
+  if (typeof message === "string" && message.trim().length > 0) return message;
+
+  return null;
+}
+
 function LoginFormFields() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,29 +62,51 @@ function LoginFormFields() {
     const emailOrUsername = formData.get('emailOrUsername') as string;
     const password = formData.get('password') as string;
 
+    // 15s watchdog: aborts a hung request so `finally` always re-enables the button.
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), LOGIN_TIMEOUT_MS);
+
     try {
       const res = await fetch('/api/admin/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ emailOrUsername, password }),
+        signal: controller.signal,
       });
 
-      const data = await res.json().catch(() => ({}));
-
-      if (res.ok) {
-        setSuccess(data.message ?? 'ورود با موفقیت انجام شد');
-        setTimeout(() => {
-          router.push('/admin');
-        }, 800);
+      if (!res.ok) {
+        // Non-OK: surface the server's Persian error immediately — no redirect,
+        // no extra work between the response and `setError`.
+        const data = await res.json().catch(() => null);
+        setError(
+          extractErrorMessage(data) ?? 'نام کاربری یا رمز عبور اشتباه است',
+        );
         return;
       }
 
-      setError(
-        data.error ?? data.message ?? 'نام کاربری یا رمز عبور اشتباه است',
+      const data = await res.json().catch(() => null);
+      const record = data && typeof data === 'object'
+        ? (data as Record<string, unknown>)
+        : null;
+      setSuccess(
+        typeof record?.message === 'string' && record.message.length > 0
+          ? record.message
+          : 'ورود با موفقیت انجام شد',
       );
-    } catch {
-      setError('خطا در برقراری ارتباط با سرور. لطفاً دوباره تلاش کنید.');
+      setTimeout(() => {
+        router.push('/admin');
+      }, 800);
+    } catch (err) {
+      const isAbortError =
+        (err instanceof DOMException || err instanceof Error) &&
+        err.name === 'AbortError';
+      if (isAbortError) {
+        setError('پاسخ سرور بیش از حد طول کشید. لطفاً دوباره تلاش کنید.');
+      } else {
+        setError('خطا در برقراری ارتباط با سرور. لطفاً دوباره تلاش کنید.');
+      }
     } finally {
+      window.clearTimeout(timeoutId);
       setPending(false);
     }
   }

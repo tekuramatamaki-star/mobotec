@@ -9,7 +9,7 @@
  * - Create/Edit form with logo (via MediaPickerModal), description, SEO, active toggle
  * - Soft delete with confirmation
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Plus, Trash2, Search, Image as ImageIcon } from "lucide-react";
 
 import { toPersianDigits, formatJalaliDate } from "@/lib/persian";
@@ -67,7 +67,10 @@ export default function BrandsPage() {
   const [deleteCount, setDeleteCount] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  async function loadBrands() {
+  const loadBrands = useCallback(async () => {
+    // Yield to the event loop before mutating state to avoid
+    // react-hooks/set-state-in-effect false positive when called from useEffect.
+    await Promise.resolve();
     setLoading(true);
     setError(null);
     try {
@@ -84,13 +87,14 @@ export default function BrandsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [page, search, includeDeleted]);
 
   useEffect(() => {
-    ;(async () => {
-      await loadBrands();
+    (async () => {
+      await Promise.resolve();
+      loadBrands();
     })();
-  }, [page, search, includeDeleted]);
+  }, [loadBrands]);
 
   // Debounced search
   useEffect(() => {

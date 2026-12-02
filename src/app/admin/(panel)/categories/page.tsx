@@ -16,12 +16,12 @@
  * - Soft delete with confirmation
  */
 import React from "react";
-import { useEffect, useState } from "react";
-import { Plus, Edit, Trash2, Search, ChevronDown, ChevronUp, Image as ImageIcon, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Plus, Edit, Trash2, Search, ChevronDown, ChevronUp, X } from "lucide-react";
 
 import { toPersianDigits } from "@/lib/persian";
 import { MediaPickerModal } from "@/components/admin/MediaPickerModal";
-import { ConfirmDialog, Modal, Toggle, Badge, EmptyState, Pagination } from "@/components/admin/ui";
+import { ConfirmDialog, Modal, Toggle, Badge, EmptyState } from "@/components/admin/ui";
 
 import type { CategoryNode, CategoryFlat, SpecField, CategoryImageRef } from "@/services/db/categories";
 
@@ -80,7 +80,7 @@ export default function CategoriesPage() {
     return `temp_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
   }
 
-  async function loadCategories() {
+  const loadCategories = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -93,9 +93,9 @@ export default function CategoriesPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [includeInactive, search]);
 
-  async function loadFlatCategories() {
+  const loadFlatCategories = useCallback(async () => {
     try {
       const response = await fetch(`/api/admin/categories?flat=true&includeInactive=true`);
       const payload = await response.json().catch(() => ({}));
@@ -103,14 +103,14 @@ export default function CategoriesPage() {
     } catch {
       // ignore
     }
-  }
+  }, []);
 
   useEffect(() => {
     ;(async () => {
       await loadCategories();
       await loadFlatCategories();
     })();
-  }, [search, includeInactive]);
+  }, [loadCategories, loadFlatCategories]);
 
   // Debounced search
   useEffect(() => {
@@ -210,7 +210,7 @@ export default function CategoriesPage() {
         icon: formData.icon || undefined,
         image: formData.image,
         description: formData.description || undefined,
-        specTemplate: formData.specTemplate.map(({ tempId, ...rest }) => rest),
+        specTemplate: formData.specTemplate.map(({ key, label, unit, type }) => ({ key, label, unit, type })),
         seo: formData.seo.title || formData.seo.description ? formData.seo : undefined,
         sortOrder: formData.sortOrder,
         isActive: formData.isActive,

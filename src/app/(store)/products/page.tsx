@@ -21,7 +21,6 @@ import {
 import {
   getActiveBrands,
   getNavCategories,
-  type BrandDto,
   type NavCategoryDto,
 } from "@/services/db/storefront";
 import { formatToman, toPersianDigits } from "@/lib/persian";
@@ -102,11 +101,15 @@ export default async function ProductsPage({
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="col-span-2 lg:col-span-2">
-              <label className="block text-sm text-neutral-400 mb-1.5">
+              <label
+                htmlFor="products-search"
+                className="block text-sm text-neutral-400 mb-1.5"
+              >
                 جستجو در محصولات
               </label>
               <div className="relative">
                 <input
+                  id="products-search"
                   type="search"
                   name="q"
                   defaultValue={filters.search ?? ""}
@@ -126,10 +129,14 @@ export default async function ProductsPage({
             </div>
 
             <div>
-              <label className="block text-sm text-neutral-400 mb-1.5">
+              <label
+                htmlFor="products-category"
+                className="block text-sm text-neutral-400 mb-1.5"
+              >
                 دسته‌بندی
               </label>
               <select
+                id="products-category"
                 name="categorySlug"
                 defaultValue={filters.categorySlug ?? ""}
                 className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-3 pl-3 py-2.5 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
@@ -144,10 +151,14 @@ export default async function ProductsPage({
             </div>
 
             <div>
-              <label className="block text-sm text-neutral-400 mb-1.5">
+              <label
+                htmlFor="products-brand"
+                className="block text-sm text-neutral-400 mb-1.5"
+              >
                 برند
               </label>
               <select
+                id="products-brand"
                 name="brandSlug"
                 defaultValue={filters.brandSlug ?? ""}
                 className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-3 pl-3 py-2.5 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
@@ -166,6 +177,7 @@ export default async function ProductsPage({
                 className="flex items-center gap-2 cursor-pointer"
               >
                 <input
+                  id="products-in-stock-only"
                   type="checkbox"
                   name="inStockOnly"
                   defaultChecked={filters.inStockOnly === true}
@@ -178,10 +190,14 @@ export default async function ProductsPage({
 
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-              <label className="block text-sm text-neutral-400 mb-1.5">
+              <label
+                htmlFor="products-min-price"
+                className="block text-sm text-neutral-400 mb-1.5"
+              >
                 حداقل قیمت (تومان)
               </label>
               <input
+                id="products-min-price"
                 type="text"
                 name="minPrice"
                 defaultValue={
@@ -194,10 +210,14 @@ export default async function ProductsPage({
               />
             </div>
             <div>
-              <label className="block text-sm text-neutral-400 mb-1.5">
+              <label
+                htmlFor="products-max-price"
+                className="block text-sm text-neutral-400 mb-1.5"
+              >
                 حداکثر قیمت (تومان)
               </label>
               <input
+                id="products-max-price"
                 type="text"
                 name="maxPrice"
                 defaultValue={
@@ -211,6 +231,8 @@ export default async function ProductsPage({
             </div>
             <div className="flex items-end">
               <select
+                id="products-sort"
+                aria-label="مرتب‌سازی محصولات"
                 name="sort"
                 defaultValue={filters.sort}
                 className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-3 pl-3 py-2.5 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"

@@ -1,7 +1,6 @@
 /**
  * GET /api/admin/seo/has-changes — whether there are unpublished SEO changes
  */
-import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
 import { requireAdminApi } from "@/lib/auth/guard";

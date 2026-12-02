@@ -9,7 +9,6 @@
 import {
   getPublicCategoryBySlug,
   getPublicProducts,
-  type PublicProductsFilters,
 } from "@/services/db/storefront-catalog";
 import { notFound } from "next/navigation";
 import ProductCard from "@/components/store/ProductCard";

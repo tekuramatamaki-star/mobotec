@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/set-state-in-effect */
+/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 /**
@@ -9,15 +9,14 @@
  * - Jalali deletion date, Restore button, Permanent Delete button
  * - Strict Persian warning confirmation modal for permanent delete
  */
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Search, RefreshCw, Trash2, AlertTriangle, RotateCcw } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Trash2, RotateCcw } from "lucide-react";
 
 import { formatJalaliDate } from "@/lib/persian";
 import {
   Badge,
   ConfirmDialog,
   EmptyState,
-  Modal,
   Pagination,
 } from "@/components/admin/ui";
 
@@ -74,8 +73,6 @@ export default function TrashPage() {
 
   // Action loading
   const [actionLoading, setActionLoading] = useState<string | null>(null);
-
-  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ========================================================================
   // LOADER
@@ -185,13 +182,6 @@ export default function TrashPage() {
       case "article": return "مقاله";
       default: return type;
     }
-  };
-
-  const statusBadge = (dependentsCount: number) => {
-    if (dependentsCount > 0) {
-      return <Badge tone="red">عدد وابستگی: {dependentsCount}</Badge>;
-    }
-    return <Badge tone="green">پاک‌سازی</Badge>;
   };
 
   // ========================================================================

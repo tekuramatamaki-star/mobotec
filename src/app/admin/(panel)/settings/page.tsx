@@ -9,13 +9,12 @@
  *  2. تنظیمات فنی و سلامت سیستم — maintenance mode, cache clear, health check
  *  3. وضعیت اتصالات — read-only masked status badges (no secrets exposed)
  */
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Search, RefreshCw, Bell, Shield, Database, Wifi } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { RefreshCw, Shield, Database, Wifi } from "lucide-react";
 
 import {
   Badge,
   ConfirmDialog,
-  EmptyState,
   Modal,
   Toggle,
 } from "@/components/admin/ui";
@@ -81,9 +80,7 @@ export default function SettingsPage() {
 
   // Confirm dialog for destructive actions
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [confirmAction, setConfirmAction] = useState<"clear-cache" | null>(null);
-
-  const loadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [, setConfirmAction] = useState<"clear-cache" | null>(null);
 
   // ========================================================================
   // LOADERS
@@ -220,9 +217,6 @@ export default function SettingsPage() {
       {connected ? "متصل" : "غير متصل"}
     </Badge>
   );
-
-  const maskedBool = (configured: boolean) =>
-    configured ? "تنظیم شده است" : "تنظیم نشده است";
 
   // ========================================================================
   // RENDER

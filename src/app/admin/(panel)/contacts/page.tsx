@@ -290,6 +290,7 @@ export default function ContactsPage() {
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500" size={18} />
               <input
                 type="text"
+                aria-label="جستجو نام، شناسه، لینک..."
                 placeholder="جستجو نام، شناسه، لینک..."
                 value={search}
                 onChange={(e) => {
@@ -302,6 +303,7 @@ export default function ContactsPage() {
             </div>
 
             <select
+              aria-label="پلتفرم"
               value={typeFilter}
               onChange={(e) => {
                 setTypeFilter(e.target.value);
@@ -316,6 +318,7 @@ export default function ContactsPage() {
             </select>
 
             <select
+              aria-label="وضعیت"
               value={isActiveFilter}
               onChange={(e) => {
                 setIsActiveFilter(e.target.value as "true" | "false" | "");
@@ -476,8 +479,9 @@ export default function ContactsPage() {
             <h4 className="font-medium text-neutral-50 mb-3">اطلاعات پایه</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm text-neutral-300 mb-1">نام کانال *</label>
+                <label htmlFor="contact-name" className="block text-sm text-neutral-300 mb-1">نام کانال *</label>
                 <input
+                  id="contact-name"
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -488,8 +492,9 @@ export default function ContactsPage() {
               </div>
 
               <div>
-                <label className="block text-sm text-neutral-300 mb-1">پلتفرم *</label>
+                <label htmlFor="contact-type" className="block text-sm text-neutral-300 mb-1">پلتفرم *</label>
                 <select
+                  id="contact-type"
                   value={formData.type}
                   onChange={(e) => {
                     const newType = e.target.value;
@@ -510,8 +515,9 @@ export default function ContactsPage() {
               </div>
 
               <div>
-                <label className="block text-sm text-neutral-300 mb-1">آیکون (اختیاری)</label>
+                <label htmlFor="contact-icon" className="block text-sm text-neutral-300 mb-1">آیکون (اختیاری)</label>
                 <input
+                  id="contact-icon"
                   type="text"
                   value={formData.icon}
                   onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
@@ -521,9 +527,10 @@ export default function ContactsPage() {
               </div>
 
               <div>
-                <label className="block text-sm text-neutral-300 mb-1">رنگ (Hex)</label>
+                <label htmlFor="contact-color" className="block text-sm text-neutral-300 mb-1">رنگ (Hex)</label>
                 <div className="flex items-center gap-2">
                   <input
+                    id="contact-color"
                     type="color"
                     value={formData.color || "#25D366"}
                     onChange={(e) => setFormData({ ...formData, color: e.target.value })}
@@ -531,6 +538,7 @@ export default function ContactsPage() {
                   />
                   <input
                     type="text"
+                    aria-label="رنگ (Hex)"
                     value={formData.color}
                     onChange={(e) => setFormData({ ...formData, color: e.target.value })}
                     className="flex-1 px-4 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-neutral-100 focus:border-yellow-400 focus:outline-none dir-ltr"
@@ -548,8 +556,9 @@ export default function ContactsPage() {
             <div className="space-y-4">
               {formData.type === "PHONE" && (
                 <div>
-                  <label className="block text-sm text-neutral-300 mb-1">شماره تلفن *</label>
+                  <label htmlFor="contact-phone-number" className="block text-sm text-neutral-300 mb-1">شماره تلفن *</label>
                   <input
+                    id="contact-phone-number"
                     type="tel"
                     value={formData.phoneNumber}
                     onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
@@ -564,8 +573,9 @@ export default function ContactsPage() {
               {["WHATSAPP", "TELEGRAM", "INSTAGRAM", "EITAA", "BALE", "RUBIKA"].includes(formData.type) && (
                 <>
                   <div>
-                    <label className="block text-sm text-neutral-300 mb-1">شناسه (Username/Number) *</label>
+                    <label htmlFor="contact-identifier" className="block text-sm text-neutral-300 mb-1">شناسه (Username/Number) *</label>
                     <input
+                      id="contact-identifier"
                       type="text"
                       value={formData.identifier}
                       onChange={(e) => setFormData({ ...formData, identifier: e.target.value })}
@@ -576,8 +586,9 @@ export default function ContactsPage() {
                     {formErrors.identifier && <p className="mt-1 text-sm text-red-400">{formErrors.identifier}</p>}
                   </div>
                   <div>
-                    <label className="block text-sm text-neutral-300 mb-1">لینک مستقیم (اختیاری)</label>
+                    <label htmlFor="contact-link" className="block text-sm text-neutral-300 mb-1">لینک مستقیم (اختیاری)</label>
                     <input
+                      id="contact-link"
                       type="url"
                       value={formData.link}
                       onChange={(e) => setFormData({ ...formData, link: e.target.value })}
@@ -592,8 +603,9 @@ export default function ContactsPage() {
 
               {formData.type === "OTHER" && (
                 <div>
-                  <label className="block text-sm text-neutral-300 mb-1">لینک سفارشی *</label>
+                  <label htmlFor="contact-custom-link" className="block text-sm text-neutral-300 mb-1">لینک سفارشی *</label>
                   <input
+                    id="contact-custom-link"
                     type="url"
                     value={formData.link}
                     onChange={(e) => setFormData({ ...formData, link: e.target.value })}
@@ -614,9 +626,11 @@ export default function ContactsPage() {
               {DISPLAY_LOCATIONS.map((loc) => (
                 <label
                   key={loc.value}
+                  htmlFor={`display-location-${loc.value}`}
                   className="inline-flex items-center gap-2 px-3 py-1.5 bg-neutral-800 border border-neutral-700 rounded-lg cursor-pointer hover:border-yellow-400 transition-colors"
                 >
                   <input
+                    id={`display-location-${loc.value}`}
                     type="checkbox"
                     checked={formData.displayLocations.includes(loc.value)}
                     onChange={(e) =>
@@ -662,8 +676,9 @@ export default function ContactsPage() {
             </div>
 
             <div>
-              <label className="block text-sm text-neutral-300 mb-1">قالب پیام</label>
+              <label htmlFor="contact-message-template" className="block text-sm text-neutral-300 mb-1">قالب پیام</label>
               <textarea
+                id="contact-message-template"
                 value={formData.messageTemplate}
                 onChange={(e) => {
                   setFormData({ ...formData, messageTemplate: e.target.value });
@@ -687,8 +702,9 @@ export default function ContactsPage() {
           {/* Sort Order & Active */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm text-neutral-300 mb-1">ترتیب نمایش</label>
+              <label htmlFor="contact-sort-order" className="block text-sm text-neutral-300 mb-1">ترتیب نمایش</label>
               <input
+                id="contact-sort-order"
                 type="number"
                 min="0"
                 value={formData.sortOrder}

@@ -77,7 +77,7 @@ export default async function DashboardPage() {
 
       {/* Stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-        {statCards.map((card, idx) => (
+        {statCards.map((card) => (
           <div key={card.label} className="bg-neutral-900 border border-neutral-800 rounded-xl p-5">
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm text-neutral-400">{card.label}</p>

@@ -11,7 +11,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { requireAdminApi } from "@/lib/auth/guard";
-import { getBrand, updateBrand, softDeleteBrand, restoreBrand } from "@/services/db/brands";
+import { getBrand, updateBrand, softDeleteBrand } from "@/services/db/brands";
 import type { BrandInput } from "@/services/db/brands";
 
 const patchBrandSchema = z.object({

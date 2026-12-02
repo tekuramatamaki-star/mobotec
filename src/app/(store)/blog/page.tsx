@@ -76,6 +76,7 @@ export default async function BlogPage({
               <input
                 type="search"
                 name="search"
+                aria-label="جستجوی مقالات"
                 defaultValue={filters.search ?? ""}
                 placeholder="جستجوی مقالات..."
                 className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-10 pl-3 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
@@ -83,6 +84,7 @@ export default async function BlogPage({
             </div>
             <select
               name="category"
+              aria-label="دسته‌بندی مقالات"
               defaultValue={filters.category ?? ""}
               className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-3 pl-3 py-2.5 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
             >

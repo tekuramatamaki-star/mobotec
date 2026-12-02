@@ -55,9 +55,9 @@ export default function LogsPage() {
 
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [moduleFilter, setModuleFilter] = useState("");
-  const [actionFilter, setActionFilter] = useState("");
-  const [adminFilter, setAdminFilter] = useState("");
+  const [moduleFilter] = useState("");
+  const [actionFilter] = useState("");
+  const [adminFilter] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
@@ -221,6 +221,7 @@ export default function LogsPage() {
           <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500" />
           <input
             type="search"
+            aria-label="جستجو در کار، ماژول، مدیر، آی‌پی..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="جستجو در کار، ماژول، مدیر، آی‌پی..."
@@ -229,12 +230,14 @@ export default function LogsPage() {
         </div>
         <input
           type="date"
+          aria-label="از تاریخ"
           value={dateFrom}
           onChange={(e) => setDateFrom(e.target.value)}
           className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
         />
         <input
           type="date"
+          aria-label="تا تاریخ"
           value={dateTo}
           onChange={(e) => setDateTo(e.target.value)}
           className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"

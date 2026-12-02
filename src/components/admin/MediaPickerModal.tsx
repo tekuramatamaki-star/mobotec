@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 /**
  * Reusable Media Picker — pick from the Media Library or upload a new image
@@ -333,7 +333,7 @@ export function MediaPickerModal({
                     }`}
                   >
                     <div className="relative bg-neutral-950">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      
                       <img
                         src={mediaUrl(asset.fileId)}
                         alt={asset.altText ?? asset.filename}

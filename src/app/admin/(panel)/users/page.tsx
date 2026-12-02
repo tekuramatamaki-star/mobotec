@@ -25,7 +25,6 @@ import {
   EmptyState,
   Modal,
   Pagination,
-  Toggle,
 } from "@/components/admin/ui";
 
 interface AdminUserDto {
@@ -293,7 +292,7 @@ export default function UsersPage() {
       setActionLoading(null);
       setConfirmTarget(null);
     }
-  }, [confirmTarget, resetPassword]);
+  }, [confirmTarget]);
 
   const handleDeactivate = useCallback((id: string) => {
     setConfirmTarget({ id, action: "deactivate", label: "غیرفعال‌سازی" });

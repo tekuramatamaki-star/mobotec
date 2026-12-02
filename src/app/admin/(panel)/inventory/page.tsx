@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Plus,
   Trash2,
@@ -139,15 +139,8 @@ export default function InventoryPage() {
   const [products, setProducts] = useState<{ id: string; name: string; sku: string }[]>([]);
   const [productsLoading, setProductsLoading] = useState(false);
 
-  // Initial load
-  useEffect(() => {
-    loadStockSummary();
-    loadProducts();
-    if (activeTab === "movements") loadMovements();
-    if (activeTab === "imei") loadImeis();
-  }, [activeTab]);
-
-  async function loadStockSummary() {
+  const loadStockSummary = useCallback(async () => {
+    await Promise.resolve();
     try {
       const res = await fetch("/api/admin/inventory");
       if (res.ok) {
@@ -157,9 +150,10 @@ export default function InventoryPage() {
     } catch (err) {
       console.error("Failed to load stock summary:", err);
     }
-  }
+  }, []);
 
-  async function loadProducts() {
+  const loadProducts = useCallback(async () => {
+    await Promise.resolve();
     setProductsLoading(true);
     try {
       const res = await fetch("/api/admin/products?pageSize=500");
@@ -172,9 +166,10 @@ export default function InventoryPage() {
     } finally {
       setProductsLoading(false);
     }
-  }
+  }, []);
 
-  async function loadMovements() {
+  const loadMovements = useCallback(async () => {
+    await Promise.resolve();
     setMovementsLoading(true);
     try {
       const params = new URLSearchParams({
@@ -195,9 +190,10 @@ export default function InventoryPage() {
     } finally {
       setMovementsLoading(false);
     }
-  }
+  }, [movementsPage, movementsTypeFilter]);
 
-  async function loadImeis() {
+  const loadImeis = useCallback(async () => {
+    await Promise.resolve();
     setImeisLoading(true);
     try {
       const params = new URLSearchParams({
@@ -219,7 +215,18 @@ export default function InventoryPage() {
     } finally {
       setImeisLoading(false);
     }
-  }
+  }, [imeisPage, imeisSearch, imeisStatusFilter]);
+
+  // Initial load
+  useEffect(() => {
+    (async () => {
+      await Promise.resolve();
+      loadStockSummary();
+      loadProducts();
+      if (activeTab === "movements") loadMovements();
+      if (activeTab === "imei") loadImeis();
+    })();
+  }, [activeTab, loadStockSummary, loadProducts, loadMovements, loadImeis]);
 
   // Movement form handlers
   function handleMovementSubmit(e: React.FormEvent) {

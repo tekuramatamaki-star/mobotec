@@ -14,12 +14,11 @@
  * - Pagination
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Search, UploadCloud, Copy, Trash2, Check, AlertTriangle, X } from "lucide-react";
+import { Search, UploadCloud, Copy, Trash2, AlertTriangle } from "lucide-react";
 
 import { formatBytes, formatDimensions, mediaUrl } from "@/lib/media";
 import { toPersianDigits } from "@/lib/persian";
-import { MediaPickerModal } from "@/components/admin/MediaPickerModal";
-import { ConfirmDialog, EmptyState, Modal, Pagination, Badge } from "@/components/admin/ui";
+import { ConfirmDialog, EmptyState, Pagination, Badge } from "@/components/admin/ui";
 
 interface MediaAsset {
   id: string;
@@ -210,6 +209,7 @@ export default function MediaPage() {
         <input
           ref={fileInputRef}
           type="file"
+          aria-label="انتخاب فایل‌ها"
           accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp"
           multiple
           className="hidden"
@@ -244,6 +244,7 @@ export default function MediaPage() {
             />
             <input
               type="search"
+              aria-label="جستجو در نام فایل، متن جایگزین..."
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
               placeholder="جستجو در نام فایل، متن جایگزین..."
@@ -251,6 +252,7 @@ export default function MediaPage() {
             />
           </div>
           <select
+            aria-label="دسته‌بندی"
             value={category}
             onChange={(event) => {
               setCategory(event.target.value);
@@ -295,7 +297,6 @@ export default function MediaPage() {
                 className="group relative bg-neutral-900 border border-neutral-800 rounded-lg overflow-hidden"
               >
                 <div className="relative bg-neutral-950">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={mediaUrl(asset.fileId)}
                     alt={asset.altText ?? asset.filename}
@@ -373,8 +374,9 @@ export default function MediaPage() {
                     </li>
                   ))}
                 </ul>
-                <label className="flex items-center gap-2 cursor-pointer">
+                <label htmlFor="media-force-delete" className="flex items-center gap-2 cursor-pointer">
                   <input
+                    id="media-force-delete"
                     type="checkbox"
                     checked={forceDelete}
                     onChange={(e) => setForceDelete(e.target.checked)}

@@ -9,7 +9,6 @@ import fs from 'fs';
 import path from 'path';
 
 const INPUT_ICON = path.resolve('public/brand/logo-icon.jpg');
-const INPUT_FULL = path.resolve('public/brand/logo-full.jpg');
 
 const OUTPUT_DIR = path.resolve('src/app');
 
