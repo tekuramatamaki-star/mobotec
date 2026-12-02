@@ -179,34 +179,15 @@ const createBannerSchemaBase = z.object({
   desktopFileId: z.string().trim().optional().nullable().or(z.literal("")),
   mobileFileId: z.string().trim().optional().nullable().or(z.literal("")),
   link: z.string().trim().max(500).optional().nullable().or(z.literal("")),
-  startsAt: z.string().datetime().optional().nullable().or(z.literal("")),
-  endsAt: z.string().datetime().optional().nullable().or(z.literal("")),
   sortOrder: z.number().int().min(0).optional().default(0),
   isActive: z.boolean().optional().default(true),
 });
 
-const bannerDateRangeRefine = (data: { startsAt?: string | null; endsAt?: string | null }) => {
-  if (data.startsAt && data.endsAt) {
-    const start = new Date(data.startsAt);
-    const end = new Date(data.endsAt);
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) return false;
-    if (start.getFullYear() < 2000 || end.getFullYear() < 2000) return false;
-    return end > start;
-  }
-  return true;
-};
-
-export const createBannerSchema = createBannerSchemaBase.refine(bannerDateRangeRefine, {
-  message: "تاریخ پایان باید بعد از تاریخ شروع باشد",
-  path: ["endsAt"],
-});
+export const createBannerSchema = createBannerSchemaBase;
 
 export type CreateBannerInput = z.infer<typeof createBannerSchema>;
 
-export const updateBannerSchema = createBannerSchemaBase.partial().refine(bannerDateRangeRefine, {
-  message: "تاریخ پایان باید بعد از تاریخ شروع باشد",
-  path: ["endsAt"],
-});
+export const updateBannerSchema = createBannerSchemaBase.partial();
 
 export type UpdateBannerInput = z.infer<typeof updateBannerSchema>;
 
@@ -546,8 +527,6 @@ export async function createBanner(
       desktopFileId: input.desktopFileId || null,
       mobileFileId: input.mobileFileId || null,
       link: input.link || null,
-      startsAt: input.startsAt ? new Date(input.startsAt) : null,
-      endsAt: input.endsAt ? new Date(input.endsAt) : null,
       sortOrder: input.sortOrder,
       isActive: input.isActive,
     },
@@ -570,8 +549,8 @@ export async function createBanner(
     desktopFileId: banner.desktopFileId,
     mobileFileId: banner.mobileFileId,
     link: banner.link,
-    startsAt: banner.startsAt?.toISOString() ?? null,
-    endsAt: banner.endsAt?.toISOString() ?? null,
+    startsAt: null,
+    endsAt: null,
     sortOrder: banner.sortOrder,
     isActive: banner.isActive,
     createdAt: banner.createdAt.toISOString(),
@@ -610,8 +589,6 @@ export async function updateBanner(
       desktopFileId: input.desktopFileId === undefined ? undefined : (input.desktopFileId || null),
       mobileFileId: input.mobileFileId === undefined ? undefined : (input.mobileFileId || null),
       link: input.link === undefined ? undefined : (input.link || null),
-      startsAt: input.startsAt === undefined ? undefined : (input.startsAt ? new Date(input.startsAt) : null),
-      endsAt: input.endsAt === undefined ? undefined : (input.endsAt ? new Date(input.endsAt) : null),
       sortOrder: input.sortOrder,
       isActive: input.isActive,
     },
@@ -635,8 +612,8 @@ export async function updateBanner(
     desktopFileId: banner.desktopFileId,
     mobileFileId: banner.mobileFileId,
     link: banner.link,
-    startsAt: banner.startsAt?.toISOString() ?? null,
-    endsAt: banner.endsAt?.toISOString() ?? null,
+    startsAt: null,
+    endsAt: null,
     sortOrder: banner.sortOrder,
     isActive: banner.isActive,
     createdAt: banner.createdAt.toISOString(),

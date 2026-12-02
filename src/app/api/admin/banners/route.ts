@@ -46,26 +46,8 @@ const createBodySchemaBase = z.object({
   desktopFileId: z.string().trim().optional().nullable().or(z.literal("")),
   mobileFileId: z.string().trim().optional().nullable().or(z.literal("")),
   link: z.string().trim().max(500).optional().nullable().or(z.literal("")),
-  startsAt: z.string().datetime().optional().nullable().or(z.literal("")),
-  endsAt: z.string().datetime().optional().nullable().or(z.literal("")),
   sortOrder: z.number().int().min(0).optional().default(0),
   isActive: z.boolean().optional().default(true),
-});
-
-const bannerDateRangeRefine = (data: { startsAt?: string | null; endsAt?: string | null }) => {
-  if (data.startsAt && data.endsAt) {
-    const start = new Date(data.startsAt);
-    const end = new Date(data.endsAt);
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) return false;
-    if (start.getFullYear() < 2000 || end.getFullYear() < 2000) return false;
-    return end > start;
-  }
-  return true;
-};
-
-const createBodySchema = createBodySchemaBase.refine(bannerDateRangeRefine, {
-  message: "تاریخ پایان باید بعد از تاریخ شروع باشد",
-  path: ["endsAt"],
 });
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
@@ -82,11 +64,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       link: body.link === "" ? null : body.link,
       desktopFileId: body.desktopFileId === "" ? null : body.desktopFileId,
       mobileFileId: body.mobileFileId === "" ? null : body.mobileFileId,
-      startsAt: body.startsAt === "" ? null : body.startsAt,
-      endsAt: body.endsAt === "" ? null : body.endsAt,
     };
 
-    const parsed = createBodySchema.safeParse(normalizedBody);
+    const parsed = createBodySchemaBase.safeParse(normalizedBody);
     if (!parsed.success) {
       const fieldErrors: Record<string, string> = {};
       for (const issue of parsed.error.issues) {

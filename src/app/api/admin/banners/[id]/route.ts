@@ -19,26 +19,8 @@ const updateBodySchemaBase = z.object({
   desktopFileId: z.string().trim().optional().nullable().or(z.literal("")),
   mobileFileId: z.string().trim().optional().nullable().or(z.literal("")),
   link: z.string().trim().max(500).optional().nullable().or(z.literal("")),
-  startsAt: z.string().datetime().optional().nullable().or(z.literal("")),
-  endsAt: z.string().datetime().optional().nullable().or(z.literal("")),
   sortOrder: z.number().int().min(0).optional(),
   isActive: z.boolean().optional(),
-});
-
-const bannerDateRangeRefine = (data: { startsAt?: string | null; endsAt?: string | null }) => {
-  if (data.startsAt && data.endsAt) {
-    const start = new Date(data.startsAt);
-    const end = new Date(data.endsAt);
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) return false;
-    if (start.getFullYear() < 2000 || end.getFullYear() < 2000) return false;
-    return end > start;
-  }
-  return true;
-};
-
-const updateBodySchema = updateBodySchemaBase.partial().refine(bannerDateRangeRefine, {
-  message: "تاریخ پایان باید بعد از تاریخ شروع باشد",
-  path: ["endsAt"],
 });
 
 const sortOrderBodySchema = z.object({
@@ -89,14 +71,14 @@ export async function PATCH(
       link: body.link === "" ? null : body.link,
       desktopFileId: body.desktopFileId === "" ? null : body.desktopFileId,
       mobileFileId: body.mobileFileId === "" ? null : body.mobileFileId,
-      startsAt: body.startsAt === "" ? null : body.startsAt,
-      endsAt: body.endsAt === "" ? null : body.endsAt,
     };
 
     // Only override fields that are present in body
     const mergedBody = { ...body, ...normalizedBody };
 
-    const parsed = updateBodySchema.safeParse(mergedBody);
+    // Remove startsAt/endsAt from mergedBody if they weren't in the original body
+    // since they are no longer part of the schema
+    const parsed = updateBodySchemaBase.safeParse(mergedBody);
     if (!parsed.success) {
       const fieldErrors: Record<string, string> = {};
       for (const issue of parsed.error.issues) {

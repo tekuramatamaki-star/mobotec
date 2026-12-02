@@ -236,8 +236,6 @@ interface BannerItem {
   desktopFileId: string | null;
   mobileFileId: string | null;
   link: string | null;
-  startsAt: string | null;
-  endsAt: string | null;
   sortOrder: number;
   isActive: boolean;
   createdAt: string;
@@ -273,8 +271,6 @@ export default function AppearancePage() {
   desktopFileId: string | null;
   mobileFileId: string | null;
   link: string;
-  startsAt: string;
-  endsAt: string;
   sortOrder: number;
   isActive: boolean;
 }
@@ -286,8 +282,6 @@ export default function AppearancePage() {
     desktopFileId: null,
     mobileFileId: null,
     link: "",
-    startsAt: "",
-    endsAt: "",
     sortOrder: 0,
     isActive: true,
   });
@@ -444,8 +438,6 @@ export default function AppearancePage() {
         desktopFileId: banner.desktopFileId,
         mobileFileId: banner.mobileFileId,
         link: banner.link ?? "",
-        startsAt: banner.startsAt ? banner.startsAt.slice(0, 16) : "",
-        endsAt: banner.endsAt ? banner.endsAt.slice(0, 16) : "",
         sortOrder: banner.sortOrder,
         isActive: banner.isActive,
       });
@@ -458,8 +450,6 @@ export default function AppearancePage() {
         desktopFileId: null,
         mobileFileId: null,
         link: "",
-        startsAt: "",
-        endsAt: "",
         sortOrder: 0,
         isActive: true,
       });
@@ -1223,10 +1213,7 @@ export default function AppearancePage() {
                               {banner.link || "—"}
                             </td>
                             <td className="py-3 px-4 text-neutral-500 text-sm">
-                              {banner.startsAt && formatJalaliDate(banner.startsAt)}
-                              {banner.startsAt && banner.endsAt && " تا "}
-                              {banner.endsAt && formatJalaliDate(banner.endsAt)}
-                              {!banner.startsAt && !banner.endsAt && <span className="text-neutral-500">—</span>}
+                              
                             </td>
                             <td className="py-3 px-4 text-neutral-500">{toPersianDigits(banner.sortOrder)}</td>
                             <td className="py-3 px-4">
@@ -1533,22 +1520,22 @@ export default function AppearancePage() {
               <input
                 type="datetime-local"
                 id="banner-starts-at"
-                value={bannerForm.startsAt}
-                onChange={(e) => setBannerForm((p) => ({ ...p, startsAt: e.target.value }))}
+                
+                
                 className={`w-full bg-neutral-950 border rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 ${bannerFormErrors.startsAt ? "border-red-500" : "border-neutral-700"}`}
               />
-              {bannerFormErrors.startsAt && <p className="mt-1 text-sm text-red-400">{bannerFormErrors.startsAt}</p>}
+              
             </div>
             <div>
               <label htmlFor="banner-ends-at" className="block text-sm text-neutral-400 mb-2">تاریخ پایان</label>
               <input
                 type="datetime-local"
                 id="banner-ends-at"
-                value={bannerForm.endsAt}
-                onChange={(e) => setBannerForm((p) => ({ ...p, endsAt: e.target.value }))}
+                
+                
                 className={`w-full bg-neutral-950 border rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 ${bannerFormErrors.endsAt ? "border-red-500" : "border-neutral-700"}`}
               />
-              {bannerFormErrors.endsAt && <p className="mt-1 text-sm text-red-400">{bannerFormErrors.endsAt}</p>}
+              
             </div>
           </div>
 
