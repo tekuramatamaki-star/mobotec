@@ -214,7 +214,7 @@ export default function NotificationsPage() {
         <div>
           <h1 className="text-2xl font-bold text-neutral-50">اعلان‌ها</h1>
           <p className="mt-1 text-neutral-400">
-            List of admin notifications with severity and read status.
+            فهرست اعلان‌های پنل مدیریت بر اساس اولویت و وضعیت خوانده‌شدن
           </p>
         </div>
         <div className="flex gap-3">

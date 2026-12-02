@@ -1086,7 +1086,7 @@ export default function ContentPage() {
                   type="text"
                   value={formData.category ?? ""}
                   onChange={(e) => setFormData((p: any) => ({ ...p, category: e.target.value || null }))}
-                  placeholder="تکنولوژی، س어나و..."
+                  placeholder="تکنولوژی، گوشی..."
                   className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
                 />
               </div>

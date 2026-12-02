@@ -92,9 +92,9 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
       {/* Content */}
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-[200px] md:h-[280px] flex flex-col justify-center pt-4 md:pt-8">
         <div className="max-w-2xl">
-          <h2 className="text-2xl md:text-3xl font-bold text-neutral-50 mb-2 leading-tight">
+          <h1 className="text-2xl md:text-3xl font-bold text-neutral-50 mb-2 leading-tight">
             {current.title}
-          </h2>
+          </h1>
           {current.description && (
             <p className="text-sm md:text-base text-neutral-300 mb-4 line-clamp-2">
               {current.description}

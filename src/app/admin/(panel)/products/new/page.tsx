@@ -865,7 +865,7 @@ export default function NewProductPage() {
                     value={formData.customBadge}
                     onChange={(e) => updateField("customBadge", e.target.value)}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-yellow-400"
-                    placeholder="مثال: 베스트셀러"
+                    placeholder="مثال: پرفروش‌ترین"
                     maxLength={60}
                   />
                 </div>

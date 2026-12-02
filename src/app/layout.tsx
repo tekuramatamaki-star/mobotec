@@ -8,8 +8,8 @@ const vazirmatn = Vazirmatn({
 });
 
 export const metadata: Metadata = {
-  title: "موبوتک | پنل مدیریت",
-  description: "پنل مدیریت فروشگاه موبوتک",
+  title: "موبوتک | فروشگاه موبایل و لوازم جانبی",
+  description: "فروشگاه موبایل، تبلت و لوازم جانبی موبوتک",
 };
 
 export default function RootLayout({
@@ -23,7 +23,8 @@ export default function RootLayout({
       dir="rtl"
       className={`${vazirmatn.variable} bg-neutral-950 text-neutral-50 antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans overflow-x-hidden">{children}</body>
+      {/* `overflow-x-clip` (not `hidden`) keeps `position: sticky` working on StoreHeader */}
+      <body className="min-h-full flex flex-col font-sans overflow-x-clip">{children}</body>
     </html>
   );
 }

@@ -126,7 +126,7 @@ export default function LogsPage() {
     rows.push([
       "زمان",
       "مدیر",
-      "कार्य",
+      "عملیات",
       "ماژول",
       "شناسه موجودی",
       "آدرس IP",
@@ -263,7 +263,7 @@ export default function LogsPage() {
             <tr>
               <th className="text-right p-3">زمان</th>
               <th className="text-right p-3">مدیر</th>
-              <th className="text-right p-3">कार्य</th>
+              <th className="text-right p-3">عملیات</th>
               <th className="text-right p-3">ماژول</th>
               <th className="text-right p-3">شناسه موجودی</th>
               <th className="text-right p-3">آدرس IP</th>

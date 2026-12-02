@@ -13,9 +13,19 @@
  * This route is rendered dynamically on every request because it reads the
  * session cookie and user-specific data.
  */
+import type { Metadata } from 'next'
+
 import { getSession } from '@/lib/auth/session'
 
 import { AdminShell } from '../shell'
+
+/**
+ * The admin panel must never be indexed by search engines.
+ */
+export const metadata: Metadata = {
+  title: "موبوتک | پنل مدیریت",
+  robots: { index: false, follow: false },
+}
 
 interface AdminSessionShape {
   id: string

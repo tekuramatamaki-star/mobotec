@@ -497,10 +497,10 @@ export default function SeoPage() {
                     </label>
                     <input
                       type="text"
-                      value={settingsData?.siteTitleTemplate ?? "{title} | موزوبتک"}
+                      value={settingsData?.siteTitleTemplate ?? "{title} | موبوتک"}
                       readOnly
                       className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100"
-                      placeholder="{title} | موزوبتک"
+                      placeholder="{title} | موبوتک"
                     />
                     <p className="text-xs text-neutral-500 mt-1">
                       قالب عنوان سایت داینامیک با عنوان صفحه جایگزین می‌شود.
@@ -640,7 +640,7 @@ export default function SeoPage() {
                 <ul className="space-y-2 text-sm text-neutral-400">
                   <li>
                     <span className="text-neutral-600">عنوان:</span>
-                    <span className="text-neutral-300">{settingsData?.siteTitleTemplate ?? "{title} | موزوبتک"}</span>
+                    <span className="text-neutral-300">{settingsData?.siteTitleTemplate ?? "{title} | موبوتک"}</span>
                   </li>
                   <li>
                     <span className="text-neutral-600">متا توضیحات:</span>
@@ -707,7 +707,7 @@ export default function SeoPage() {
                 ) : redirectsData.items.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-10 text-center text-neutral-500">
-                      <EmptyState title="ر迈ت‌دایرکتی یافت نشد" hint="ابتدا یک ریدایرکت بسازید" />
+                      <EmptyState title="ریدایرکتی یافت نشد" hint="ابتدا یک ریدایرکت بسازید" />
                     </td>
                   </tr>
                 ) : (
@@ -931,10 +931,10 @@ export default function SeoPage() {
                         {item.slug ?? "—"}
                       </td>
                       <td className="py-3 px-4 text-neutral-400">
-                        {item.seoTitle ?? "なし"}
+                        {item.seoTitle ?? "—"}
                       </td>
                       <td className="py-3 px-4 text-neutral-400">
-                        {item.seoDescription ?? "なし"}
+                        {item.seoDescription ?? "—"}
                       </td>
                       <td className="py-3 px-4">{statusBadge(item.status ?? "—")}</td>
                       <td className="py-3 px-4 text-right">
@@ -1005,7 +1005,7 @@ export default function SeoPage() {
                 onChange={(e) =>
                   setFormData((p: any) => ({ ...p, siteTitleTemplate: e.target.value }))
                 }
-                placeholder="{title} | موزوبتک"
+                placeholder="{title} | موبوتک"
                 className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
               />
             </div>

@@ -104,7 +104,7 @@ function toGlobalSeoDto(published: unknown): GlobalSeoDto {
     | undefined;
 
   return {
-    siteTitleTemplate: data?.siteTitleTemplate ?? "{title} | موزوبتک",
+    siteTitleTemplate: data?.siteTitleTemplate ?? "{title} | موبوتک",
     defaultMetaDescription: data?.defaultMetaDescription ?? "",
     ogImageFileId: data?.ogImageFileId ?? null,
     ogImageStorageProvider: data?.ogImageStorageProvider ?? "telegram",

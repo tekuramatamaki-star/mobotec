@@ -647,7 +647,7 @@ export default function UsersPage() {
             </select>
           </div>
           <div className="md:col-span-2">
-            <label className="block text-sm text-neutral-400 mb-1">مجوزهای дополتی</label>
+            <label className="block text-sm text-neutral-400 mb-1">مجوزهای تکمیلی</label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {PERMISSIONS.map((perm) => {
                 const checked = Boolean(formData.permissions?.[perm.key]);

@@ -572,7 +572,7 @@ export function ContentBlockEditor({ value, onChange, placeholder = "محتوا 
               <Plus size={24} className="text-neutral-600" />
             </div>
             <p className="text-neutral-400 mb-2">{placeholder}</p>
-            <p className="text-xs text-neutral-500">روی این بخش کلیک کنید یا از منوی زیر 블وک اضافه کنید</p>
+            <p className="text-xs text-neutral-500">روی این بخش کلیک کنید یا از منوی زیر بلوک اضافه کنید</p>
           </div>
         ) : (
           blocks.map((block, index) => {

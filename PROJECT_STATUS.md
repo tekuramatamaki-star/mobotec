@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-12-01 (after Media Picker portal/z-[100] fix).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-12-02 (after QA Fix Phase 2).
 
 ## 1. Current Phase
 
@@ -423,5 +423,15 @@
 - **New:** `src/app/admin/(panel)/error.tsx` — Persian RTL error boundary (`lang="fa"`/`dir="rtl"` inherited) with «تلاش مجدد» (`reset`) retry button; a widget-level error no longer whites out the panel.
 - **H-05 — 91px horizontal overflow at 768px tablet:** `src/app/admin/shell.tsx` sidebar static breakpoint moved `md` → `lg` (`lg:static lg:w-72 lg:shrink-0`, drawer stays overlay up to 1024px); top bar `min-w-0`, `w-64` search input and Jalali date hidden below `lg`; `overflow-x-hidden` added to `<body>` in `src/app/layout.tsx`. Zero horizontal overflow at 390px/768px/1024px/1440px.
 - Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓
+
+### QA Fix Phase 2 — Security Hardening, SEO/404/H1 & Persian Copy Cleanup (2026-12-02)
+
+- **C-01 — hardcoded seed password removed (`prisma/seed.ts`):** no fallback; `requireAdminPassword()` reads `ADMIN_INITIAL_PASSWORD`, throws a clear error when missing or `< 12` chars, and the password is never logged. Production guard: seed throws unless `ALLOW_PROD_SEED === "true"` when `NODE_ENV === "production"` (guard runs first). `.env.example` documents the new required vars. Login route verified: account rate-limit/lockout (5 attempts → 15 min lock) + session cookie `HttpOnly; SameSite=Lax; Secure` in production (`src/lib/auth/session.ts`).
+- **M-07 — security headers & admin `noindex` (`next.config.ts`):** `poweredByHeader: false` + `headers()` for `/(.*)`: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Strict-Transport-Security: max-age=31536000; includeSubDomains`. `robots: { index: false, follow: false }` exported from `src/app/admin/(panel)/layout.tsx` (the real admin layout — `src/app/admin/layout.tsx` does not exist) and `src/app/admin/login/page.tsx` (converted to a server component; the client form moved to `src/app/admin/login/login-form.tsx`, since client components can't export metadata).
+- **M-01 — root metadata + 404:** root title now «موبوتک | فروشگاه موبایل و لوازم جانبی» («موبوتک | پنل مدیریت» kept on admin routes); `<body>` `overflow-x-hidden` → `overflow-x-clip` so `position: sticky` on `StoreHeader`/catalog header works; new `src/app/not-found.tsx` re-exports the shared Persian Black & Yellow 404 (`src/app/(store)/not-found.tsx`) so any unmatched URL renders Persian instead of Next's English default.
+- **M-02 — homepage `<h1>`:** `HeroSlider` active slide title is now `<h1>` (homepage section titles remain `<h2>`); exactly one `<h1>` per store page.
+- **M-03/M-04 — catalog copy (`src/app/(store)/products/page.tsx`):** `قیمت mínimo/máximo` → «حداقل قیمت (تومان)» / «حداکثر قیمت (تومان)»; result count fixed (`محصولی یافت نشد` for 0, else Persian-digit «N محصول» — no «ها» after numbers); missing spaces fixed in «نمایش ۰ از ۰» and «صفحه X از Y»; dead «تغییر نمایش» button (no handler) removed.
+- **M-05 — corrupted/foreign copy cleaned:** `कार्य`→«عملیات» (logs, table + CSV), `تنظیمات فنی و状態 سیستم`→«تنظیمات فنی و وضعیت سیستم» and `…ffiche نمی‌شود`→«…نمایش داده نمی‌شود» (settings), `پاکیزagan`→«پاک‌سازی» (trash ×2), `موزوبتک`→«موبوتک» (seo page ×4 + `src/services/db/seo.ts`), English notifications description →«فهرست اعلان‌های پنل مدیریت بر اساس اولویت و وضعیت خوانده‌شدن». Extra stray-script strings found by sweep and fixed: `مجوزهای дополتی`→«مجوزهای تکمیلی» (users), `ریمت‌دایرکتی`→«ریدایرکتی» and `なし`→`—` (seo ×2), placeholders `베스트셀러`→«پرفروش‌ترین» (products/new) and `س어ناو`→«گوشی» (content), `블وک`→«بلوک» (ContentBlockEditor). Final grep of `src/`: zero Devanagari/CJK/Hangul/Cyrillic/Greek/Hebrew/Thai characters, zero `موزوبتک`/`mínimo`/`máximo`.
+- Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors, 373 pre-existing warnings) · `npm run build` ✓ (61 pages, `ƒ Proxy (Middleware)`, `○ /_not-found`).
 
 ## 3. Pending Items

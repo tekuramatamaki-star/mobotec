@@ -191,7 +191,7 @@ export default function TrashPage() {
     if (dependentsCount > 0) {
       return <Badge tone="red">عدد وابستگی: {dependentsCount}</Badge>;
     }
-    return <Badge tone="green">پاکیزagan</Badge>;
+    return <Badge tone="green">پاک‌سازی</Badge>;
   };
 
   // ========================================================================
@@ -261,7 +261,7 @@ export default function TrashPage() {
                 <td colSpan={5} className="py-10 text-center text-neutral-500">
                   <EmptyState
                     title="موردی در سطل زباله یافت نشد"
-                    hint="تمام موارد پاکیزagan هستند یا سطل خالی است."
+                    hint="تمام موارد پاک‌سازی هستند یا سطل خالی است."
                   />
                 </td>
               </tr>

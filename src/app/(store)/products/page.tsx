@@ -179,7 +179,7 @@ export default async function ProductsPage({
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <label className="block text-sm text-neutral-400 mb-1.5">
-                قیمت mínimo (تومان)
+                حداقل قیمت (تومان)
               </label>
               <input
                 type="text"
@@ -195,7 +195,7 @@ export default async function ProductsPage({
             </div>
             <div>
               <label className="block text-sm text-neutral-400 mb-1.5">
-                قیمت máximo (تومان)
+                حداکثر قیمت (تومان)
               </label>
               <input
                 type="text"
@@ -237,7 +237,9 @@ export default async function ProductsPage({
         <div className="flex items-center justify-between mb-6">
           <div>
             <h2 className="text-lg font-bold text-neutral-100">
-              {products.total} محصول{products.total !== 1 ? "ها" : ""}
+              {products.total === 0
+                ? "محصولی یافت نشد"
+                : `${toPersianDigits(products.total)} محصول`}
             </h2>
             {filters.search && (
               <p className="text-sm text-neutral-400 mt-1">
@@ -247,15 +249,9 @@ export default async function ProductsPage({
           </div>
           <div className="flex items-center gap-3">
             <span className="text-sm text-neutral-500">
-              نمایش
-              {products.items.length} از {toPersianDigits(products.total)}
+              نمایش {toPersianDigits(products.items.length)} از{" "}
+              {toPersianDigits(products.total)}
             </span>
-            <button
-              type="button"
-              className="text-sm text-yellow-400 hover:text-yellow-300 underline underline-offset-2"
-            >
-              تغییر نمایش
-            </button>
           </div>
         </div>
 
@@ -291,7 +287,7 @@ export default async function ProductsPage({
         {products.totalPages > 1 && (
           <div className="mt-8 flex items-center justify-between gap-3">
             <div className="text-sm text-neutral-400">
-              صفحه {toPersianDigits(products.page)} از
+              صفحه {toPersianDigits(products.page)} از{" "}
               {toPersianDigits(products.totalPages)}
             </div>
             <div className="flex gap-1">

@@ -352,7 +352,7 @@ export default function SettingsPage() {
         <section>
           <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6">
             <h2 className="text-lg font-semibold text-neutral-100 mb-4">
-              تنظیمات فنی و状態 سیستم
+              تنظیمات فنی و وضعیت سیستم
             </h2>
             <div className="space-y-6">
               <div className="flex items-center justify-between p-4 rounded-lg bg-neutral-950 border border-neutral-800">
@@ -401,7 +401,7 @@ export default function SettingsPage() {
               وضعیت اتصالات و خدمات
             </h2>
             <p className="text-neutral-400 text-sm mb-6">
-              وضعیت Read-only — مقادیر حساس (توکن‌ها، رمزهای دیتابیس)ffiche نمی‌شود.
+              وضعیت فقط‌خواندنی — مقادیر حساس (توکن‌ها، رمزهای دیتابیس) نمایش داده نمی‌شود.
             </p>
             <div className="space-y-4">
               <div className="flex items-center justify-between p-4 rounded-lg bg-neutral-950 border border-neutral-800">
