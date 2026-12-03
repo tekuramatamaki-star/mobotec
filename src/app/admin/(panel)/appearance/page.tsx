@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { MediaPickerModal } from "@/components/admin/MediaPickerModal";
 import { EmptyState, Modal, Pagination, Badge } from "@/components/admin/ui";
-import { toPersianDigits, formatJalaliDate } from "@/lib/persian";
+import { toPersianDigits } from "@/lib/persian";
 import { mediaUrl } from "@/lib/media";
 
 const SECTIONS = [
@@ -472,6 +472,7 @@ export default function AppearancePage() {
       const url = editingBanner ? `/api/admin/banners/${editingBanner.id}` : "/api/admin/banners";
       const method = editingBanner ? "PATCH" : "POST";
 
+      // startsAt/endsAt عمداً ارسال نمی‌شوند؛ نمایش بنر فقط با isActive کنترل می‌شود
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
@@ -1189,7 +1190,6 @@ export default function AppearancePage() {
                           <th className="py-3 px-4">تصویر</th>
                           <th className="py-3 px-4">عنوان</th>
                           <th className="py-3 px-4">لینک</th>
-                          <th className="py-3 px-4">بازه زمانی</th>
                           <th className="py-3 px-4">ترتیب</th>
                           <th className="py-3 px-4">وضعیت</th>
                           <th className="py-3 px-4">عملیات</th>
@@ -1211,9 +1211,6 @@ export default function AppearancePage() {
                             <td className="py-3 px-4 text-neutral-100 font-medium">{banner.title}</td>
                             <td className="py-3 px-4 text-neutral-500 text-sm truncate max-w-xs">
                               {banner.link || "—"}
-                            </td>
-                            <td className="py-3 px-4 text-neutral-500 text-sm">
-                              
                             </td>
                             <td className="py-3 px-4 text-neutral-500">{toPersianDigits(banner.sortOrder)}</td>
                             <td className="py-3 px-4">
@@ -1514,30 +1511,7 @@ export default function AppearancePage() {
             {bannerFormErrors.link && <p className="mt-1 text-sm text-red-400">{bannerFormErrors.link}</p>}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="banner-starts-at" className="block text-sm text-neutral-400 mb-2">تاریخ شروع</label>
-              <input
-                type="datetime-local"
-                id="banner-starts-at"
-                
-                
-                className={`w-full bg-neutral-950 border rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 ${bannerFormErrors.startsAt ? "border-red-500" : "border-neutral-700"}`}
-              />
-              
-            </div>
-            <div>
-              <label htmlFor="banner-ends-at" className="block text-sm text-neutral-400 mb-2">تاریخ پایان</label>
-              <input
-                type="datetime-local"
-                id="banner-ends-at"
-                
-                
-                className={`w-full bg-neutral-950 border rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 ${bannerFormErrors.endsAt ? "border-red-500" : "border-neutral-700"}`}
-              />
-              
-            </div>
-          </div>
+          {/* بازه زمانی (startsAt/endsAt) حذف شد: نمایش بنر فقط با کلید «فعال» (isActive) کنترل می‌شود */}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>

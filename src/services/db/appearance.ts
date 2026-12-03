@@ -172,15 +172,30 @@ export const listBannersQuerySchema = z.object({
 
 export type ListBannersInput = z.infer<typeof listBannersQuerySchema>;
 
+/**
+ * فیلدهای قدیمی بازه زمانی نمایش بنر (startsAt / endsAt).
+ *
+ * دیگر در پنل ادمین قابل ویرایش نیستند و نمایش بنر فقط با `isActive` کنترل
+ * می‌شود. مقادیر `null` / `undefined` / `""` بدون هیچ خطای
+ * «Invalid ISO datetime» به `null` نرمال می‌شوند؛ فقط رشته‌هایی که عمداً
+ * ارسال شده‌اند و قالب ISO ندارند با پیام فارسی رد می‌شوند.
+ */
+export const bannerScheduleFieldSchema = z.preprocess(
+  (value) => (value === "" ? null : value),
+  z.string().datetime({ message: "قالب تاریخ و ساعت نامعتبر است" }).nullable().optional()
+);
+
 const createBannerSchemaBase = z.object({
   title: z.string().trim().min(1, "عنوان بنر الزامی است").max(200, "عنوان نباید بیش از ۲۰۰ کاراکتر باشد"),
-  description: z.string().trim().max(500).optional().nullable().or(z.literal("")),
-  storageProvider: z.string().trim().default("telegram"),
+  description: z.string().trim().max(500, "توضیحات نباید بیش از ۵۰۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
+  storageProvider: z.string().trim().min(1, "منبع ذخیره‌سازی نامعتبر است").default("telegram"),
   desktopFileId: z.string().trim().optional().nullable().or(z.literal("")),
   mobileFileId: z.string().trim().optional().nullable().or(z.literal("")),
-  link: z.string().trim().max(500).optional().nullable().or(z.literal("")),
-  sortOrder: z.number().int().min(0).optional().default(0),
-  isActive: z.boolean().optional().default(true),
+  link: z.string().trim().max(500, "لینک نباید بیش از ۵۰۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
+  startsAt: bannerScheduleFieldSchema,
+  endsAt: bannerScheduleFieldSchema,
+  sortOrder: z.number().int().min(0, "ترتیب نمایش نمی‌تواند منفی باشد").optional().default(0),
+  isActive: z.boolean({ message: "وضعیت فعال باید مقدار بولی باشد" }).optional().default(true),
 });
 
 export const createBannerSchema = createBannerSchemaBase;
@@ -193,9 +208,9 @@ export type UpdateBannerInput = z.infer<typeof updateBannerSchema>;
 
 export const updateSortOrderSchema = z.object({
   updates: z.array(z.object({
-    id: z.string().cuid(),
-    sortOrder: z.number().int().min(0),
-  })).min(1),
+    id: z.string().cuid("شناسه بنر نامعتبر است"),
+    sortOrder: z.number().int().min(0, "ترتیب نمایش نمی‌تواند منفی باشد"),
+  })).min(1, "حداقل یک مورد برای به‌روزرسانی الزامی است"),
 });
 
 // ---------------------------------------------------------------------------

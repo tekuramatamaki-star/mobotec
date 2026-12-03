@@ -9,25 +9,29 @@ import {
   deleteBanner,
   toggleBannerActive,
   updateBannersSortOrder,
+  bannerScheduleFieldSchema,
 } from "@/services/db/appearance";
 import { z } from "zod";
 
 const updateBodySchemaBase = z.object({
-  title: z.string().trim().min(1, "عنوان بنر الزامی است").max(200).optional(),
-  description: z.string().trim().max(500).optional().nullable().or(z.literal("")),
-  storageProvider: z.string().trim().optional(),
+  title: z.string().trim().min(1, "عنوان بنر الزامی است").max(200, "عنوان نباید بیش از ۲۰۰ کاراکتر باشد").optional(),
+  description: z.string().trim().max(500, "توضیحات نباید بیش از ۵۰۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
+  storageProvider: z.string().trim().min(1, "منبع ذخیره‌سازی نامعتبر است").optional(),
   desktopFileId: z.string().trim().optional().nullable().or(z.literal("")),
   mobileFileId: z.string().trim().optional().nullable().or(z.literal("")),
-  link: z.string().trim().max(500).optional().nullable().or(z.literal("")),
-  sortOrder: z.number().int().min(0).optional(),
-  isActive: z.boolean().optional(),
+  link: z.string().trim().max(500, "لینک نباید بیش از ۵۰۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
+  // بازه زمانی نمایش: اختیاری/قابل‌خالی و بدون خطای ISO — نمایش فقط با isActive
+  startsAt: bannerScheduleFieldSchema,
+  endsAt: bannerScheduleFieldSchema,
+  sortOrder: z.number().int().min(0, "ترتیب نمایش نمی‌تواند منفی باشد").optional(),
+  isActive: z.boolean({ message: "وضعیت فعال باید مقدار بولی باشد" }).optional(),
 });
 
 const sortOrderBodySchema = z.object({
   updates: z.array(z.object({
-    id: z.string().cuid(),
-    sortOrder: z.number().int().min(0),
-  })).min(1),
+    id: z.string().cuid("شناسه بنر نامعتبر است"),
+    sortOrder: z.number().int().min(0, "ترتیب نمایش نمی‌تواند منفی باشد"),
+  })).min(1, "حداقل یک مورد برای به‌روزرسانی الزامی است"),
 });
 
 export async function PATCH(
@@ -66,18 +70,19 @@ export async function PATCH(
     }
 
     // Regular update
+    // نرمال‌سازی مقادیر خالی به null؛ startsAt/endsAt دیگر در فرم ارسال نمی‌شوند
     const normalizedBody = {
       description: body.description === "" ? null : body.description,
       link: body.link === "" ? null : body.link,
       desktopFileId: body.desktopFileId === "" ? null : body.desktopFileId,
       mobileFileId: body.mobileFileId === "" ? null : body.mobileFileId,
+      startsAt: body.startsAt === "" ? null : body.startsAt,
+      endsAt: body.endsAt === "" ? null : body.endsAt,
     };
 
-    // Only override fields that are present in body
+    // فقط فیلدهای موجود در body اعمال می‌شوند
     const mergedBody = { ...body, ...normalizedBody };
 
-    // Remove startsAt/endsAt from mergedBody if they weren't in the original body
-    // since they are no longer part of the schema
     const parsed = updateBodySchemaBase.safeParse(mergedBody);
     if (!parsed.success) {
       const fieldErrors: Record<string, string> = {};

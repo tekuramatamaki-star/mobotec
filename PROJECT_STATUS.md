@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-12-02 (after QA Fix Phase 3).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-12-02 (Banner modal `startsAt`/`endsAt` cleanup).
 
 ## 1. Current Phase
 
@@ -448,6 +448,20 @@
   - `@typescript-eslint/no-unused-vars` & `react-hooks/exhaustive-deps`: dead imports/vars removed across admin pages (`backups`, `brands`, `categories`, `content`, `inventory`, `settings`, `trash`, `users`, `analytics`, dashboard), API routes, `services/db/*` (schema consts exported or dead ones removed, unused imports dropped), `lib/image-size.ts`, `ContentBlockEditor`, `ProductGallery`, `ProductInquiryForm`; `loadBrands`/`loadProducts`/`loadMovements`/`loadImeis`/`loadStockSummary` wrapped in `useCallback` + yielded with `await Promise.resolve()` and called from effects via async IIFE to satisfy `set-state-in-effect` without infinite loops; `postcss.config.mjs` de-anonymized; `scripts/generate-icons.js` `INPUT_FULL` removed.
 - **L-03 — dev-server `Cache-Control` check:** confirmed clean — `next.config.ts` `headers()` sets only the 5 security headers (no `Cache-Control`); `src/proxy.ts` sets no headers; the sole `Cache-Control` in the repo is the intended immutable one on `/api/media/[fileId]`.
 - Verification (all exit 0, clean `.next` wipe): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (**0 errors, 0 warnings**) · `npm run build` ✓ (61 pages, `ƒ Proxy (Middleware)`, `○ /_not-found`).
+
+### Banner Modal Cleanup — `startsAt`/`endsAt` Date Inputs Removed (2026-12-02)
+
+- **`src/app/admin/(panel)/appearance/page.tsx`:**
+  - Removed the broken, uncontrolled «تاریخ شروع» / «تاریخ پایان» `<input type="datetime-local">` block (and their dead `bannerFormErrors.startsAt/endsAt` labels) from the banner create/edit modal — the modal now flows straight from لینک بنر → ترتیب نمایش → فعال.
+  - Removed the now-empty «بازه زمانی» table header + cell (banner list had a blank column), and the unused `formatJalaliDate` import (lint would fail on it).
+  - `submitBanner` never sends `startsAt`/`endsAt` (the `BannerForm` type has no such keys) — visibility is driven purely by the `فعال` (`isActive`) toggle; commented inline.
+- **`src/services/db/appearance.ts`:**
+  - New exported `bannerScheduleFieldSchema` — `z.preprocess` that maps `""` → `null` before a `z.string().datetime(...)` (Persian message «قالب تاریخ و ساعت نامعتبر است»), `.nullable().optional()`. Verified: `undefined`/missing/`null`/`""` all pass with no `Invalid ISO datetime`; only deliberately bad strings fail, in Persian.
+  - `createBannerSchemaBase` now includes `startsAt`/`endsAt` (so legacy clients can still POST/PATCH them safely) plus Persian messages on every remaining rule (`description`/`link` max length, `storageProvider` min, `sortOrder` min, `isActive` type); `updateSortOrderSchema` messages are Persian too.
+- **`src/app/api/admin/banners/route.ts`** (POST) & **`src/app/api/admin/banners/[id]/route.ts`** (PATCH): reuse `bannerScheduleFieldSchema`, normalize `""` → `null` for schedule fields alongside description/link/fileIds, and all Zod messages (list-query paging, create/update body, bulk sort-order) are Persian — zero English Zod copy.
+- Runtime probe (Node, zod 4.6.7): missing / `null` / `undefined` / `""` → OK · ISO string → OK · `2026-13-45` → Persian error only.
+- Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (61 pages, `ƒ Proxy (Middleware)`).
+- Note: `src/app/admin/(panel)/appearance/page.tsx.bak`, `QA-REPORT.md` and `lint-out*.txt` are untracked leftovers from earlier sessions — intentionally not committed.
 
 ## 3. Pending Items
 

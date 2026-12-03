@@ -7,14 +7,22 @@ import { requireAdminApi } from "@/lib/auth/guard";
 import {
   listBanners,
   createBanner,
+  bannerScheduleFieldSchema,
 } from "@/services/db/appearance";
 import { z } from "zod";
 
 const listQuerySchema = z.object({
   search: z.string().trim().optional(),
-  isActive: z.coerce.boolean().optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  isActive: z.coerce.boolean({ message: "وضعیت فعال نامعتبر است" }).optional(),
+  page: z.coerce.number({ message: "شماره صفحه نامعتبر است" })
+    .int("شماره صفحه نامعتبر است")
+    .min(1, "شماره صفحه نامعتبر است")
+    .default(1),
+  pageSize: z.coerce.number({ message: "اندازه صفحه نامعتبر است" })
+    .int("اندازه صفحه نامعتبر است")
+    .min(1, "اندازه صفحه نامعتبر است")
+    .max(100, "اندازه صفحه نمی‌تواند بیش از ۱۰۰ باشد")
+    .default(20),
 });
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
@@ -41,13 +49,16 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
 const createBodySchemaBase = z.object({
   title: z.string().trim().min(1, "عنوان بنر الزامی است").max(200, "عنوان نباید بیش از ۲۰۰ کاراکتر باشد"),
-  description: z.string().trim().max(500).optional().nullable().or(z.literal("")),
-  storageProvider: z.string().trim().default("telegram"),
+  description: z.string().trim().max(500, "توضیحات نباید بیش از ۵۰۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
+  storageProvider: z.string().trim().min(1, "منبع ذخیره‌سازی نامعتبر است").default("telegram"),
   desktopFileId: z.string().trim().optional().nullable().or(z.literal("")),
   mobileFileId: z.string().trim().optional().nullable().or(z.literal("")),
-  link: z.string().trim().max(500).optional().nullable().or(z.literal("")),
-  sortOrder: z.number().int().min(0).optional().default(0),
-  isActive: z.boolean().optional().default(true),
+  link: z.string().trim().max(500, "لینک نباید بیش از ۵۰۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
+  // بازه زمانی نمایش: اختیاری/قابل‌خالی و بدون خطای ISO — نمایش فقط با isActive
+  startsAt: bannerScheduleFieldSchema,
+  endsAt: bannerScheduleFieldSchema,
+  sortOrder: z.number().int().min(0, "ترتیب نمایش نمی‌تواند منفی باشد").optional().default(0),
+  isActive: z.boolean({ message: "وضعیت فعال باید مقدار بولی باشد" }).optional().default(true),
 });
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
@@ -57,13 +68,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     const body = await request.json();
 
-    // Normalize empty strings to null for optional fields
+    // نرمال‌سازی مقادیر خالی به null (شامل بازه زمانی که دیگر ارسال نمی‌شود)
     const normalizedBody = {
       ...body,
       description: body.description === "" ? null : body.description,
       link: body.link === "" ? null : body.link,
       desktopFileId: body.desktopFileId === "" ? null : body.desktopFileId,
       mobileFileId: body.mobileFileId === "" ? null : body.mobileFileId,
+      startsAt: body.startsAt === "" ? null : body.startsAt,
+      endsAt: body.endsAt === "" ? null : body.endsAt,
     };
 
     const parsed = createBodySchemaBase.safeParse(normalizedBody);
