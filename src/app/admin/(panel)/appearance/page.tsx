@@ -1261,21 +1261,15 @@ export default function AppearancePage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="py-10 text-center text-neutral-500">
-        در حال بارگذاری تنظیمات ظاهر...
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
-      {/* Sticky Top Bar */}
+      {/* Sticky Top Bar — the <h1> is always rendered (also during loading,
+          so the page always exposes exactly one heading like the other 17
+          admin pages). */}
       <div className="sticky top-0 z-10 bg-neutral-950/80 backdrop-blur-sm border-b border-neutral-800 py-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-4">
-            <h1 className="text-xl font-semibold text-neutral-100">مدیریت ظاهر سایت</h1>
+            <h1 className="text-2xl font-bold text-neutral-50">مدیریت ظاهر سایت</h1>
             {status?.hasUnpublishedChanges ? (
               <Badge className="bg-yellow-900/30 text-yellow-400 border-yellow-700/50">
                 تغییرات منتشرنشده دارد
@@ -1319,31 +1313,37 @@ export default function AppearancePage() {
       )}
 
       {/* Section Tabs */}
-      <div className="bg-neutral-900 rounded-xl border border-neutral-800 overflow-hidden">
-        <div className="border-b border-neutral-800 overflow-x-auto">
-          <nav className="flex gap-1 px-2" role="tablist">
-            {SECTIONS.map((section) => (
-              <button
-                key={section.key}
-                role="tab"
-                aria-selected={activeSection === section.key}
-                onClick={() => setActiveSection(section.key)}
-                className={`px-4 py-3 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap flex items-center gap-2 ${
-                  activeSection === section.key
-                    ? "border-yellow-400 text-yellow-400"
-                    : "border-transparent text-neutral-400 hover:text-neutral-200"
-                }`}
-              >
-                <section.icon className="w-4 h-4" />
-                {section.label}
-              </button>
-            ))}
-          </nav>
+      {loading ? (
+        <div className="py-10 text-center text-neutral-500">
+          در حال بارگذاری تنظیمات ظاهر...
         </div>
-        <div className="p-6">
-          {renderSectionContent()}
+      ) : (
+        <div className="bg-neutral-900 rounded-xl border border-neutral-800 overflow-hidden">
+          <div className="border-b border-neutral-800 overflow-x-auto">
+            <nav className="flex gap-1 px-2" role="tablist">
+              {SECTIONS.map((section) => (
+                <button
+                  key={section.key}
+                  role="tab"
+                  aria-selected={activeSection === section.key}
+                  onClick={() => setActiveSection(section.key)}
+                  className={`px-4 py-3 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap flex items-center gap-2 ${
+                    activeSection === section.key
+                      ? "border-yellow-400 text-yellow-400"
+                      : "border-transparent text-neutral-400 hover:text-neutral-200"
+                  }`}
+                >
+                  <section.icon className="w-4 h-4" />
+                  {section.label}
+                </button>
+              ))}
+            </nav>
+          </div>
+          <div className="p-6">
+            {renderSectionContent()}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Media Picker Modal */}
       <MediaPickerModal

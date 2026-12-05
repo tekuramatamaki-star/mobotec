@@ -1,14 +1,16 @@
 import { z } from "zod";
 
 import { getEnv } from "@/lib/env";
+import { getMediaMimeType } from "@/services/db/media";
 
 /**
  * Secure media delivery proxy (AGENTS.md rule 2).
  *
  * Flow: browser requests `/api/media/<fileId>` -> server calls Telegram
  * `getFile` to resolve the internal `file_path` -> server fetches the binary
- * from `https://api.telegram.org/file/bot<TOKEN>/<file_path>` and streams it
- * back with aggressive immutable CDN caching.
+ * from `https://api.telegram.org/file/bot<TOKEN>/<file_path>` -> resolves the
+ * REAL image MIME type (DB lookup, then magic-byte sniffing, then upstream
+ * header) -> serves it back with aggressive immutable CDN caching.
  *
  * SECURITY INVARIANTS:
  *  - TELEGRAM_BOT_TOKEN never appears in headers, bodies or error messages
@@ -26,20 +28,6 @@ const fileIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,256}$/);
 /** Telegram file_path, e.g. `photos/file_123.jpg` - strict allow-list. */
 const filePathSchema = z.string().regex(/^[A-Za-z0-9_./-]{1,512}$/);
 
-const CONTENT_TYPE_BY_EXTENSION: Record<string, string> = {
-  avif: "image/avif",
-  bmp: "image/bmp",
-  gif: "image/gif",
-  jpeg: "image/jpeg",
-  jpg: "image/jpeg",
-  pdf: "application/pdf",
-  png: "image/png",
-  svg: "image/svg+xml",
-  webm: "video/webm",
-  webp: "image/webp",
-  mp4: "video/mp4",
-};
-
 interface TelegramApiResponse<T> {
   ok: boolean;
   result?: T;
@@ -56,9 +44,69 @@ function jsonError(status: number, error: string): Response {
   return Response.json({ error }, { status });
 }
 
-function contentTypeFor(filePath: string): string {
-  const extension = filePath.split(".").pop()?.toLowerCase() ?? "";
-  return CONTENT_TYPE_BY_EXTENSION[extension] ?? "application/octet-stream";
+/** Strips any `; charset=...` suffix and lower-cases a media type. */
+function cleanMimeType(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const mime = value.split(";")[0]?.trim().toLowerCase() ?? "";
+  return mime.length > 0 ? mime : null;
+}
+
+/**
+ * Magic-byte sniffing for the formats our media library actually stores.
+ * Returns `null` when the buffer does not look like a known image.
+ */
+function sniffImageMimeType(buffer: ArrayBuffer): string | null {
+  const bytes = new Uint8Array(buffer);
+
+  // PNG: 89 50 4E 47
+  if (bytes.length >= 4 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+    return "image/png";
+  }
+  // JPEG: FF D8 FF
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return "image/jpeg";
+  }
+  // WEBP: "RIFF" .... "WEBP"
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+  ) {
+    return "image/webp";
+  }
+  // GIF: "GIF8"
+  if (bytes.length >= 4 && bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) {
+    return "image/gif";
+  }
+  return null;
+}
+
+/**
+ * Resolves the Content-Type actually sent to the browser.
+ *
+ * Telegram answers document downloads with `application/octet-stream`; with
+ * `X-Content-Type-Options: nosniff` a browser (Safari/iOS especially) then
+ * refuses to render the image. Priority:
+ *   1. `MediaAsset.mimeType` from the database when it is an `image/*`.
+ *   2. Magic-byte sniffing of the downloaded buffer.
+ *   3. Upstream header, but only when it is already an `image/*`.
+ *   4. `image/jpeg` as the safe last resort — the response is always `image/*`.
+ */
+function resolveImageContentType(
+  storedMimeType: string | null,
+  buffer: ArrayBuffer,
+  upstreamMimeType: string | null,
+): string {
+  const stored = cleanMimeType(storedMimeType);
+  if (stored?.startsWith("image/")) return stored;
+
+  const sniffed = sniffImageMimeType(buffer);
+  if (sniffed) return sniffed;
+
+  const upstream = cleanMimeType(upstreamMimeType);
+  if (upstream?.startsWith("image/")) return upstream;
+
+  return "image/jpeg";
 }
 
 export async function GET(
@@ -102,7 +150,11 @@ export async function GET(
     return jsonError(502, "Media service returned an unexpected file path.");
   }
 
-  // 5) Stream the binary from Telegram on the server.
+  // 5) Authoritative MIME from the media library (never fails the response).
+  const storedMimeType = await getMediaMimeType(fileId);
+
+  // 6) Download the binary from Telegram. It is buffered (not streamed) so the
+  //    real MIME type can be resolved before any byte reaches the browser.
   let upstream: Response;
   try {
     upstream = await fetch(`${TELEGRAM_API_BASE}/file/bot${token}/${filePath}`);
@@ -110,7 +162,7 @@ export async function GET(
     return jsonError(502, "Media service unavailable.");
   }
 
-  if (!upstream.ok || !upstream.body) {
+  if (!upstream.ok) {
     return jsonError(
       upstream.status === 404 ? 404 : 502,
       upstream.status === 404
@@ -119,10 +171,25 @@ export async function GET(
     );
   }
 
-  const contentType =
-    upstream.headers.get("content-type") ?? contentTypeFor(filePath);
+  let buffer: ArrayBuffer;
+  try {
+    buffer = await upstream.arrayBuffer();
+  } catch {
+    return jsonError(502, "Media service unavailable.");
+  }
 
-  return new Response(upstream.body, {
+  if (buffer.byteLength === 0) {
+    return jsonError(404, "Media not found.");
+  }
+
+  // 7) Always an `image/*` type, otherwise `nosniff` can block rendering.
+  const contentType = resolveImageContentType(
+    storedMimeType,
+    buffer,
+    upstream.headers.get("content-type"),
+  );
+
+  return new Response(buffer, {
     status: 200,
     headers: {
       "Content-Type": contentType,

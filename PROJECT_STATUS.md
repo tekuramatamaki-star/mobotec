@@ -463,6 +463,20 @@
 - Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (61 pages, `ƒ Proxy (Middleware)`).
 - Note: `src/app/admin/(panel)/appearance/page.tsx.bak`, `QA-REPORT.md` and `lint-out*.txt` are untracked leftovers from earlier sessions — intentionally not committed.
 
+### Media Proxy MIME Fix + `/admin/appearance` `<h1>` (2026-12-05)
+
+- **`src/app/api/media/[fileId]/route.ts` — real `Content-Type` (QA `raw-results.json`):**
+  - Telegram answers document downloads with `application/octet-stream`; forwarded as-is with `X-Content-Type-Options: nosniff`, browsers (Safari/iOS especially) refused to render the images.
+  - Buffer is now downloaded first (`upstream.arrayBuffer()`) and the MIME is resolved before any byte is returned, in priority order:
+    1. `MediaAsset.mimeType` from the DB via new `getMediaMimeType(fileId)` (used only when it starts with `image/`),
+    2. magic-byte sniff of the buffer — PNG `89 50 4E 47`, JPEG `FF D8 FF`, WEBP `RIFF….WEBP`, GIF `GIF8` —
+    3. upstream header only if it is already `image/*`, else `image/jpeg`.
+  - Result is always a valid `image/*` type; `Cache-Control: public, max-age=31536000, immutable` and `nosniff` kept. Removed the extension map + `contentTypeFor()` (dead after this change); empty upstream body now returns 404 instead of serving a zero-length image.
+- **`src/services/db/media.ts`:** new `getMediaMimeType(fileId)` — `mediaAsset.findUnique({ where: { fileId }, select: { mimeType: true } })`, swallows DB errors (returns `null`) so media serving never fails on a lookup hiccup (AGENTS.md §1: all Prisma access stays in `services/db/`).
+- **`src/app/admin/(panel)/appearance/page.tsx` — missing `<h1>`:** the page early-returned a loading `<div>` while `loading` was `true` (its initial state), so the first paint / SSR HTML had **no** `<h1>` at all — that's what QA flagged. The sticky top bar (with `<h1>مدیریت ظاهر سایت</h1>`) is now always rendered and restyled to match the other admin pages (`text-2xl font-bold text-neutral-50`); only the section-tabs panel is swapped for the loading placeholder.
+- Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (61 pages, `ƒ Proxy (Middleware)`).
+- Commit `fix(media): serve proper image MIME types from telegram proxy for nosniff compatibility` pushed to `origin/main`.
+
 ## 3. Pending Items
 
 **All three QA Fix Phases complete.** Project is ready for Vercel production deployment.

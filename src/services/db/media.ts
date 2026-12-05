@@ -168,6 +168,28 @@ export async function getMediaAsset(id: string): Promise<MediaAssetDto | null> {
   return row ? toMediaDto(row) : null;
 }
 
+/**
+ * Returns the stored `mimeType` for a `fileId` (`null` when unknown or when
+ * the database is unreachable).
+ *
+ * Used by the public media proxy (`/api/media/[fileId]`) so it can always send
+ * a real `image/*` Content-Type: Telegram serves documents as
+ * `application/octet-stream`, which browsers refuse to render when
+ * `X-Content-Type-Options: nosniff` is set. Serving media must never fail
+ * because of a lookup problem, hence the swallowed error.
+ */
+export async function getMediaMimeType(fileId: string): Promise<string | null> {
+  try {
+    const row = await getPrisma().mediaAsset.findUnique({
+      where: { fileId },
+      select: { mimeType: true },
+    });
+    return row?.mimeType ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export interface CreateMediaAssetInput {
   storageProvider: string;
   fileId: string;
