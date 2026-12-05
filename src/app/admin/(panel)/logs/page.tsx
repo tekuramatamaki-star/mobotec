@@ -128,7 +128,7 @@ export default function LogsPage() {
       "مدیر",
       "عملیات",
       "ماژول",
-      "شناسه موجودی",
+      "شناسه بخش",
       "آدرس IP",
       "قبل",
       "بعد",
@@ -268,7 +268,7 @@ export default function LogsPage() {
               <th className="text-right p-3">مدیر</th>
               <th className="text-right p-3">عملیات</th>
               <th className="text-right p-3">ماژول</th>
-              <th className="text-right p-3">شناسه موجودی</th>
+              <th className="text-right p-3">شناسه بخش</th>
               <th className="text-right p-3">آدرس IP</th>
               <th className="text-right p-3">عملیات</th>
             </tr>
@@ -377,7 +377,7 @@ export default function LogsPage() {
               </div>
               <div>
                 <label className="block text-xs text-neutral-500 uppercase mb-1">
-                  شناسه موجودی
+                  شناسه بخش
                 </label>
                 <p className="text-sm text-neutral-300">
                   {detailLog.entityId ?? "—"}

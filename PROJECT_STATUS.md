@@ -477,6 +477,16 @@
 - Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (61 pages, `ƒ Proxy (Middleware)`).
 - Commit `fix(media): serve proper image MIME types from telegram proxy for nosniff compatibility` pushed to `origin/main`.
 
+### Visual QA Polish — Persian Copy Labels (2026-12-05)
+
+- **`src/app/admin/(panel)/inventory/page.tsx`:** «کم‌وجودی (نیاز به سفارش)» → «کم‌موجودی (نیاز به سفارش)».
+- **`src/app/admin/(panel)/seo/page.tsx`:** «فعال بودن اندیس‌سازی (index)» → «فعال بودن ایندکس‌سازی (index)».
+- **`src/app/admin/(panel)/logs/page.tsx`:** «شناسه موجودی» → «شناسه بخش» in all 3 places (CSV export header, table `<th>`, detail-modal label) so `entityId` is not read as stock.
+- **`src/app/admin/(panel)/trash/page.tsx`:** «نوع موجودی» → «نوع بخش» column header.
+- **`src/app/admin/(panel)/appearance/page.tsx`:** item already satisfied by the previous commit — no `if (loading)` early return exists; the sticky header with `<h1>مدیریت ظاهر سایت</h1>` renders unconditionally above the `{loading ? … : …}` tabs conditional, so the `<h1>` is present on initial render.
+- Note (not in QA scope, left as-is): «فعال بودن اندیس‌سازی:» label at `seo/page.tsx:1049` and «نوع موجودی» column at `seo/page.tsx:879/898` (SEO-audit entity type) still use the old wording.
+- Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (61 pages, `ƒ Proxy (Middleware)`).
+
 ## 3. Pending Items
 
 **All three QA Fix Phases complete.** Project is ready for Vercel production deployment.

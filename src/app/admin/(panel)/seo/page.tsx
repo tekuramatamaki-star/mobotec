@@ -538,7 +538,7 @@ export default function SeoPage() {
                       ariaLabel="اندکس شدن در موتورهای جستجو"
                     />
                     <span className="text-sm text-neutral-300">
-                      فعال بودن اندیس‌سازی (index)
+                      فعال بودن ایندکس‌سازی (index)
                     </span>
                   </div>
 

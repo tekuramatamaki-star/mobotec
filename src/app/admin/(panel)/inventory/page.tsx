@@ -393,7 +393,7 @@ export default function InventoryPage() {
           <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-5">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-neutral-400 text-sm">کم‌وجودی (نیاز به سفارش)</p>
+                <p className="text-neutral-400 text-sm">کم‌موجودی (نیاز به سفارش)</p>
                 <p className="mt-1 text-3xl font-bold text-yellow-400">
                   {toPersianDigits(stockSummary.lowStockCount)}
                 </p>

@@ -233,7 +233,7 @@ export default function TrashPage() {
           <thead className="bg-neutral-900">
             <tr>
               <th className="text-right p-3">عنوان</th>
-              <th className="text-right p-3">نوع موجودی</th>
+              <th className="text-right p-3">نوع بخش</th>
               <th className="text-right p-3">تاریخ حذف</th>
               <th className="text-right p-3">وابستگی‌ها</th>
               <th className="text-right p-3">عملیات</th>
