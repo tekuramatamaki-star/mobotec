@@ -66,20 +66,26 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
   }, [nextSlide]);
 
   const current = slides[activeIndex];
-  // نگاشت فیلدها: desktopFileId (و در نبود آن، mobileFileId) از getHomepageData()
-  // همان فیلدی است که در DB ذخیره شده → /api/media/<fileId>
-  const imageId = current.desktopFileId ?? current.mobileFileId;
+  // نگاشت فیلدها: desktopFileId اولویت دارد و در نبود آن (null/""/undefined)
+  // mobileFileId — هر دو همان فیلدی هستند که در DB ذخیره شده → /api/media/<fileId>
+  const imageId = current.desktopFileId || current.mobileFileId || null;
   const imageUrl = imageId ? `/api/media/${imageId}` : null;
 
   return (
     <section className="relative w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <div className="relative overflow-hidden rounded-3xl border border-neutral-800 bg-neutral-900">
-        {/* Background image */}
+        {/* Background image — only ONE <img> is rendered (the active slide),
+            loaded eagerly with high priority so the hero is never blank.
+            No duplicate desktop+mobile tags: a single clean `src` with
+            `desktopFileId || mobileFileId` fallback. */}
         <div className="absolute inset-0 z-0">
           {imageUrl ? (
             <img
               src={imageUrl}
               alt={current.title}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
               className="w-full h-[200px] md:h-[280px] object-cover"
             />
           ) : (

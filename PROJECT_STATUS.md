@@ -498,6 +498,12 @@
 - **F-02 / F-03:** `POST /api/admin/products` and `GET`+`POST /api/admin/contacts` now return `{ error: "داده‌های ورودی نامعتبر است", fieldErrors: parsed.error.flatten().fieldErrors }` on every Zod failure (was: first-issue message for products, `details` for contacts).
 - Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (61 pages, `ƒ Proxy (Middleware)`).
 
+### Hero Banner Image Loading (2026-12-05)
+
+- **`src/components/store/HeroSlider.tsx`:** the single active-slide `<img>` now loads with `loading="eager"` + `fetchPriority="high"` (+ `decoding="async"`) so the hero is never blank; only **one** `<img>` is ever rendered (no desktop/mobile duplicate tags) with a clean single `src` built from `desktopFileId || mobileFileId` fallback.
+- **`GET /api/media/[fileId]` verified** with a mocked Telegram upstream (`scripts/verify-media.ts`, temporary — deleted after the run): **12/12 checks passed** — HTTP 200, `Content-Type: image/png` (sniffed from magic bytes while upstream said `application/octet-stream`), 70/70 bytes byte-for-byte intact, `Content-Length` matches, `Cache-Control: public, max-age=31536000, immutable` + `nosniff` kept; `getFile` reject → 404 JSON; empty upstream body → 502 JSON (never an empty 200).
+- Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (61 pages, `ƒ Proxy (Middleware)`).
+
 ## 3. Pending Items
 
 **All three QA Fix Phases complete.** Project is ready for Vercel production deployment.
