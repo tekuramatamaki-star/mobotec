@@ -475,7 +475,8 @@ export async function listBanners(
   const [items, total] = await Promise.all([
     prisma.banner.findMany({
       where,
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      // ترتیب یکسان با صفحه اصلی: sortOrder asc، در ترتیب برابر جدیدترین اول.
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),

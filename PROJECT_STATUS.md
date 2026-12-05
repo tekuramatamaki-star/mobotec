@@ -504,6 +504,12 @@
 - **`GET /api/media/[fileId]` verified** with a mocked Telegram upstream (`scripts/verify-media.ts`, temporary — deleted after the run): **12/12 checks passed** — HTTP 200, `Content-Type: image/png` (sniffed from magic bytes while upstream said `application/octet-stream`), 70/70 bytes byte-for-byte intact, `Content-Length` matches, `Cache-Control: public, max-age=31536000, immutable` + `nosniff` kept; `getFile` reject → 404 JSON; empty upstream body → 502 JSON (never an empty 200).
 - Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (61 pages, `ƒ Proxy (Middleware)`).
 
+### Banner Ordering Alignment (2026-12-05)
+
+- `src/services/db/appearance.ts` (`listBanners` admin query): `orderBy` → `[{ sortOrder: "asc" }, { createdAt: "desc" }]` (was `createdAt: "asc"`), matching `getActiveBanners()` in `src/services/db/storefront.ts` — so admin list order == homepage slide order, and a newly created banner with a tied `sortOrder` surfaces first immediately.
+- Audit of every `orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }]` in `src/`: remaining hits are FAQ (`storefront-content.ts`) and article/contact-channel queries — **not** banners, left untouched. `backups.ts`'s `prisma.banner.findMany()` has no ordering (full-table export, order irrelevant).
+- Verification (all exit 0): `npx next typegen` ✓ (earlier session) · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (61 pages, `ƒ Proxy (Middleware)`).
+
 ## 3. Pending Items
 
 **All three QA Fix Phases complete.** Project is ready for Vercel production deployment.
