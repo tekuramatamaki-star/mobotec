@@ -487,6 +487,17 @@
 - Note (not in QA scope, left as-is): «فعال بودن اندیس‌سازی:» label at `seo/page.tsx:1049` and «نوع موجودی» column at `seo/page.tsx:879/898` (SEO-audit entity type) still use the old wording.
 - Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (61 pages, `ƒ Proxy (Middleware)`).
 
+### Storefront F-01/F-02/F-03 — Banner Revalidation, Media Proxy Hardening, Standard fieldErrors (2026-12-05)
+
+- **F-01A root cause:** `/` is **statically prerendered** (`○ /`) and none of the banner mutations invalidated it — a newly created/updated banner only appeared after the next `next build`.
+  - `src/app/api/admin/banners/route.ts` (POST), `src/app/api/admin/banners/[id]/route.ts` (PATCH: update / `toggle-active` / `sort-order`, and DELETE) now call `revalidatePath("/")`. No cache tags exist anywhere, so `revalidateTag` is not applicable (verified by grep).
+  - POST now resolves image IDs through `resolveImageId(primary, alias)` so `desktopImageId` / `mobileImageId` aliases are accepted and an empty/missing value can never silently drop `desktopFileId` / `mobileFileId`.
+  - **Field mapping verified end-to-end (no mismatch):** Prisma `Banner.desktopFileId` → `getActiveBanners()` select+map → `HomepageData.banners` → `HeroSection` → `HeroSlider.current.desktopFileId` → `` `/api/media/${fileId}` ``. Added `?? current.mobileFileId` fallback in `HeroSlider` so a mobile-only banner still renders.
+  - `getActiveBanners()` ordering → `[{ sortOrder: "asc" }, { createdAt: "desc" }]` (active banners with `sortOrder: 0` first).
+- **F-01B (`naturalWidth=0`) root cause:** two stacked faults — the proxy forwarded Telegram's `application/octet-stream` (blocked by `nosniff`, fixed in `7bce7ab`) and error paths could return an empty body with HTTP 200. `src/app/api/media/[fileId]/route.ts` now: always serves a resolved `image/*` type, sends `Content-Length` matching the untouched `arrayBuffer()` bytes, returns **502/404 JSON (never an empty 200)** for `getFile` failures, non-OK downloads, unreadable or zero-length bodies, and logs `{ fileId, httpStatus, telegramCode, reason }` — the bot token/URL is never logged.
+- **F-02 / F-03:** `POST /api/admin/products` and `GET`+`POST /api/admin/contacts` now return `{ error: "داده‌های ورودی نامعتبر است", fieldErrors: parsed.error.flatten().fieldErrors }` on every Zod failure (was: first-issue message for products, `details` for contacts).
+- Verification (all exit 0): `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (61 pages, `ƒ Proxy (Middleware)`).
+
 ## 3. Pending Items
 
 **All three QA Fix Phases complete.** Project is ready for Vercel production deployment.

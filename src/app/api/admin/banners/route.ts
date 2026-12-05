@@ -3,6 +3,7 @@
  * POST /api/admin/banners — create new banner
  */
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth/guard";
 import {
   listBanners,
@@ -68,13 +69,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     const body = await request.json();
 
-    // نرمال‌سازی مقادیر خالی به null (شامل بازه زمانی که دیگر ارسال نمی‌شود)
+    // نرمال‌سازی مقادیر خالی به null (شامل بازه زمانی که دیگر ارسال نمی‌شود).
+    // نام‌های جایگزین desktopImageId / mobileImageId هم پذیرفته می‌شوند تا
+    // شناسه تصویر هیچ‌وقت بی‌صدا حذف نشود (F-01).
+    const resolveImageId = (primary: unknown, alias: unknown): unknown => {
+      if (primary !== undefined && primary !== null && primary !== "") return primary;
+      if (alias !== undefined && alias !== null && alias !== "") return alias;
+      return primary ?? alias ?? undefined;
+    };
     const normalizedBody = {
       ...body,
       description: body.description === "" ? null : body.description,
       link: body.link === "" ? null : body.link,
-      desktopFileId: body.desktopFileId === "" ? null : body.desktopFileId,
-      mobileFileId: body.mobileFileId === "" ? null : body.mobileFileId,
+      desktopFileId: resolveImageId(body.desktopFileId, body.desktopImageId),
+      mobileFileId: resolveImageId(body.mobileFileId, body.mobileImageId),
       startsAt: body.startsAt === "" ? null : body.startsAt,
       endsAt: body.endsAt === "" ? null : body.endsAt,
     };
@@ -96,6 +104,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
     const banner = await createBanner(parsed.data, auth.session.id, ip);
+    // `/` استاتیک پریرندر می‌شود — بدون این، بنر جدید تا build بعدی دیده نمی‌شود.
+    revalidatePath("/");
     return NextResponse.json(banner, { status: 201 });
   } catch (error) {
     if (error instanceof Error && error.name === "ServiceError") {

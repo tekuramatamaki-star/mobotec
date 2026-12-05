@@ -137,16 +137,28 @@ export async function GET(
     );
     const payload = (await res.json()) as TelegramApiResponse<TelegramFile>;
     if (!payload.ok || !payload.result?.file_path) {
+      // Never log the request URL (it contains the bot token).
+      console.warn("[media] Telegram getFile rejected", {
+        fileId,
+        httpStatus: res.status,
+        telegramCode: payload.error_code ?? null,
+        reason: payload.description ?? "missing file_path",
+      });
       return jsonError(404, "Media not found.");
     }
     filePath = payload.result.file_path;
-  } catch {
+  } catch (error) {
     // Network or JSON-parse failure - request URL (token) is never surfaced.
+    console.error("[media] Telegram getFile request failed", {
+      fileId,
+      reason: error instanceof Error ? error.message : "unknown",
+    });
     return jsonError(502, "Media service unavailable.");
   }
 
   // 4) Defense in depth: allow-list the resolved path before download.
   if (!filePathSchema.safeParse(filePath).success) {
+    console.warn("[media] Telegram returned an unexpected file path", { fileId });
     return jsonError(502, "Media service returned an unexpected file path.");
   }
 
@@ -158,11 +170,19 @@ export async function GET(
   let upstream: Response;
   try {
     upstream = await fetch(`${TELEGRAM_API_BASE}/file/bot${token}/${filePath}`);
-  } catch {
+  } catch (error) {
+    console.error("[media] Telegram file download failed", {
+      fileId,
+      reason: error instanceof Error ? error.message : "unknown",
+    });
     return jsonError(502, "Media service unavailable.");
   }
 
   if (!upstream.ok) {
+    console.warn("[media] Telegram file download rejected", {
+      fileId,
+      httpStatus: upstream.status,
+    });
     return jsonError(
       upstream.status === 404 ? 404 : 502,
       upstream.status === 404
@@ -174,12 +194,18 @@ export async function GET(
   let buffer: ArrayBuffer;
   try {
     buffer = await upstream.arrayBuffer();
-  } catch {
+  } catch (error) {
+    console.error("[media] Telegram file body read failed", {
+      fileId,
+      reason: error instanceof Error ? error.message : "unknown",
+    });
     return jsonError(502, "Media service unavailable.");
   }
 
   if (buffer.byteLength === 0) {
-    return jsonError(404, "Media not found.");
+    // An empty 200 would render as naturalWidth=0 in the browser.
+    console.warn("[media] Telegram returned an empty body", { fileId });
+    return jsonError(502, "Media service unavailable.");
   }
 
   // 7) Always an `image/*` type, otherwise `nosniff` can block rendering.
@@ -193,6 +219,8 @@ export async function GET(
     status: 200,
     headers: {
       "Content-Type": contentType,
+      // Exact byte length of the untouched binary (no text re-encoding).
+      "Content-Length": String(buffer.byteLength),
       // Aggressive immutable CDN caching (AGENTS.md rule 2).
       "Cache-Control": "public, max-age=31536000, immutable",
       "X-Content-Type-Options": "nosniff",

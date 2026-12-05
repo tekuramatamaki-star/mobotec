@@ -23,7 +23,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const parsed = listQuerySchema.safeParse(Object.fromEntries(searchParams));
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "پارامترهای کوئری نامعتبر", details: parsed.error.flatten() },
+      { error: "داده‌های ورودی نامعتبر است", fieldErrors: parsed.error.flatten().fieldErrors },
       { status: 400 }
     );
   }
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const parsed = createBodySchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "داده‌های ورودی نامعتبر است", details: parsed.error.flatten() },
+        { error: "داده‌های ورودی نامعتبر است", fieldErrors: parsed.error.flatten().fieldErrors },
         { status: 400 }
       );
     }

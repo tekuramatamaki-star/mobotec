@@ -145,7 +145,7 @@ export async function POST(request: NextRequest) {
   const parsed = createProductSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "اطلاعات واردشده نامعتبر است" },
+      { error: "داده‌های ورودی نامعتبر است", fieldErrors: parsed.error.flatten().fieldErrors },
       { status: 400 },
     );
   }

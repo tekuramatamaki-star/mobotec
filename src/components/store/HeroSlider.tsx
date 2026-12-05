@@ -66,7 +66,9 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
   }, [nextSlide]);
 
   const current = slides[activeIndex];
-  const imageId = current.desktopFileId;
+  // نگاشت فیلدها: desktopFileId (و در نبود آن، mobileFileId) از getHomepageData()
+  // همان فیلدی است که در DB ذخیره شده → /api/media/<fileId>
+  const imageId = current.desktopFileId ?? current.mobileFileId;
   const imageUrl = imageId ? `/api/media/${imageId}` : null;
 
   return (

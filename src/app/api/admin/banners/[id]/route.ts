@@ -3,6 +3,7 @@
  * DELETE /api/admin/banners/[id] — delete banner
  */
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth/guard";
 import {
   updateBanner,
@@ -59,6 +60,7 @@ export async function PATCH(
         );
       }
       await updateBannersSortOrder(parsed.data, auth.session.id, ip);
+      revalidatePath("/");
       return NextResponse.json({ ok: true });
     }
 
@@ -66,6 +68,7 @@ export async function PATCH(
     if (action === "toggle-active") {
       const { isActive } = z.object({ isActive: z.boolean() }).parse(body);
       const banner = await toggleBannerActive(id, isActive, auth.session.id, ip);
+      revalidatePath("/");
       return NextResponse.json(banner);
     }
 
@@ -99,6 +102,7 @@ export async function PATCH(
     }
 
     const banner = await updateBanner(id, parsed.data, auth.session.id, ip);
+    revalidatePath("/");
     return NextResponse.json(banner);
   } catch (error) {
     if (error instanceof Error && error.name === "ServiceError") {
@@ -123,6 +127,7 @@ export async function DELETE(
   try {
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
     await deleteBanner(id, auth.session.id, ip);
+    revalidatePath("/");
     return NextResponse.json({ ok: true });
   } catch (error) {
     if (error instanceof Error && error.name === "ServiceError") {

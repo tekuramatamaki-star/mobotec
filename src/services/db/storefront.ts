@@ -504,7 +504,9 @@ async function getActiveBanners(): Promise<BannerDto[]> {
         { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
       ],
     },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    // بنرهای فعال با sortOrder پایین‌تر (مثلاً ۰) اول نمایش داده می‌شوند؛
+    // در ترتیب برابر، جدیدترین اول (sortOrder asc, createdAt desc).
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
     select: {
       id: true,
       title: true,
