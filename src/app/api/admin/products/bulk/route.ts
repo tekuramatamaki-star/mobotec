@@ -6,6 +6,7 @@
  */
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { requireAdminApi } from "@/lib/auth/guard";
@@ -40,6 +41,10 @@ export async function POST(request: NextRequest) {
       adminId: auth.session.id,
       ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
     });
+    // Bulk actions can span many slugs — invalidate the shared surfaces
+    // (static homepage + product list) instead of guessing each detail URL.
+    revalidatePath("/");
+    revalidatePath("/products");
     return NextResponse.json({ ok: true, count });
   } catch (error) {
     const message =

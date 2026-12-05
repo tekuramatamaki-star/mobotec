@@ -50,6 +50,43 @@ async function generateIcons() {
     .toFile(path.join(OUTPUT_DIR, 'icon-32.png'));
   console.log('✅ Generated src/app/icon-32.png (32x32)');
 
+  // 4. Generate favicon.ico (256x256, PNG-compressed ICO).
+  //    Browsers request /favicon.ico by default on documents without a <head>
+  //    icon link (e.g. /sitemap.xml) — a 404 there shows up as a console error
+  //    (QA-FINAL finding). ICO container = ICONDIR (6B) + ICONDIRENTRY (16B)
+  //    + PNG payload; width/height byte 0 means 256px.
+  const faviconPng = await sharp(INPUT_ICON)
+    .resize(256, 256, {
+      fit: 'contain',
+      background: { r: 10, g: 10, b: 10, alpha: 1 },
+    })
+    // Turbopack's ICO decoder rejects non-RGBA PNGs — force the alpha channel
+    // and skip `quality` (it switches sharp to palette mode → colorType 3).
+    .ensureAlpha()
+    .png({ compressionLevel: 6 })
+    .toBuffer();
+
+  const icoHeader = Buffer.alloc(6);
+  icoHeader.writeUInt16LE(0, 0); // reserved
+  icoHeader.writeUInt16LE(1, 2); // type: icon
+  icoHeader.writeUInt16LE(1, 4); // image count
+
+  const icoEntry = Buffer.alloc(16);
+  icoEntry.writeUInt8(0, 0); // width  -> 256px
+  icoEntry.writeUInt8(0, 1); // height -> 256px
+  icoEntry.writeUInt8(0, 2); // palette color count
+  icoEntry.writeUInt8(0, 3); // reserved
+  icoEntry.writeUInt16LE(1, 4); // color planes
+  icoEntry.writeUInt16LE(32, 6); // bits per pixel
+  icoEntry.writeUInt32LE(faviconPng.length, 8); // payload size
+  icoEntry.writeUInt32LE(22, 12); // payload offset (6 + 16)
+
+  fs.writeFileSync(
+    path.join(OUTPUT_DIR, 'favicon.ico'),
+    Buffer.concat([icoHeader, icoEntry, faviconPng]),
+  );
+  console.log('✅ Generated src/app/favicon.ico (256x256)');
+
   console.log('🎉 All icons generated successfully!');
 }
 

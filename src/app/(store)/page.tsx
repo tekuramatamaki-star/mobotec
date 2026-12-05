@@ -30,6 +30,36 @@ import HeroSlider from "@/components/store/HeroSlider";
 import ProductCard from "@/components/store/ProductCard";
 import JsonLd from "@/components/store/JsonLd";
 import Link from "next/link";
+import type { Metadata } from "next";
+import { getGlobalSeo } from "@/services/db/seo";
+
+/**
+ * Homepage `<title>` guarantee (QA-FINAL: `title=""`).
+ *
+ * No DB field maps to a homepage title — `siteTitleTemplate` needs a page-name
+ * `{title}` token that the homepage doesn't have — so the title is a hardcoded
+ * Persian constant that can never be empty, even when the global SEO settings
+ * row is missing, empty or partially filled. The description honours the SEO
+ * `defaultMetaDescription` when it is a non-empty string and otherwise falls
+ * back to the same constant (DB errors are swallowed, never crash the page).
+ */
+const FALLBACK_TITLE = "موبوتک | فروشگاه موبایل و لوازم جانبی";
+const FALLBACK_DESCRIPTION = "فروشگاه موبایل، تبلت و لوازم جانبی موبوتک";
+
+export async function generateMetadata(): Promise<Metadata> {
+  let description = FALLBACK_DESCRIPTION;
+  try {
+    const seo = await getGlobalSeo();
+    const dbDescription =
+      typeof seo.defaultMetaDescription === "string"
+        ? seo.defaultMetaDescription.trim()
+        : "";
+    if (dbDescription) description = dbDescription;
+  } catch {
+    // Keep the hardcoded Persian fallback — metadata must never fail or go empty.
+  }
+  return { title: FALLBACK_TITLE, description };
+}
 
 interface HomepageSectionConfig {
   sectionVisibility?: Record<string, boolean>;

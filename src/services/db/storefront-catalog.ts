@@ -533,8 +533,11 @@ export async function getPublicProductBySlug(
     },
   });
 
-  if (!row || row.deletedAt || !row.isAvailable || row.status !== "PUBLISHED")
-    return null;
+  // Public visibility = not trashed + PUBLISHED (same filter as the list page).
+  // NOTE: `isAvailable` is intentionally NOT part of this check — an out-of-stock
+  // product stays reachable (the list links it) and the detail page renders its
+  // «ناموجود در انبار» badge; 404-ing here would break list → detail navigation.
+  if (!row || row.deletedAt || row.status !== "PUBLISHED") return null;
 
   const category = row.category
     ? {

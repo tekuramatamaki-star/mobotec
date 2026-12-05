@@ -9,6 +9,7 @@
  */
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { requireAdminApi } from "@/lib/auth/guard";
@@ -113,10 +114,16 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   }
 
   try {
+    // Capture the pre-update slug so a slug change also invalidates the old URL.
+    const existing = await getProduct(id);
     const product = await updateProduct(id, parsed.data as ProductInput, {
       adminId: auth.session.id,
       ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
     });
+    revalidatePath("/");
+    revalidatePath("/products");
+    if (existing?.slug) revalidatePath(`/products/${existing.slug}`);
+    revalidatePath(`/products/${product.slug}`);
     return NextResponse.json({ ok: true, item: product });
   } catch (error) {
     const message =
@@ -137,6 +144,9 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
   const { id } = await context.params;
 
+  // Capture the slug before the row is soft-deleted (needed for revalidation).
+  const existing = await getProduct(id);
+
   const result = await softDeleteProduct(id, {
     adminId: auth.session.id,
     ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
@@ -155,5 +165,8 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     );
   }
 
+  revalidatePath("/");
+  revalidatePath("/products");
+  if (existing?.slug) revalidatePath(`/products/${existing.slug}`);
   return NextResponse.json({ ok: true });
 }

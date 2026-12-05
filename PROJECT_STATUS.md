@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-12-02 (Banner modal `startsAt`/`endsAt` cleanup).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-12-06 (QA Final Go/No-Go: homepage title, product revalidation, favicon).
 
 ## 1. Current Phase
 
@@ -510,6 +510,24 @@
 - Audit of every `orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }]` in `src/`: remaining hits are FAQ (`storefront-content.ts`) and article/contact-channel queries — **not** banners, left untouched. `backups.ts`'s `prisma.banner.findMany()` has no ordering (full-table export, order irrelevant).
 - Verification (all exit 0): `npx next typegen` ✓ (earlier session) · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (61 pages, `ƒ Proxy (Middleware)`).
 
+### QA Final Go/No-Go Fixes — Homepage Title, Product Revalidation, Favicon (2026-12-06)
+
+Fixes the 2 real findings (+ favicon polish) from `QA-FINAL-GO-NO-GO.md`:
+
+- **M/SEO — empty homepage `<title>`:** `src/app/(store)/page.tsx` now exports `generateMetadata()` returning a **hardcoded Persian fallback** `موبوتک | فروشگاه موبایل و لوازم جانبی` that can never be empty — the DB `defaultMetaDescription` is used for `<description>` only when it is a non-empty string (DB errors swallowed, never crash the page). Verified live: `<title>موبوتک | فروشگاه موبایل و لوازم جانبی</title>` byte-exact.
+- **High/CRUD — product mutation cache invalidation:** every product mutation now calls `revalidatePath("/")`, `revalidatePath("/products")` and `revalidatePath(\`/products/${slug}\`)`:
+  - `POST /api/admin/products` (create)
+  - `PATCH`/`DELETE /api/admin/products/[id]` (PATCH also invalidates the **pre-update** slug when it changes; DELETE fetches the slug **before** `softDeleteProduct`)
+  - `POST .../restore`, `POST .../duplicate` (duplicate is a DRAFT — lists still invalidated), `POST /api/admin/products/bulk` (`/` + `/products` only, slugs unknown in bulk)
+- **Root causes found & fixed while verifying the CRUD flow (both pre-existing, surfaced by a new API-level E2E):**
+  1. **`PATCH` with a partial body returned 500** — `updateProduct` validated the partial payload against the full `productInputSchema` (requires `name`/`sku`/`categoryId`). Now the required keys are merged from the existing row (`input.x ?? existing.x`) *before* `parseInput`, so a body like `{ isAvailable: false }` works.
+  2. **Silent slug rewrite on PATCH** — `resolveSlug()`'s regeneration branch ignored `excludeId`, so a PATCH without a `slug` field "clashed" with the product's own row and renamed the URL to `…-1` (breaking the original link → 404). The `where` now honors `excludeId` in both branches.
+  3. **Detail vs list filter mismatch** — `getPublicProductBySlug` no longer requires `isAvailable: true` (list query never did): an out-of-stock product stays reachable and renders the «ناموجود در انبار» badge instead of a false 404 that breaks list → detail navigation. Still filters `deletedAt` + `status !== "PUBLISHED"` (unknown slug still 404s — verified).
+- **Favicon 404 (console error on `/sitemap.xml`):** `scripts/generate-icons.js` now also emits `src/app/favicon.ico` (256×256, ICO container wrapping an **RGBA** PNG — Turbopack's ICO decoder rejects palette PNGs; `quality` was dropped because sharp then emits colorType 3). `/favicon.ico` → **200** `image/x-icon`, byte-identical to disk.
+- **Verification:** API-level E2E mirroring QA's exact CRUD flow — **12/12 pass** (login → create `PUBLISHED` → public page 200 → PATCH partial → still 200 + badge → DELETE → 404 → homepage title non-empty Persian); `curl` homepage title non-empty ✓, `/favicon.ico` 200 ✓, `/sitemap.xml` 200 ✓, unknown slug 404 ✓; `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (62 pages).
+- Commit `fix(seo,products): ensure non-empty homepage title, product revalidation and favicon` pushed to `origin/main`.
+- Note: `QA-FINAL-GO-NO-GO.md` is an untracked QA artifact — intentionally not committed. Out-of-scope QA findings (contact API 400, trash purge 405) not addressed in this commit.
+
 ## 3. Pending Items
 
-**All three QA Fix Phases complete.** Project is ready for Vercel production deployment.
+**All three QA Fix Phases + the Final Go/No-Go findings complete.** Project is ready for Vercel production deployment.

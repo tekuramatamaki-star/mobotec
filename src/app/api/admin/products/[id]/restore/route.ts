@@ -5,6 +5,7 @@
  */
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 
 import { requireAdminApi } from "@/lib/auth/guard";
 import { restoreProduct } from "@/services/db/products";
@@ -24,6 +25,9 @@ export async function POST(_request: NextRequest, context: RouteContext) {
       adminId: auth.session.id,
       ip: _request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
     });
+    revalidatePath("/");
+    revalidatePath("/products");
+    revalidatePath(`/products/${product.slug}`);
     return NextResponse.json({ ok: true, item: product });
   } catch (error) {
     const message =

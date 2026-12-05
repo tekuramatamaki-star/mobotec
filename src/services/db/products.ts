@@ -585,10 +585,16 @@ async function resolveSlug(name: string, provided: string | undefined, excludeId
     }
     return slug;
   }
+  // Regenerate from the name — `excludeId` MUST be honoured here too, otherwise
+  // a PATCH that omits `slug` would "clash" with the product's own row and
+  // silently rename the URL (breaking every shared link to it).
   return ensureUniqueSlug(slugify(name), "product", async (candidate) =>
     Boolean(
       await getPrisma().product.findFirst({
-        where: { slug: candidate },
+        where: {
+          slug: candidate,
+          ...(excludeId ? { id: { not: excludeId } } : {}),
+        },
         select: { id: true },
       }),
     ),
@@ -849,7 +855,17 @@ export async function updateProduct(
     );
   }
 
-  const data = parseInput(input);
+  // PATCH semantics: partial input is merged onto the existing row *before*
+  // validation, so `name`/`sku`/`categoryId` are only enforced when actually
+  // sent (a partial body like `{ isAvailable: false }` must not 500).
+  // `??` (not spread order) fills the gaps — zod emits absent optional keys as
+  // `undefined`, which would otherwise clobber the fallbacks.
+  const data = parseInput({
+    ...input,
+    name: input.name ?? existing.name,
+    sku: input.sku ?? existing.sku,
+    categoryId: input.categoryId ?? existing.categoryId,
+  });
   await assertCategory(data.categoryId);
   await assertBrand(data.brandId);
   await assertSkuFree(data.sku, id);

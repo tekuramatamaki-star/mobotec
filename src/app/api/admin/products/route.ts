@@ -10,6 +10,7 @@
  */
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 
 import { requireAdminApi } from "@/lib/auth/guard";
 import { listProducts } from "@/services/db/products";
@@ -155,6 +156,11 @@ export async function POST(request: NextRequest) {
       adminId: auth.session.id,
       ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
     });
+    // `/` is statically prerendered — without this, a new product would only
+    // show up on the homepage/list after the next `next build`.
+    revalidatePath("/");
+    revalidatePath("/products");
+    revalidatePath(`/products/${product.slug}`);
     return NextResponse.json({ ok: true, item: product }, { status: 201 });
   } catch (error) {
     const message =
