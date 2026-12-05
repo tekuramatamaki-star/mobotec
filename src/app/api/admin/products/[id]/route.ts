@@ -27,9 +27,11 @@ const productImageInputSchema = z.object({
   isPrimary: z.boolean().optional(),
 });
 
+// PATCH: nested keys stay optional (NO `.default()`) — omitted fields must
+// never be reset to ""/false; the service merges them onto the stored row.
 const contactSettingsSchema = z.object({
-  customInquiry: z.boolean().default(false),
-  defaultMessage: z.string().trim().max(2000).default(""),
+  customInquiry: z.boolean().optional(),
+  defaultMessage: z.string().trim().max(2000).optional(),
 });
 
 const patchProductSchema = z.object({

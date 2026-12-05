@@ -860,16 +860,48 @@ export async function updateProduct(
   // sent (a partial body like `{ isAvailable: false }` must not 500).
   // `??` (not spread order) fills the gaps — zod emits absent optional keys as
   // `undefined`, which would otherwise clobber the fallbacks.
+  const existingContact = (existing.contactSettings ?? {}) as unknown as {
+    customInquiry?: boolean;
+    defaultMessage?: string;
+  };
+  const existingSeo = parseSeo(existing.seo);
   const data = parseInput({
     ...input,
     name: input.name ?? existing.name,
     sku: input.sku ?? existing.sku,
     categoryId: input.categoryId ?? existing.categoryId,
+    // Nested objects are replaced wholesale by `?? existing.x` below, so merge
+    // their *omitted* keys onto the stored value first — otherwise zod
+    // `.default()`s (contactSettings) or a partial body (seo) would reset
+    // fields the caller never sent.
+    ...(input.contactSettings === undefined
+      ? {}
+      : {
+          contactSettings: {
+            customInquiry: input.contactSettings.customInquiry ?? existingContact.customInquiry ?? false,
+            defaultMessage: input.contactSettings.defaultMessage ?? existingContact.defaultMessage ?? "",
+          },
+        }),
+    ...(input.seo === undefined
+      ? {}
+      : {
+          seo: {
+            title: input.seo.title ?? existingSeo.title,
+            description: input.seo.description ?? existingSeo.description,
+          },
+        }),
   });
   await assertCategory(data.categoryId);
   await assertBrand(data.brandId);
   await assertSkuFree(data.sku, id);
-  const slug = await resolveSlug(data.name, data.slug, id);
+  // PATCH must NEVER regenerate the slug: it is only rewritten when the caller
+  // explicitly sends a non-empty `slug`. Omitting it (e.g. `{ name }` only)
+  // keeps `existing.slug`, even when the name changes — regenerating would
+  // silently break every shared link to the product (404).
+  const slug =
+    data.slug !== undefined && data.slug.length > 0
+      ? await resolveSlug(data.name, data.slug, id)
+      : existing.slug;
 
   const changes = diffHistory(existing, data);
   const incomingImages =

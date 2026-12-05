@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-12-06 (QA Final Go/No-Go: homepage title, product revalidation, favicon).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-12-06 (Partial-PATCH slug/status preservation).
 
 ## 1. Current Phase
 
@@ -521,12 +521,26 @@ Fixes the 2 real findings (+ favicon polish) from `QA-FINAL-GO-NO-GO.md`:
   - `POST .../restore`, `POST .../duplicate` (duplicate is a DRAFT — lists still invalidated), `POST /api/admin/products/bulk` (`/` + `/products` only, slugs unknown in bulk)
 - **Root causes found & fixed while verifying the CRUD flow (both pre-existing, surfaced by a new API-level E2E):**
   1. **`PATCH` with a partial body returned 500** — `updateProduct` validated the partial payload against the full `productInputSchema` (requires `name`/`sku`/`categoryId`). Now the required keys are merged from the existing row (`input.x ?? existing.x`) *before* `parseInput`, so a body like `{ isAvailable: false }` works.
-  2. **Silent slug rewrite on PATCH** — `resolveSlug()`'s regeneration branch ignored `excludeId`, so a PATCH without a `slug` field "clashed" with the product's own row and renamed the URL to `…-1` (breaking the original link → 404). The `where` now honors `excludeId` in both branches.
+  2. **Silent slug rewrite on PATCH** — `resolveSlug()`'s regeneration branch ignored `excludeId`, so a PATCH without a `slug` field "clashed" with the product's own row and renamed the URL to `…-1` (breaking the original link → 404). The `where` now honors `excludeId` in both branches. **Superseded by the stricter fix below — PATCH now never regenerates the slug at all.**
   3. **Detail vs list filter mismatch** — `getPublicProductBySlug` no longer requires `isAvailable: true` (list query never did): an out-of-stock product stays reachable and renders the «ناموجود در انبار» badge instead of a false 404 that breaks list → detail navigation. Still filters `deletedAt` + `status !== "PUBLISHED"` (unknown slug still 404s — verified).
 - **Favicon 404 (console error on `/sitemap.xml`):** `scripts/generate-icons.js` now also emits `src/app/favicon.ico` (256×256, ICO container wrapping an **RGBA** PNG — Turbopack's ICO decoder rejects palette PNGs; `quality` was dropped because sharp then emits colorType 3). `/favicon.ico` → **200** `image/x-icon`, byte-identical to disk.
 - **Verification:** API-level E2E mirroring QA's exact CRUD flow — **12/12 pass** (login → create `PUBLISHED` → public page 200 → PATCH partial → still 200 + badge → DELETE → 404 → homepage title non-empty Persian); `curl` homepage title non-empty ✓, `/favicon.ico` 200 ✓, `/sitemap.xml` 200 ✓, unknown slug 404 ✓; `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (62 pages).
 - Commit `fix(seo,products): ensure non-empty homepage title, product revalidation and favicon` pushed to `origin/main`.
 - Note: `QA-FINAL-GO-NO-GO.md` is an untracked QA artifact — intentionally not committed. Out-of-scope QA findings (contact API 400, trash purge 405) not addressed in this commit.
+
+### Partial-PATCH Slug & Field Preservation (2026-12-06)
+
+Fixes the last remaining QA failure: after `PATCH /api/admin/products/[id]` with only `{ name }`, the product's original public URL 404'd.
+
+- **Root cause (reproduced first: 9/13 E2E checks failing):** `updateProduct` called `resolveSlug(data.name, data.slug, id)` — with `slug` omitted it *regenerated* the slug from the new name, so `partial-patch-original` silently became `partial-patch-updated` → the original link 404'd (and the new one 200'd).
+- **Fix 1 — slug is opt-in on PATCH (`src/services/db/products.ts`):** the slug is now rewritten **only** when the caller explicitly sends a non-empty `slug`; otherwise `existing.slug` is kept even when `name` changes. An explicit `slug` in the body still goes through `resolveSlug` (validation + uniqueness + `excludeId`).
+- **Fix 2 — omitted fields never reset to defaults:** `status`/`isAvailable`/`isActive`-class scalars already merged via `?? existing.x`; the two nested objects with zod `.default()`s / partial-body clobbering are now merged onto the stored value **before** `parseInput`:
+  - `contactSettings` — route-level `patchProductSchema` had `.default(false)`/`.default("")`, so `{ contactSettings: { customInquiry: true } }` would have wiped `defaultMessage`; those defaults were removed from the PATCH schema (`src/app/api/admin/products/[id]/route.ts`) and the service merges key-by-key.
+  - `seo` — a partial `{ title }` no longer wipes the stored `description` (merged via `parseSeo(existing.seo)`).
+- **Revalidation (requirement 3):** already correct in the PATCH handler — `revalidatePath("/")`, `revalidatePath("/products")`, the **pre-update** slug (when captured) and the **final** `product.slug`.
+- **E2E (`scripts/e2e-partial-patch.ts`, temp — deleted after run): create `PUBLISHED` → GET 200 → PATCH `{ name }` only → `slug` unchanged + `status === "PUBLISHED"` → GET original slug 200 with updated name → regenerated-slug URL 404 → explicit slug change still works → omitted `isAvailable` preserved → DELETE → 404. **18/18 pass** (9/13 before the fix).
+- **Verification:** `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (62 pages). Test rows purged from the DB.
+- Commit `fix(products): preserve slug and status on partial PATCH` pushed to `origin/main`.
 
 ## 3. Pending Items
 
