@@ -143,6 +143,14 @@ export async function GET(
         httpStatus: res.status,
         telegramCode: payload.error_code ?? null,
         reason: payload.description ?? "missing file_path",
+        // Telegram answers an invalid/expired token with 404 "Not Found",
+        // while a bad file_id is a 400 — surface the distinction for ops.
+        likelyCause:
+          payload.error_code === 404 && payload.description === "Not Found"
+            ? "invalid TELEGRAM_BOT_TOKEN"
+            : payload.error_code === 400
+              ? "unknown or expired file_id"
+              : "upstream rejected the request",
       });
       return jsonError(404, "Media not found.");
     }
@@ -182,6 +190,13 @@ export async function GET(
     console.warn("[media] Telegram file download rejected", {
       fileId,
       httpStatus: upstream.status,
+      statusText: upstream.statusText || null,
+      // 404 here means the file_path expired/was revoked upstream;
+      // anything else is a transient Telegram/network problem (retryable).
+      likelyCause:
+        upstream.status === 404
+          ? "file no longer available upstream"
+          : "upstream download failed",
     });
     return jsonError(
       upstream.status === 404 ? 404 : 502,

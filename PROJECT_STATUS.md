@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-12-06 (Partial-PATCH slug/status preservation).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-12-09 (Storefront: category menu click-toggle, hero banner layering, media token hardening).
 
 ## 1. Current Phase
 
@@ -542,6 +542,28 @@ Fixes the last remaining QA failure: after `PATCH /api/admin/products/[id]` with
 - **Verification:** `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (62 pages). Test rows purged from the DB.
 - Commit `fix(products): preserve slug and status on partial PATCH` pushed to `origin/main`.
 
+### Storefront UI/Media — Category Menu Toggle & Hero Banner Layering (2026-12-09)
+
+Two production UI/media issues:
+
+- **1) «دسته‌بندی کالاها» menu was always open (`src/components/store/StoreHeader.tsx`):**
+  - **Root cause:** the panel had **no state at all** — it was rendered unconditionally (`{navCategories.length > 0 && …}`), so it was permanently visible; the wrapper was a dead `relative group` with no hover rules, and it used `left-0` (LTR alignment).
+  - **Fix:** click-only toggle (`useState`), never hover. State is stored as *the path it was opened on* (`openedAtPath === pathname`) instead of a bare boolean, so a route change closes it **without** a `setState`-in-effect (which `react-hooks/set-state-in-effect` rejects — an effect-based close was written first and lint caught it).
+  - **Close behaviors:** button toggles closed · `mousedown` outside the ref'd wrapper closes · `Escape` closes · clicking any category `Link` closes (plus auto-close on navigation).
+  - **RTL/stacking:** panel is `right-0` (RTL: right edge aligns with the trigger) with `z-50`, `overflow-hidden` rounded panel; trigger gets `aria-expanded` / `aria-haspopup="menu"` / `aria-controls` and a yellow active state.
+- **2) Hero banner rendered as a solid black box (`src/components/store/HeroSlider.tsx`):**
+  - **Root cause (code):** the rounded container held **only absolutely-positioned children**, so it collapsed to ~0px height — and its `overflow-hidden` then clipped the `h-[200px]` `<img>` to nothing. The visible area was just the page's `#0A0A0A` background behind the content block.
+  - **Fix:** the container now owns `h-[200px] md:h-[280px]`; layering is explicit — image `absolute inset-0 z-0 w-full h-full object-cover` → transparent readability gradient `z-10 bg-gradient-to-l from-black/75 via-black/40 to-transparent` (RTL: dark on the right where the text sits; **above** the image, never opaque) → content `relative z-20 h-full`. Added an `onError` fallback so a failed media fetch shows the gradient instead of a broken/empty box.
+  - **Root cause (data — NOT fixed here, needs the store owner):** the single live banner (`"ddd"`) points at **1×1 pixel QA placeholders** — `QA-1796300750822.png` and `final-test.png`, 70 bytes each. Even with correct layering `object-cover` stretches one pixel → the hero still looks like a flat box. **Action required: re-upload a real banner image in admin → banners.**
+- **Media proxy hardening (`src/lib/env.ts`, `src/app/api/media/[fileId]/route.ts`):**
+  - `TELEGRAM_BOT_TOKEN` is now normalized on read — `.trim()` + surrounding-quote stripping + non-empty `refine` — so a stray newline/space/quotes in `.env` can no longer be interpolated into `api.telegram.org/bot<TOKEN>/…` and break every `getFile`/download (verified: `" 123:ABC "` → `"123:ABC"`, `"' 123:ABC '"` → `"123:ABC"`, whitespace-only rejected). All consumers (`media` route + `storage/telegram`) go through `getEnv()`, so one fix covers both.
+  - Upstream failure logs now state the **likely cause**: `getFile` 404+"Not Found" → `invalid TELEGRAM_BOT_TOKEN`, 400 → `unknown or expired file_id`; download 404 → `file no longer available upstream`, else `upstream download failed`. Never logs the token or request URLs.
+- **Verification:** markup/endpoint suite **20/20** (menu absent from SSR + `aria-expanded="false"`; container height, `absolute inset-0 w-full h-full object-cover z-0`, `z-10` transparent gradient, `z-20` content; no opaque layer; banner media 200) · media pipeline E2E with a real 1200×500 PNG **9/9** (upload 201 → proxy 200 `image/png` byte-exact 8978 bytes, dims preserved, `immutable` + `nosniff`, DB dims, DELETE cleanup) · `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (62 pages).
+- Commit `fix(storefront): click-toggle category menu and fix hero banner image layering` pushed to `origin/main`.
+- Note: no browser automation is available in this environment, so click/Escape/outside-click behavior was verified from the source + SSR markup rather than a live DOM; the state logic is `openedAtPath === pathname` (closed until a click sets it).
+
 ## 3. Pending Items
 
 **All three QA Fix Phases + the Final Go/No-Go findings complete.** Project is ready for Vercel production deployment.
+
+- **[Store owner] Replace the hero banner images.** The only banner in the DB (`"ddd"`) references 1×1 QA placeholder files (`QA-1796300750822.png`, `final-test.png`, 70 bytes each), so the hero still looks like a flat box even after the layering fix. Upload a real image via admin → بنرها and set it as the desktop/mobile banner. Code path is verified working with real images (media E2E 9/9).

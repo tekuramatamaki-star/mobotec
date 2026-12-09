@@ -9,7 +9,7 @@
  *
  * Client component for drawer/search state. Receives shell data as props.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Search, Menu, X, Phone, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -51,6 +51,39 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
   const [searchQuery, setSearchQuery] = useState("");
   const router = useRouter();
   const pathname = usePathname();
+  // «دسته‌بندی کالاها» dropdown — closed by default, opened ONLY by click
+  // (never hover-stuck): toggled by the button, closed by outside click,
+  // Escape, or navigating away.
+  //
+  // Stored as "the path it was opened on" rather than a bare boolean, so a
+  // route change makes the value stale and the menu closes by itself — no
+  // `setState`-in-effect needed.
+  const [openedAtPath, setOpenedAtPath] = useState<string | null>(null);
+  const categoriesOpen = openedAtPath === pathname;
+  const categoriesRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!categoriesOpen) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        categoriesRef.current &&
+        !categoriesRef.current.contains(event.target as Node)
+      ) {
+        setOpenedAtPath(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenedAtPath(null);
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [categoriesOpen]);
 
   const handleSearchSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -176,20 +209,41 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
         >
           خانه
         </Link>
-        <div className="relative group">
+        <div ref={categoriesRef} className="relative">
           <button
             type="button"
-            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium text-neutral-400 hover:text-neutral-100 hover:bg-neutral-800 transition-colors"
+            onClick={() =>
+              setOpenedAtPath(categoriesOpen ? null : pathname)
+            }
+            aria-expanded={categoriesOpen}
+            aria-haspopup="menu"
+            aria-controls="store-categories-menu"
+            className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+              categoriesOpen
+                ? "bg-yellow-400 text-neutral-950"
+                : "text-neutral-400 hover:text-neutral-100 hover:bg-neutral-800"
+            }`}
           >
             دسته‌بندی کالاها
-            <ArrowRight size={14} className="text-xs" />
+            <ArrowRight
+              size={14}
+              className={`text-xs transition-transform ${categoriesOpen ? "-rotate-90" : ""}`}
+            />
           </button>
-          {navCategories.length > 0 && (
-            <div className="absolute left-0 top-full mt-2 w-56 bg-neutral-900 border border-neutral-800 rounded-xl shadow-2xl z-20">
+          {categoriesOpen && navCategories.length > 0 && (
+            <div
+              id="store-categories-menu"
+              role="menu"
+              // RTL: right edge of the panel aligns with the trigger's right
+              // edge; z-50 keeps it above the hero slider and page content.
+              className="absolute right-0 top-full mt-2 w-56 bg-neutral-900 border border-neutral-800 rounded-xl shadow-2xl z-50 overflow-hidden"
+            >
               {navCategories.map((cat) => (
                 <Link
                   key={cat.id}
+                  role="menuitem"
                   href={`/category/${cat.slug}`}
+                  onClick={() => setOpenedAtPath(null)}
                   className="block px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-neutral-100"
                 >
                   {cat.name}

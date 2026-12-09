@@ -44,6 +44,9 @@ const DEFAULT_BANNER: BannerDto = {
 export default function HeroSlider({ banners }: HeroSliderProps) {
   const slides = banners.length > 0 ? banners : [DEFAULT_BANNER];
   const [activeIndex, setActiveIndex] = useState(0);
+  // Set when `/api/media/<fileId>` fails (upstream 404/502) so we fall back to
+  // the gradient instead of leaving a broken/empty black box.
+  const [failedImageId, setFailedImageId] = useState<string | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const goToSlide = useCallback((index: number) => {
@@ -70,50 +73,53 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
   // mobileFileId — هر دو همان فیلدی هستند که در DB ذخیره شده → /api/media/<fileId>
   const imageId = current.desktopFileId || current.mobileFileId || null;
   const imageUrl = imageId ? `/api/media/${imageId}` : null;
+  const showImage = imageUrl !== null && failedImageId !== imageId;
 
   return (
     <section className="relative w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div className="relative overflow-hidden rounded-3xl border border-neutral-800 bg-neutral-900">
-        {/* Background image — only ONE <img> is rendered (the active slide),
-            loaded eagerly with high priority so the hero is never blank.
-            No duplicate desktop+mobile tags: a single clean `src` with
-            `desktopFileId || mobileFileId` fallback. */}
-        <div className="absolute inset-0 z-0">
-          {imageUrl ? (
-            <img
-              src={imageUrl}
-              alt={current.title}
-              loading="eager"
-              fetchPriority="high"
-              decoding="async"
-              className="w-full h-[200px] md:h-[280px] object-cover"
-            />
-          ) : (
-            <div className="w-full h-[200px] md:h-[280px] bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900" />
-          )}
-        </div>
-        {/* Gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-transparent" />
-      </div>
+      {/* The container owns the height: every layer inside is absolutely
+          positioned, so without an explicit height the box collapsed to 0px
+          and `overflow-hidden` clipped the image entirely (black box). */}
+      <div className="relative h-[200px] md:h-[280px] overflow-hidden rounded-3xl border border-neutral-800 bg-neutral-900">
+        {/* 1) Image layer — absolute + inset-0 + w-full h-full object-cover,
+            so it always fills the box and is never hidden behind a background. */}
+        {showImage && imageUrl ? (
+          <img
+            src={imageUrl}
+            alt={current.title}
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+            onError={() => setFailedImageId(imageId)}
+            className="absolute inset-0 z-0 w-full h-full object-cover"
+          />
+        ) : (
+          <div className="absolute inset-0 z-0 bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900" />
+        )}
 
-      {/* Content */}
-      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-[200px] md:h-[280px] flex flex-col justify-center pt-4 md:pt-8">
-        <div className="max-w-2xl">
-          <h1 className="text-2xl md:text-3xl font-bold text-neutral-50 mb-2 leading-tight">
-            {current.title}
-          </h1>
-          {current.description && (
-            <p className="text-sm md:text-base text-neutral-300 mb-4 line-clamp-2">
-              {current.description}
-            </p>
-          )}
-          <Link
-            href={current.link ?? "/products"}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg text-sm transition-colors"
-          >
-            مشاهده محصولات
-            <ChevronRight size={16} />
-          </Link>
+        {/* 2) Readability overlay — sits ABOVE the image and is transparent
+            (RTL: dark on the right where the text sits, clear on the left). */}
+        <div className="absolute inset-0 z-10 bg-gradient-to-l from-black/75 via-black/40 to-transparent" />
+
+        {/* 3) Content — above the overlay, never below the image. */}
+        <div className="relative z-20 h-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col justify-center pt-4 md:pt-8">
+          <div className="max-w-2xl">
+            <h1 className="text-2xl md:text-3xl font-bold text-neutral-50 mb-2 leading-tight">
+              {current.title}
+            </h1>
+            {current.description && (
+              <p className="text-sm md:text-base text-neutral-300 mb-4 line-clamp-2">
+                {current.description}
+              </p>
+            )}
+            <Link
+              href={current.link ?? "/products"}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg text-sm transition-colors"
+            >
+              مشاهده محصولات
+              <ChevronRight size={16} />
+            </Link>
+          </div>
         </div>
       </div>
 
