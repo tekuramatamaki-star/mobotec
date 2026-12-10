@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-12-09 (Mobile: full logo in header, categories/products drawer with opaque portal panel).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-12-10 (Admin: banner image cropper/WebP auto-resizer + Telegram WebP upload fix).
 
 ## 1. Current Phase
 
@@ -577,6 +577,20 @@ Two mobile (390px) storefront issues:
 - **Category link now filters (`src/app/(store)/products/page.tsx`):** `/products?category=<slug>` is accepted as an alias of `categorySlug` (the page previously read only `categorySlug`, so the drawer links would have been ignored).
 - **Verification:** headless Chrome (real DOM, 390×844) **33/33 checks** — zero horizontal overflow on `/`, `/products`, `/products?category=…`, `/blog`, `/faq`, `/contact`; full logo 121×40 in a 65px header; drawer opaque (`alpha=1`), `z-index=50`, full 844px height, `elementFromPoint` hits the panel over the hero; all six menu items present; accordion `aria-expanded=true` with `/products?category=<slug>` links; category click closes the drawer, navigates, and pre-selects the filter; overlay and link clicks close the menu. `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ · `npm run build` ✓ (62 pages).
 - Commit `fix(mobile-nav): show full logo and add categories/products to mobile menu` pushed to `origin/main`.
+
+### Banner Crop & WebP Auto-Resizer + Telegram WebP Upload Fix (2026-12-10)
+
+- **New `src/components/admin/BannerCropModal.tsx`** — client-side cropper opened right after the admin picks an image for `desktopFileId`/`mobileFileId` in `/admin/appearance`:
+  - Aspect ratio locked per slot: desktop **1600/380** (output 1600×380), mobile **800/400** (output 800×400). The stage uses `aspect-ratio` CSS so the frame can never be any other shape.
+  - Drag-to-pan (pointer events + `touch-action: none` + pointer capture) and a zoom slider (100٪–400٪) with a «بازنشانی» reset.
+  - **Safe-area hint:** dashed yellow overlay on the physical **right** 45٪ of the frame (RTL) labelled «ناحیه امن متن» — where the Persian hero title/CTA is rendered.
+  - Confirm → draws the visible region to an HTML5 `<canvas>` at the exact output size (cover-fit math, `imageSmoothingQuality: "high"`), exports **`image/webp` quality 0.85** (`image/jpeg` fallback feature-detected via `toDataURL`), then uploads the `File` to `/api/admin/media/upload` and writes only the returned `fileId` (+ `storageProvider`) into the banner form.
+  - State design: pan offset is stored **relative to the centered position** (`{0,0}` is always a valid centered crop), so bounds clamping is a pure computation during render/handlers — no `setState`-in-effect (the rule `react-hooks/set-state-in-effect` stays clean). The parent mounts the modal with `key={field:src}` so every crop session starts reset.
+- **Wiring (`src/app/admin/(panel)/appearance/page.tsx`):** the `MediaPickerModal` `onSelect` branch for `bannerActiveFilePicker` no longer assigns the raw library file — it opens the cropper instead. Cancel leaves the field untouched (verified: no upload happens). Non-banner media fields (logo/favicon/hero) are unchanged.
+- **Root-cause fix (`src/services/storage/telegram.ts`) — this was a latent bug for ALL WebP uploads:** Telegram's Bot API **classifies `.webp` documents as stickers**, so `sendDocument` returns `result.sticker.file_id` instead of `result.document.file_id` and the adapter threw *"sendDocument succeeded but Telegram returned no document.file_id"* → **HTTP 502 on every WebP upload** (the media library's WebP path was broken too, not just the new cropper). Diagnosed with a temp script against the live Bot API: `.webp` → `kind=sticker`, `.dat`/`.png` → `kind=document`, and the stored file was **byte-exact** in all three cases (1600×380 WebP, same byte size — Telegram does not re-encode). Fix: the `TelegramMessage` interface now reads `document.file_id ?? sticker.file_id`.
+- **Verification:** headless-Chrome E2E **30/30** — login → appearance → بنرها → بنر جدید → pick desktop image → crop modal opens at aspect **4.2107** (=1600/380) with «ناحیه امن متن» right-aligned at 45٪ → zoom slider doubles the preview (828→1656px) → drag-to-pan moves it (−414→−484px) → confirm → **201 upload**, preview wired to the new `fileId`, served `image/webp` **exactly 1600×380** (5972 bytes) → mobile flow opens at aspect **2.0000** and «انصراف» closes it with the field still empty and **zero** extra uploads → asset cleanup DELETE 200. `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ · `npm run build` ✓ (62 pages).
+- Commit `feat(admin): add auto-crop and WebP resize for banner uploads` pushed to `origin/main`.
+- Note: two orphan Telegram messages from the failed pre-fix E2E attempts remain in the QA channel (the Bot API cannot list/delete channel posts without a `message_id`, which the app deliberately does not store).
 
 ## 3. Pending Items
 

@@ -1,0 +1,380 @@
+"use client";
+
+/**
+ * BannerCropModal — client-side crop & auto-resizer for the banner upload
+ * form in `/admin/appearance`.
+ *
+ * Flow (AGENTS.md §4 — no server round-trip until the pixels are final):
+ *   1. The admin picks an image (Media Library) → this modal opens with the
+ *      aspect ratio locked to the target banner slot:
+ *        · desktop → 1600 / 380, output 1600×380
+ *        · mobile  →  800 / 400, output  800×400
+ *   2. Drag-to-pan + zoom slider position the crop window over the image.
+ *      A dashed overlay marks the SAFE AREA on the physical right side —
+ *      where the Persian hero title/CTA is rendered (RTL).
+ *   3. Confirm → the visible region is drawn to an HTML5 <canvas> at the
+ *      exact output size and exported as compressed `image/webp`
+ *      (quality 0.85, `image/jpeg` fallback when WebP is unsupported).
+ *   4. The resulting File is uploaded to `/api/admin/media/upload` and only
+ *      the permanent `fileId` is handed back — never a raw URL (AGENTS.md §2).
+ *
+ * The source is always same-origin (media proxy or a `blob:` URL), so the
+ * canvas is never tainted and `toBlob` works.
+ *
+ * State note: the parent mounts this component with a `key` derived from
+ * (field, src), so every crop session starts fresh — no reset-in-effect is
+ * needed (which `react-hooks/set-state-in-effect` would reject anyway).
+ * The pan offset is stored RELATIVE TO THE CENTERED position: `{0,0}` is
+ * always a valid, centered crop, so bounds clamping happens as a pure
+ * computation during render/handlers instead of inside an effect.
+ */
+import { useEffect, useRef, useState } from "react";
+
+import { Modal } from "@/components/admin/ui";
+import { toPersianDigits } from "@/lib/persian";
+
+export interface CroppedBannerAsset {
+  fileId: string;
+  storageProvider: string;
+}
+
+interface BannerCropModalProps {
+  /** Same-origin image URL (media proxy) or a `blob:` object URL. */
+  src: string;
+  /** Which banner slot this crop feeds — used for the output file name. */
+  fileKey: "desktop" | "mobile";
+  /** Locked aspect ratio (width / height). */
+  aspect: number;
+  outputWidth: number;
+  outputHeight: number;
+  /** Persian label of the target field, e.g. «بنر دسکتاپ». */
+  label: string;
+  onClose: () => void;
+  onCropped: (asset: CroppedBannerAsset) => void;
+}
+
+const ZOOM_MIN = 1;
+const ZOOM_MAX = 4;
+/** Share of the crop window (physical right edge) reserved for Persian text. */
+const SAFE_AREA_RATIO = 0.45;
+
+interface Offset {
+  x: number;
+  y: number;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+/** Feature-detect WebP on the actual canvas (cheap, synchronous). */
+function supportsWebp(canvas: HTMLCanvasElement): boolean {
+  try {
+    return canvas.toDataURL("image/webp").startsWith("data:image/webp");
+  } catch {
+    return false;
+  }
+}
+
+export function BannerCropModal({
+  src,
+  fileKey,
+  aspect,
+  outputWidth,
+  outputHeight,
+  label,
+  onClose,
+  onCropped,
+}: BannerCropModalProps) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{
+    pointerX: number;
+    pointerY: number;
+    offsetX: number;
+    offsetY: number;
+  } | null>(null);
+
+  const [stage, setStage] = useState({ w: 0, h: 0 });
+  const [image, setImage] = useState<HTMLImageElement | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [zoom, setZoom] = useState(ZOOM_MIN);
+  const [offset, setOffset] = useState<Offset>({ x: 0, y: 0 });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Load the source once per mount. Setters only run inside the async
+  // onload/onerror callbacks — never synchronously in the effect body.
+  useEffect(() => {
+    let cancelled = false;
+    const img = new Image();
+    img.onload = () => {
+      if (!cancelled) setImage(img);
+    };
+    img.onerror = () => {
+      if (!cancelled) setLoadError(true);
+    };
+    img.src = src;
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+
+  // Measure the crop stage (content box) so pan bounds and the source rect
+  // always match what is actually on screen. Async callback → no
+  // setState-in-effect violation.
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+      if (rect) setStage({ w: rect.width, h: rect.height });
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // ---- Geometry (pure, derived during render) ----------------------------
+  const naturalW = image?.naturalWidth ?? 0;
+  const naturalH = image?.naturalHeight ?? 0;
+  // Cover-fit: at zoom 1 the image fully covers the stage.
+  const baseScale =
+    naturalW > 0 && naturalH > 0 && stage.w > 0 && stage.h > 0
+      ? Math.max(stage.w / naturalW, stage.h / naturalH)
+      : 0;
+  const scale = baseScale * zoom;
+  const dispW = naturalW * scale;
+  const dispH = naturalH * scale;
+
+  // Offset is relative to the CENTERED position → {0,0} is always valid.
+  const maxDx = Math.max(0, (dispW - stage.w) / 2);
+  const maxDy = Math.max(0, (dispH - stage.h) / 2);
+  const dx = clamp(offset.x, -maxDx, maxDx);
+  const dy = clamp(offset.y, -maxDy, maxDy);
+  const left = (stage.w - dispW) / 2 + dx;
+  const top = (stage.h - dispH) / 2 + dy;
+
+  // ---- Interaction -------------------------------------------------------
+  function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (!image || busy) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = {
+      pointerX: event.clientX,
+      pointerY: event.clientY,
+      offsetX: offset.x,
+      offsetY: offset.y,
+    };
+  }
+
+  function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const drag = dragRef.current;
+    if (!drag) return;
+    setOffset({
+      x: clamp(drag.offsetX + (event.clientX - drag.pointerX), -maxDx, maxDx),
+      y: clamp(drag.offsetY + (event.clientY - drag.pointerY), -maxDy, maxDy),
+    });
+  }
+
+  function handlePointerEnd(event: React.PointerEvent<HTMLDivElement>) {
+    if (dragRef.current && event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    dragRef.current = null;
+  }
+
+  /** Zoom and clamp in the same handler — no effect needed. */
+  function handleZoomChange(next: number) {
+    const nextScale = baseScale * next;
+    const nextMaxDx = Math.max(0, (naturalW * nextScale - stage.w) / 2);
+    const nextMaxDy = Math.max(0, (naturalH * nextScale - stage.h) / 2);
+    setOffset({
+      x: clamp(offset.x, -nextMaxDx, nextMaxDx),
+      y: clamp(offset.y, -nextMaxDy, nextMaxDy),
+    });
+    setZoom(next);
+  }
+
+  function resetView() {
+    setZoom(ZOOM_MIN);
+    setOffset({ x: 0, y: 0 });
+  }
+
+  // ---- Export & upload ---------------------------------------------------
+  async function confirmCrop() {
+    if (!image || busy || stage.w === 0 || scale === 0) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = outputWidth;
+      canvas.height = outputHeight;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("پردازش تصویر در این مرورگر پشتیبانی نمی‌شود");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+
+      // Visible region in natural-image pixels.
+      const sx = clamp(((dispW - stage.w) / 2 - dx) / scale, 0, naturalW);
+      const sy = clamp(((dispH - stage.h) / 2 - dy) / scale, 0, naturalH);
+      const sw = Math.min(stage.w / scale, naturalW - sx);
+      const sh = Math.min(stage.h / scale, naturalH - sy);
+      ctx.drawImage(image, sx, sy, sw, sh, 0, 0, outputWidth, outputHeight);
+
+      const mime = supportsWebp(canvas) ? "image/webp" : "image/jpeg";
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, mime, 0.85),
+      );
+      if (!blob) throw new Error("خروجی تصویر ساخته نشد؛ مرورگر دیگری را امتحان کنید");
+
+      const ext = mime === "image/webp" ? "webp" : "jpg";
+      const file = new File([blob], `banner-${fileKey}-${Date.now()}.${ext}`, {
+        type: mime,
+      });
+
+      const form = new FormData();
+      form.append("files", file);
+      const response = await fetch("/api/admin/media/upload", {
+        method: "POST",
+        body: form,
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        items?: Array<{ fileId?: string; storageProvider?: string }>;
+        error?: string;
+      };
+      if (!response.ok) {
+        throw new Error(payload.error ?? "بارگذاری تصویر ناموفق بود");
+      }
+      const item = payload.items?.[0];
+      if (!item?.fileId) throw new Error("پاسخ بارگذاری تصویر نامعتبر بود");
+
+      onCropped({
+        fileId: item.fileId,
+        storageProvider: item.storageProvider ?? "telegram",
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "پردازش تصویر ناموفق بود");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // ---- Render ------------------------------------------------------------
+  return (
+    <Modal
+      open
+      portal
+      elevated
+      onClose={onClose}
+      title={`برش تصویر ${label}`}
+      description={`خروجی ${toPersianDigits(outputWidth)}×${toPersianDigits(outputHeight)} پیکسل با نسبت قفل‌شده ${toPersianDigits(Math.round(aspect * 1000) / 1000)}`}
+      size="xl"
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800 text-sm disabled:opacity-50"
+          >
+            انصراف
+          </button>
+          <button
+            type="button"
+            onClick={() => void confirmCrop()}
+            disabled={!image || busy}
+            className="px-4 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold text-sm disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {busy ? "در حال پردازش و بارگذاری..." : "برش و بارگذاری"}
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <div className="rounded-xl border border-neutral-800 bg-neutral-950 p-3">
+          <div
+            ref={stageRef}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerEnd}
+            onPointerCancel={handlePointerEnd}
+            className={`relative w-full overflow-hidden rounded-lg bg-black select-none ${
+              image && !busy ? "cursor-grab active:cursor-grabbing" : ""
+            }`}
+            style={{ aspectRatio: String(aspect), touchAction: "none" }}
+          >
+            {image ? (
+              <img
+                src={src}
+                alt={`پیش‌نمایش برش ${label}`}
+                draggable={false}
+                className="pointer-events-none absolute max-w-none"
+                style={{ left, top, width: dispW, height: dispH }}
+              />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center text-sm text-neutral-500">
+                {loadError ? "بارگذاری تصویر ناموفق بود" : "در حال بارگذاری تصویر..."}
+              </div>
+            )}
+
+            {/* Safe-area hint: physical RIGHT side of the frame (RTL hero
+                copy — Persian title + CTA — lives there). */}
+            <div
+              className="pointer-events-none absolute inset-y-0 right-0 flex items-start justify-start border-r-2 border-dashed border-yellow-400/70 bg-yellow-400/10"
+              style={{ width: `${SAFE_AREA_RATIO * 100}%` }}
+            >
+              <span className="m-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-yellow-200">
+                ناحیه امن متن
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <p className="text-xs text-neutral-400 leading-6">
+          تصویر را بکشید تا ناحیهٔ موردنظر داخل قاب بیفتد. سمت راست قاب برای
+          عنوان و دکمهٔ فارسی رزرو شده است.
+        </p>
+
+        <div className="flex items-center gap-3">
+          <span className="shrink-0 text-xs text-neutral-400">بزرگ‌نمایی</span>
+          <input
+            type="range"
+            dir="ltr"
+            min={ZOOM_MIN}
+            max={ZOOM_MAX}
+            step={0.01}
+            value={zoom}
+            onChange={(event) => handleZoomChange(Number(event.target.value))}
+            disabled={!image || busy}
+            aria-label="بزرگ‌نمایی"
+            className="flex-1 accent-yellow-400"
+          />
+          <span className="w-12 shrink-0 text-center text-xs text-neutral-300">
+            {toPersianDigits(Math.round(zoom * 100))}٪
+          </span>
+          <button
+            type="button"
+            onClick={resetView}
+            disabled={busy}
+            className="shrink-0 px-2.5 py-1 rounded bg-neutral-800 border border-neutral-700 text-xs text-neutral-300 hover:text-yellow-400 hover:border-yellow-400 transition-colors disabled:opacity-50"
+          >
+            بازنشانی
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-neutral-500">
+          <span className="rounded bg-neutral-800 px-2 py-0.5">
+            خروجی: {toPersianDigits(outputWidth)}×{toPersianDigits(outputHeight)}
+          </span>
+          <span className="rounded bg-neutral-800 px-2 py-0.5">
+            WebP · کیفیت {toPersianDigits(85)}٪
+          </span>
+        </div>
+
+        {error && (
+          <div className="p-3 rounded-lg bg-red-900/20 border border-red-800 text-red-400 text-sm">
+            {error}
+          </div>
+        )}
+      </div>
+    </Modal>
+  );
+}

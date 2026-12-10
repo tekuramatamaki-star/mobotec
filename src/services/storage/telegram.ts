@@ -27,6 +27,14 @@ interface TelegramApiResponse<T> {
 
 interface TelegramMessage {
   document?: { file_id?: string };
+  /**
+   * Telegram classifies `.webp` uploads as stickers: `sendDocument` still
+   * succeeds and stores the bytes byte-exact (verified: a 1600×380 WebP comes
+   * back 1600×380, same size), but the media lands under `result.sticker`
+   * instead of `result.document`. Without this field every WebP upload would
+   * fail with "no document.file_id" (this is what broke the banner cropper).
+   */
+  sticker?: { file_id?: string };
 }
 
 /** Replaces the bot token anywhere it might appear inside an error message. */
@@ -94,10 +102,13 @@ export const telegramStorage: StorageProvider = {
       );
     }
 
-    const fileId = payload.result?.document?.file_id;
+    // `.webp` files come back as `sticker`, everything else as `document`
+    // (see TelegramMessage). Either way this is the permanent reference.
+    const fileId =
+      payload.result?.document?.file_id ?? payload.result?.sticker?.file_id;
     if (!fileId) {
       throw new Error(
-        "Telegram storage: sendDocument succeeded but Telegram returned no document.file_id.",
+        "Telegram storage: sendDocument succeeded but Telegram returned no media file_id (neither document nor sticker).",
       );
     }
 

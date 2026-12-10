@@ -23,6 +23,7 @@ import {
   ArrowUpDown,
 } from "lucide-react";
 import { MediaPickerModal } from "@/components/admin/MediaPickerModal";
+import { BannerCropModal } from "@/components/admin/BannerCropModal";
 import { EmptyState, Modal, Pagination, Badge } from "@/components/admin/ui";
 import { toPersianDigits } from "@/lib/persian";
 import { mediaUrl } from "@/lib/media";
@@ -288,6 +289,16 @@ export default function AppearancePage() {
   const [bannerFormErrors, setBannerFormErrors] = useState<Record<string, string>>({});
   const [bannerSubmitting, setBannerSubmitting] = useState(false);
   const [bannerActiveFilePicker, setBannerActiveFilePicker] = useState<"desktop" | "mobile" | null>(null);
+  /**
+   * Banner image crop session: opened right after the admin picks an image
+   * for `desktopFileId`/`mobileFileId` (see `BannerCropModal`). The modal
+   * renders the cropped/resized result to a canvas, uploads it to
+   * `/api/admin/media/upload` and only then writes the resulting fileId.
+   */
+  const [bannerCrop, setBannerCrop] = useState<{
+    field: "desktop" | "mobile";
+    src: string;
+  } | null>(null);
   const [pageError, setPageError] = useState<string | null>(null);
 
   // Media pickers
@@ -1360,12 +1371,12 @@ export default function AppearancePage() {
               }
               setActiveMediaField(null);
             } else if (bannerActiveFilePicker) {
-              setBannerForm((prev) => ({
-                ...prev,
-                [bannerActiveFilePicker === "desktop" ? "desktopFileId" : "mobileFileId"]: assets[0].fileId,
-                storageProvider: assets[0].storageProvider,
-              }));
+              // Don't assign the raw library file — route it through the
+              // client-side cropper so the stored banner is exactly
+              // 1600×380 (desktop) / 800×400 (mobile), compressed WebP.
+              const cropField = bannerActiveFilePicker;
               setBannerActiveFilePicker(null);
+              setBannerCrop({ field: cropField, src: mediaUrl(assets[0].fileId) });
             }
           }
         }}
@@ -1540,6 +1551,30 @@ export default function AppearancePage() {
           </div>
         </form>
       </Modal>
+
+      {/* Banner image crop & auto-resizer — opens right after the admin picks
+          an image for `desktopFileId` / `mobileFileId`. `key` mounts a fresh
+          session per (field, image) so zoom/pan always start reset. */}
+      {bannerCrop && (
+        <BannerCropModal
+          key={`${bannerCrop.field}:${bannerCrop.src}`}
+          src={bannerCrop.src}
+          fileKey={bannerCrop.field}
+          aspect={bannerCrop.field === "desktop" ? 1600 / 380 : 800 / 400}
+          outputWidth={bannerCrop.field === "desktop" ? 1600 : 800}
+          outputHeight={bannerCrop.field === "desktop" ? 380 : 400}
+          label={bannerCrop.field === "desktop" ? "بنر دسکتاپ" : "بنر موبایل"}
+          onClose={() => setBannerCrop(null)}
+          onCropped={(asset) => {
+            setBannerForm((prev) => ({
+              ...prev,
+              [bannerCrop.field === "desktop" ? "desktopFileId" : "mobileFileId"]: asset.fileId,
+              storageProvider: asset.storageProvider,
+            }));
+            setBannerCrop(null);
+          }}
+        />
+      )}
     </div>
   );
 }
