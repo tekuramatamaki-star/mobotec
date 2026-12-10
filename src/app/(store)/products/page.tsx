@@ -38,6 +38,12 @@ interface ProductsPageProps {
   searchParams: Promise<{
     q?: string;
     categorySlug?: string;
+    /**
+     * Alias for `categorySlug` — the mobile drawer links categories to
+     * `/products?category=<slug>`, which must filter exactly like the
+     * `categorySlug` form used by the filter `<select>`.
+     */
+    category?: string;
     brandSlug?: string;
     inStockOnly?: string;
     minPrice?: string;
@@ -55,7 +61,7 @@ export default async function ProductsPage({
 
   const filters: PublicProductsFilters = {
     search: params.q ?? undefined,
-    categorySlug: params.categorySlug ?? undefined,
+    categorySlug: params.categorySlug ?? params.category ?? undefined,
     brandSlug: params.brandSlug ?? undefined,
     inStockOnly: params.inStockOnly === "true",
     minPrice: params.minPrice ? Number(params.minPrice) : undefined,

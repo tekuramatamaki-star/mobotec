@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-12-09 (Storefront: category menu click-toggle, hero banner layering, media token hardening).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-12-09 (Mobile: full logo in header, categories/products drawer with opaque portal panel).
 
 ## 1. Current Phase
 
@@ -561,6 +561,22 @@ Two production UI/media issues:
 - **Verification:** markup/endpoint suite **20/20** (menu absent from SSR + `aria-expanded="false"`; container height, `absolute inset-0 w-full h-full object-cover z-0`, `z-10` transparent gradient, `z-20` content; no opaque layer; banner media 200) · media pipeline E2E with a real 1200×500 PNG **9/9** (upload 201 → proxy 200 `image/png` byte-exact 8978 bytes, dims preserved, `immutable` + `nosniff`, DB dims, DELETE cleanup) · `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (62 pages).
 - Commit `fix(storefront): click-toggle category menu and fix hero banner image layering` pushed to `origin/main`.
 - Note: no browser automation is available in this environment, so click/Escape/outside-click behavior was verified from the source + SSR markup rather than a live DOM; the state logic is `openedAtPath === pathname` (closed until a click sets it).
+
+### Mobile Header & Drawer — Full Logo, Categories Accordion, Opaque Portal Panel (2026-12-09)
+
+Two mobile (390px) storefront issues:
+
+- **1) Mobile header showed only the square icon, not the full brand logo (`src/components/store/StoreHeader.tsx`):**
+  - **Root cause:** the fallback branch split into a mobile `<img>` (`logo-icon.jpg`, `hidden md:block`-adjacent `md:hidden`) and a desktop-only `logo-full.jpg` (`hidden md:block`), so phones never rendered the icon+wordmark lockup.
+  - **Fix:** one `<img>` for `logo-full.jpg` (3584×1184) on every viewport at `h-10 sm:h-11 w-auto object-contain` → 121×40 at 390px, fits the 65px header row with zero overflow. `logo-icon.jpg` branch removed.
+- **2) Mobile hamburger drawer rebuilt (`src/components/store/StoreHeader.tsx`):**
+  - **Contents:** «خانه» · «محصولات» (`/products`) · «دسته‌بندی کالاها» accordion · «وبلاگ» · «سوالات متداول» · «تماس با ما». The accordion expands over the **same `navCategories` prop** as the desktop dropdown (active categories, with nested children indented), every item linking to `/products?category=<slug>`.
+  - **Auto-close:** a single `closeDrawer()` (also collapses the accordion) is wired to every `Link` `onClick`, the X button, the hamburger toggle, and the overlay backdrop — no `setState`-in-effect (lint-safe).
+  - **Solid opaque panel + z-50:** panel is `bg-neutral-950` (AGENTS.md §5) with `bg-black/70` backdrop, `z-50`, RTL `right-0`, full viewport height.
+  - **Root cause of the original hero bleed-through:** the header carries `backdrop-blur-md`, which makes it the **containing block for `position: fixed` descendants** — so the overlay's `fixed inset-0` resolved to the header's 64px box, covering nothing (measured: panel 64px of 844px viewport). **Fix:** the drawer is rendered through `createPortal(..., document.body)`, so `inset-0` resolves against the viewport. SSR-safe (portal only renders after `drawerOpen` is set by a click).
+- **Category link now filters (`src/app/(store)/products/page.tsx`):** `/products?category=<slug>` is accepted as an alias of `categorySlug` (the page previously read only `categorySlug`, so the drawer links would have been ignored).
+- **Verification:** headless Chrome (real DOM, 390×844) **33/33 checks** — zero horizontal overflow on `/`, `/products`, `/products?category=…`, `/blog`, `/faq`, `/contact`; full logo 121×40 in a 65px header; drawer opaque (`alpha=1`), `z-index=50`, full 844px height, `elementFromPoint` hits the panel over the hero; all six menu items present; accordion `aria-expanded=true` with `/products?category=<slug>` links; category click closes the drawer, navigates, and pre-selects the filter; overlay and link clicks close the menu. `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ · `npm run build` ✓ (62 pages).
+- Commit `fix(mobile-nav): show full logo and add categories/products to mobile menu` pushed to `origin/main`.
 
 ## 3. Pending Items
 

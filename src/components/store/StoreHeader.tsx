@@ -10,9 +10,14 @@
  * Client component for drawer/search state. Receives shell data as props.
  */
 import { useEffect, useRef, useState } from "react";
-import { Search, Menu, X, Phone, ArrowRight } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Search, Menu, X, Phone, ArrowRight, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+
+/** Shared row style for the links inside the mobile drawer. */
+const DRAWER_LINK_CLASS =
+  "block rounded-lg px-4 py-2.5 text-lg font-medium text-neutral-100 hover:bg-neutral-800 transition-colors";
 
 interface StoreHeaderProps {
   shell: {
@@ -48,6 +53,8 @@ interface StoreHeaderProps {
 
 export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeaderProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // Accordion state for «دسته‌بندی کالاها» inside the mobile drawer.
+  const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const router = useRouter();
   const pathname = usePathname();
@@ -84,6 +91,13 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [categoriesOpen]);
+
+  // Single close path: every drawer link, the overlay and the X button share
+  // it, so dismissing the menu also collapses the categories accordion.
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    setMobileCategoriesOpen(false);
+  };
 
   const handleSearchSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -124,14 +138,22 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
         {/* Mobile drawer trigger */}
         <button
           type="button"
-          onClick={() => setDrawerOpen(!drawerOpen)}
+          onClick={() => {
+            if (drawerOpen) closeDrawer();
+            else setDrawerOpen(true);
+          }}
+          aria-expanded={drawerOpen}
+          aria-controls="mobile-drawer"
           className="md:hidden p-2 rounded-lg text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100 transition-colors"
           aria-label="فهرست"
         >
           <Menu size={20} />
         </button>
 
-        {/* Logo */}
+        {/* Logo — the FULL brand logo (icon + «موبوتک» wordmark) on every
+            viewport. The old split hid `logo-full.jpg` behind `hidden md:block`
+            and showed only the square icon on mobile. 3584x1184 renders ~121px
+            wide at h-10 (40px), well inside a 390px header row (no overflow). */}
         <Link
           href="/"
           className="flex items-center gap-2 md:gap-3"
@@ -144,22 +166,12 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
               className="h-10 sm:h-11 w-auto object-contain"
             />
           ) : (
-            <>
-              {/* Mobile: square icon logo */}
-              <img
-                src="/brand/logo-icon.jpg"
-                alt={shell.siteName}
-                className="h-8 w-8 md:hidden object-contain rounded-lg"
-                style={{ mixBlendMode: 'lighten' as const }}
-              />
-              {/* Desktop: full horizontal logo */}
-              <img
-                src="/brand/logo-full.jpg"
-                alt={shell.siteName}
-                className="hidden md:block h-10 sm:h-11 w-auto object-contain"
-                style={{ mixBlendMode: 'lighten' as const }}
-              />
-            </>
+            <img
+              src="/brand/logo-full.jpg"
+              alt={shell.siteName}
+              className="h-10 sm:h-11 w-auto object-contain"
+              style={{ mixBlendMode: 'lighten' as const }}
+            />
           )}
         </Link>
 
@@ -278,63 +290,119 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
         </Link>
       </nav>
 
-      {/* Mobile drawer overlay */}
-      {drawerOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center"
-          onClick={() => setDrawerOpen(false)}
-        >
+      {/* Mobile drawer — solid opaque panel: `bg-neutral-950` (AGENTS.md §5
+          #0A0A0A) fully covers the hero, so banner text can never bleed
+          through the menu. RTL: the panel slides in from the right.
+          Rendered through a portal into <body>: this header has
+          `backdrop-blur-md`, which makes it the containing block for
+          `position: fixed` descendants, so an in-header drawer would be
+          clipped to the 64px header box instead of covering the viewport. */}
+      {drawerOpen &&
+        createPortal(
           <div
-            className="absolute top-4 right-4"
-            onClick={(e) => e.stopPropagation()}
+            id="mobile-drawer"
+            className="fixed inset-0 z-50 bg-black/70"
+            onClick={closeDrawer}
           >
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(false)}
-              className="p-2 rounded-lg bg-neutral-800 text-neutral-400 hover:text-neutral-100"
-            >
-              <X size={20} />
-            </button>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="فهرست"
+            onClick={(e) => e.stopPropagation()}
+            className="absolute inset-y-0 right-0 flex w-[86%] max-w-sm flex-col border-l border-neutral-800 bg-neutral-950 shadow-2xl"
+          >
+            {/* Panel header */}
+            <div className="flex items-center justify-between gap-3 border-b border-neutral-800 px-4 py-3">
+              <span className="text-sm font-bold text-neutral-100">فهرست</span>
+              <button
+                type="button"
+                onClick={closeDrawer}
+                aria-label="بستن"
+                className="p-2 rounded-lg bg-neutral-800 text-neutral-400 hover:text-neutral-100 transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Links — every one of them closes the menu via closeDrawer() */}
+            <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1 pb-16">
+              <Link href="/" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
+                خانه
+              </Link>
+              <Link href="/products" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
+                محصولات
+              </Link>
+
+              {/* «دسته‌بندی کالاها» — expandable accordion over the SAME
+                  active categories prop used by the desktop dropdown. */}
+              {navCategories.length > 0 && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setMobileCategoriesOpen((open) => !open)}
+                    aria-expanded={mobileCategoriesOpen}
+                    aria-controls="mobile-categories"
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-4 py-2.5 text-lg font-medium transition-colors ${
+                      mobileCategoriesOpen
+                        ? "bg-yellow-400 text-neutral-950"
+                        : "text-neutral-100 hover:bg-neutral-800"
+                    }`}
+                  >
+                    دسته‌بندی کالاها
+                    <ChevronDown
+                      size={18}
+                      className={`transition-transform ${mobileCategoriesOpen ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                  {mobileCategoriesOpen && (
+                    <div
+                      id="mobile-categories"
+                      className="mt-1 mr-3 border-r border-neutral-800 pr-3 space-y-1"
+                    >
+                      {navCategories.map((cat) => (
+                        <div key={cat.id}>
+                          <Link
+                            href={`/products?category=${cat.slug}`}
+                            onClick={closeDrawer}
+                            className="block rounded-lg px-3 py-2 text-base text-neutral-200 hover:bg-neutral-800 hover:text-neutral-50 transition-colors"
+                          >
+                            {cat.name}
+                          </Link>
+                          {cat.children.length > 0 && (
+                            <div className="mr-4">
+                              {cat.children.map((child) => (
+                                <Link
+                                  key={child.id}
+                                  href={`/products?category=${child.slug}`}
+                                  onClick={closeDrawer}
+                                  className="block rounded-lg px-3 py-2 text-sm text-neutral-400 hover:bg-neutral-800 hover:text-neutral-50 transition-colors"
+                                >
+                                  {child.name}
+                                </Link>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <Link href="/blog" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
+                وبلاگ
+              </Link>
+              <Link href="/faq" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
+                سوالات متداول
+              </Link>
+              <Link href="/contact" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
+                تماس با ما
+              </Link>
+            </nav>
           </div>
-          <nav className="text-right space-y-4 px-8">
-            <Link
-              href="/"
-              onClick={() => setDrawerOpen(false)}
-              className="block px-4 py-2 rounded-lg text-lg font-medium text-neutral-100 hover:bg-neutral-800"
-            >
-              خانه
-            </Link>
-            <Link
-              href="/products"
-              onClick={() => setDrawerOpen(false)}
-              className="block px-4 py-2 rounded-lg text-lg font-medium text-neutral-100 hover:bg-neutral-800"
-            >
-              محصولات
-            </Link>
-            <Link
-              href="/blog"
-              onClick={() => setDrawerOpen(false)}
-              className="block px-4 py-2 rounded-lg text-lg font-medium text-neutral-100 hover:bg-neutral-800"
-            >
-              وبلاگ
-            </Link>
-            <Link
-              href="/faq"
-              onClick={() => setDrawerOpen(false)}
-              className="block px-4 py-2 rounded-lg text-lg font-medium text-neutral-100 hover:bg-neutral-800"
-            >
-              سوالات متداول
-            </Link>
-            <Link
-              href="/contact"
-              onClick={() => setDrawerOpen(false)}
-              className="block px-4 py-2 rounded-lg text-lg font-medium text-neutral-100 hover:bg-neutral-800"
-            >
-              تماس با ما
-            </Link>
-          </nav>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </header>
   );
 }
