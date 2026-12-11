@@ -1,7 +1,10 @@
 "use client";
 
 /**
- * HeroSlider — 16:7 rounded-3xl carousel with desktop/mobile banner support:
+ * HeroSlider — responsive rounded-3xl carousel with desktop/mobile banner support:
+ *   - Heights match the admin cropper targets: mobile `h-[320px] sm:h-[380px]`
+ *     (3:2 = 900×600 slot), tablet/desktop `md:h-[460px] lg:h-[540px]`
+ *     (1600×540 slot)
  *   - Dark RTL gradient overlay
  *   - Title, subtitle, yellow CTA button
  *   - Dots & prev/next arrows
@@ -79,10 +82,13 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
     <section className="relative w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       {/* The container owns the height: every layer inside is absolutely
           positioned, so without an explicit height the box collapsed to 0px
-          and `overflow-hidden` clipped the image entirely (black box). */}
-      <div className="relative h-[200px] md:h-[280px] overflow-hidden rounded-3xl border border-neutral-800 bg-neutral-900">
-        {/* 1) Image layer — absolute + inset-0 + w-full h-full object-cover,
-            so it always fills the box and is never hidden behind a background. */}
+          and `overflow-hidden` clipped the image entirely (black box).
+          Heights mirror the cropper output ratios (3:2 mobile, 1600×540
+          desktop) so the cropped banner always has generous breathing room. */}
+      <div className="relative h-[320px] sm:h-[380px] md:h-[460px] lg:h-[540px] overflow-hidden rounded-3xl border border-neutral-800 bg-neutral-900">
+        {/* 1) Image layer — absolute + inset-0 + object-cover object-center,
+            so it always fills the box, stays centered, and is never hidden
+            behind a background. */}
         {showImage && imageUrl ? (
           <img
             src={imageUrl}
@@ -91,7 +97,7 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
             fetchPriority="high"
             decoding="async"
             onError={() => setFailedImageId(imageId)}
-            className="absolute inset-0 z-0 w-full h-full object-cover"
+            className="absolute inset-0 z-0 w-full h-full object-cover object-center"
           />
         ) : (
           <div className="absolute inset-0 z-0 bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900" />
@@ -104,7 +110,7 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
         {/* 3) Content — above the overlay, never below the image. */}
         <div className="relative z-20 h-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col justify-center pt-4 md:pt-8">
           <div className="max-w-2xl">
-            <h1 className="text-2xl md:text-3xl font-bold text-neutral-50 mb-2 leading-tight">
+            <h1 className="text-2xl md:text-3xl font-bold text-neutral-50 mb-2 leading-tight line-clamp-2">
               {current.title}
             </h1>
             {current.description && (

@@ -7,14 +7,19 @@
  * Flow (AGENTS.md §4 — no server round-trip until the pixels are final):
  *   1. The admin picks an image (Media Library) → this modal opens with the
  *      aspect ratio locked to the target banner slot:
- *        · desktop → 1600 / 380, output 1600×380
- *        · mobile  →  800 / 400, output  800×400
- *   2. Drag-to-pan + zoom slider position the crop window over the image.
- *      A dashed overlay marks the SAFE AREA on the physical right side —
- *      where the Persian hero title/CTA is rendered (RTL).
- *   3. Confirm → the visible region is drawn to an HTML5 <canvas> at the
- *      exact output size and exported as compressed `image/webp`
- *      (quality 0.85, `image/jpeg` fallback when WebP is unsupported).
+ *        · desktop → 1600 / 540, output 1600×540
+ *        · mobile  →  900 / 600, output  900×600
+ *   2. Drag-to-pan + zoom slider (25٪–300٪) position the crop window over the
+ *      image, and a fit-mode toggle switches between
+ *      «پر کردن کل کادر» (cover — fills the frame, may crop) and
+ *      «نمایش کامل (بدون برش)» (contain — the whole photo stays visible,
+ *      letterboxed on the dark stage). A dashed overlay marks the SAFE AREA
+ *      on the physical right side — where the Persian hero title/CTA is
+ *      rendered (RTL).
+ *   3. Confirm → the EXACT preview (fit mode, zoom and pan) is drawn to an
+ *      HTML5 <canvas> at the output size and exported as compressed
+ *      `image/webp` (quality 0.92, `imageSmoothingQuality: "high"`,
+ *      `image/jpeg` fallback when WebP is unsupported).
  *   4. The resulting File is uploaded to `/api/admin/media/upload` and only
  *      the permanent `fileId` is handed back — never a raw URL (AGENTS.md §2).
  *
@@ -53,10 +58,20 @@ interface BannerCropModalProps {
   onCropped: (asset: CroppedBannerAsset) => void;
 }
 
-const ZOOM_MIN = 1;
-const ZOOM_MAX = 4;
+const ZOOM_MIN = 0.25;
+const ZOOM_MAX = 3;
+/** Zoom level the reset button returns to — the mode's natural fit. */
+const ZOOM_DEFAULT = 1;
 /** Share of the crop window (physical right edge) reserved for Persian text. */
 const SAFE_AREA_RATIO = 0.45;
+
+/**
+ * How the image fits the crop frame at zoom 1:
+ *  - `cover`   — «پر کردن کل کادر»: fills the whole frame, edges may crop.
+ *  - `contain` — «نمایش کامل (بدون برش)»: the entire photo stays visible,
+ *                letterboxed on the stage's black background.
+ */
+type FitMode = "cover" | "contain";
 
 interface Offset {
   x: number;
@@ -97,7 +112,8 @@ export function BannerCropModal({
   const [stage, setStage] = useState({ w: 0, h: 0 });
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [loadError, setLoadError] = useState(false);
-  const [zoom, setZoom] = useState(ZOOM_MIN);
+  const [zoom, setZoom] = useState(ZOOM_DEFAULT);
+  const [fitMode, setFitMode] = useState<FitMode>("cover");
   const [offset, setOffset] = useState<Offset>({ x: 0, y: 0 });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -136,11 +152,15 @@ export function BannerCropModal({
   // ---- Geometry (pure, derived during render) ----------------------------
   const naturalW = image?.naturalWidth ?? 0;
   const naturalH = image?.naturalHeight ?? 0;
-  // Cover-fit: at zoom 1 the image fully covers the stage.
-  const baseScale =
-    naturalW > 0 && naturalH > 0 && stage.w > 0 && stage.h > 0
-      ? Math.max(stage.w / naturalW, stage.h / naturalH)
-      : 0;
+  /** Fit scale of the image for a given mode (0 while measuring/loading). */
+  function baseScaleFor(mode: FitMode): number {
+    if (!(naturalW > 0 && naturalH > 0 && stage.w > 0 && stage.h > 0)) return 0;
+    return mode === "contain"
+      ? Math.min(stage.w / naturalW, stage.h / naturalH) // whole photo fits
+      : Math.max(stage.w / naturalW, stage.h / naturalH); // fills the frame
+  }
+  // At zoom 1 the image fits the stage according to the active fit mode.
+  const baseScale = baseScaleFor(fitMode);
   const scale = baseScale * zoom;
   const dispW = naturalW * scale;
   const dispH = naturalH * scale;
@@ -193,8 +213,21 @@ export function BannerCropModal({
     setZoom(next);
   }
 
+  /** Switching fit mode changes the base scale → re-clamp the pan offset. */
+  function handleFitModeChange(next: FitMode) {
+    if (next === fitMode) return;
+    const nextScale = baseScaleFor(next) * zoom;
+    const nextMaxDx = Math.max(0, (naturalW * nextScale - stage.w) / 2);
+    const nextMaxDy = Math.max(0, (naturalH * nextScale - stage.h) / 2);
+    setOffset({
+      x: clamp(offset.x, -nextMaxDx, nextMaxDx),
+      y: clamp(offset.y, -nextMaxDy, nextMaxDy),
+    });
+    setFitMode(next);
+  }
+
   function resetView() {
-    setZoom(ZOOM_MIN);
+    setZoom(ZOOM_DEFAULT);
     setOffset({ x: 0, y: 0 });
   }
 
@@ -212,16 +245,28 @@ export function BannerCropModal({
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
 
-      // Visible region in natural-image pixels.
-      const sx = clamp(((dispW - stage.w) / 2 - dx) / scale, 0, naturalW);
-      const sy = clamp(((dispH - stage.h) / 2 - dy) / scale, 0, naturalH);
-      const sw = Math.min(stage.w / scale, naturalW - sx);
-      const sh = Math.min(stage.h / scale, naturalH - sy);
-      ctx.drawImage(image, sx, sy, sw, sh, 0, 0, outputWidth, outputHeight);
+      // Background = the stage's own black, so letterbox bars (contain mode /
+      // zoom below cover) export exactly as previewed.
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, outputWidth, outputHeight);
+
+      // WYSIWYG composite: the stage is aspect-locked to the output ratio,
+      // so one factor maps stage → canvas. Drawing the whole displayed image
+      // (positioned exactly as in the preview) clipped to the frame is
+      // correct for cover AND contain at any zoom/pan — unlike a source-rect
+      // crop, it can never stretch or misalign when the image is smaller
+      // than the frame.
+      const k = outputWidth / stage.w;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, outputWidth, outputHeight);
+      ctx.clip();
+      ctx.drawImage(image, left * k, top * k, dispW * k, dispH * k);
+      ctx.restore();
 
       const mime = supportsWebp(canvas) ? "image/webp" : "image/jpeg";
       const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, mime, 0.85),
+        canvas.toBlob(resolve, mime, 0.92),
       );
       if (!blob) throw new Error("خروجی تصویر ساخته نشد؛ مرورگر دیگری را امتحان کنید");
 
@@ -326,11 +371,49 @@ export function BannerCropModal({
               </span>
             </div>
           </div>
+
+          {/* Fit mode: fill the frame (cover) vs show the whole photo (contain) */}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="shrink-0 text-xs text-neutral-400">حالت نمایش</span>
+            <div
+              role="group"
+              aria-label="حالت نمایش تصویر"
+              className="flex overflow-hidden rounded-lg border border-neutral-700"
+            >
+              <button
+                type="button"
+                onClick={() => handleFitModeChange("cover")}
+                aria-pressed={fitMode === "cover"}
+                disabled={busy}
+                className={`px-3 py-1.5 text-xs transition-colors disabled:opacity-50 ${
+                  fitMode === "cover"
+                    ? "bg-yellow-400 text-neutral-950 font-semibold"
+                    : "bg-neutral-900 text-neutral-300 hover:text-yellow-400"
+                }`}
+              >
+                پر کردن کل کادر
+              </button>
+              <button
+                type="button"
+                onClick={() => handleFitModeChange("contain")}
+                aria-pressed={fitMode === "contain"}
+                disabled={busy}
+                className={`px-3 py-1.5 text-xs transition-colors border-r border-neutral-700 disabled:opacity-50 ${
+                  fitMode === "contain"
+                    ? "bg-yellow-400 text-neutral-950 font-semibold"
+                    : "bg-neutral-900 text-neutral-300 hover:text-yellow-400"
+                }`}
+              >
+                نمایش کامل (بدون برش)
+              </button>
+            </div>
+          </div>
         </div>
 
         <p className="text-xs text-neutral-400 leading-6">
           تصویر را بکشید تا ناحیهٔ موردنظر داخل قاب بیفتد. سمت راست قاب برای
-          عنوان و دکمهٔ فارسی رزرو شده است.
+          عنوان و دکمهٔ فارسی رزرو شده است. با «نمایش کامل (بدون برش)» همهٔ
+          تصویر دیده می‌شود و با «پر کردن کل کادر» قاب به‌طور کامل پر می‌شود.
         </p>
 
         <div className="flex items-center gap-3">
@@ -365,7 +448,7 @@ export function BannerCropModal({
             خروجی: {toPersianDigits(outputWidth)}×{toPersianDigits(outputHeight)}
           </span>
           <span className="rounded bg-neutral-800 px-2 py-0.5">
-            WebP · کیفیت {toPersianDigits(85)}٪
+            WebP · کیفیت {toPersianDigits(92)}٪
           </span>
         </div>
 

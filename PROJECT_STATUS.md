@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-12-11 (Admin Media Library: reference-safe single/bulk delete + best-effort Telegram cleanup).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-12-11 (Storefront hero banner heights + admin cropper ratios 1600×540 / 900×600 with fit-mode toggle).
 
 ## 1. Current Phase
 
@@ -615,10 +615,21 @@ Two mobile (390px) storefront issues:
   - Grid refreshes in place after every delete; no page reload.
 - **Verification (all exit 0):** `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (62 pages) · **API E2E 27/27** (401 single+bulk, upload, single delete + `telegramCleanup.deleted=1`, 404 re-delete, in-use banner image → 409 Persian with «بنرها» + usage, bulk 200 `deleted=2`, bulk-with-in-use → 409 `blockedIds` + no partial delete, unknown→404, partial→`notFound=1`, empty/100+/bad-JSON→400) · **headless-Chrome UI E2E 17/17** (bulk bar hidden initially, select 2 → dialog text → success toast → grid 3→1 + selection cleared, single delete toast → empty state, 409 toast + usage list + force checkbox + card still present + cancel closes) · regression `e2e-admin.ts` **26/26**. Temp E2E scripts deleted after the runs.
 - Commit `feat(admin-media): add safe single and bulk delete to media library` pushed to `origin/main`.
-- Notes: force-deleting an image that is still referenced intentionally keeps its Telegram copy (it keeps rendering via `/api/media/[fileId]`); QA placeholder banner images remain in the DB (owner action, see Pending); out-of-scope QA findings (contact API 400, TrashPurge 405) untouched; `QA-*.md`, `lint-out*.txt` and `appearance/page.tsx.bak` remain untracked.
+- Notes: force-deleting an image that is still referenced intentionally keeps its Telegram copy (it keeps rendering via `/api/media/[fileId]`); the owner has since deleted the last QA banner (Banner table is empty — the hero shows its designed fallback gradient); out-of-scope QA findings (contact API 400, TrashPurge 405) untouched; `QA-*.md`, `lint-out*.txt` and `appearance/page.tsx.bak` remain untracked.
+
+### Hero Banner Heights + Cropper Ratio Sync (2026-12-11)
+
+- **Storefront (`src/components/store/HeroSlider.tsx`):** hero container heights raised to match the new cropper targets — mobile `h-[320px] sm:h-[380px]` (3:2 slot), tablet `md:h-[460px]`, desktop `lg:h-[540px]` (1600×540 slot); image layer keeps `object-cover object-center`; title now `line-clamp-2` so long Persian titles can never push the subtitle/CTA out of the (overflow-hidden) box.
+- **Admin cropper (`src/components/admin/BannerCropModal.tsx`):**
+  - Targets updated: desktop `1600 / 540` → 1600×540, mobile `900 / 600` → 900×600 (wired in `appearance/page.tsx`).
+  - New **fit-mode toggle**: «پر کردن کل کادر» (cover, default) vs «نمایش کامل (بدون برش)» (contain — whole photo visible, letterboxed on the stage's black); `handleFitModeChange` re-clamps the pan offset (no setState-in-effect).
+  - Zoom range widened to **25٪–300٪** (`ZOOM_MIN 0.25` / `ZOOM_MAX 3`, reset → 100٪).
+  - Export is now a **WYSIWYG composite**: the exact preview (fit mode + zoom + pan) is drawn to the canvas at the output size with `imageSmoothingQuality: "high"`, black letterbox fill, WebP **quality 0.92** (badge shows «کیفیت ۹۲٪»).
+- **Verification (all exit 0):** `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ · `npm run build` ✓ (62 pages) · **headless-Chrome E2E 46/46** — storefront @1440: hero 540px, `<img>` present, object-cover/center, title+subtitle+CTA fully inside the box, zero horizontal overflow; @390: hero 320px, same containment/overflow checks; `/products` zero overflow at both widths; admin cropper desktop stage aspect 2.963 + «۱۶۰۰×۵۴۰» + mobile 1.500 + «۹۰۰×۶۰۰», quality badge ۹۲٪, fit toggle default=cover and switches to contain, zoom 0.25–3 range + reaches 300٪ + reset→100٪, cancel closes each modal, banner form closes unsaved. The E2E created a temporary active banner (Banner table is intentionally empty) + media asset via API and hard-deleted both in `finally` (both → 200), restoring the original state.
+- Commit `ui(hero): increase mobile and desktop banner heights and sync cropper ratios` pushed to `origin/main`.
 
 ## 3. Pending Items
 
 **All three QA Fix Phases + the Final Go/No-Go findings complete.** Project is ready for Vercel production deployment.
 
-- **[Store owner] Replace the hero banner images.** The only banner in the DB (`"ddd"`) references 1×1 QA placeholder files (`QA-1796300750822.png`, `final-test.png`, 70 bytes each), so the hero still looks like a flat box even after the layering fix. Upload a real image via admin → بنرها and set it as the desktop/mobile banner. Code path is verified working with real images (media E2E 9/9).
+- **[Store owner] Add a real hero banner.** The QA placeholder banner (`"ddd"` → 1×1 px files) has been **deleted** — the Banner table is now empty and the hero renders its designed fallback gradient. Upload a real image via admin → بنرها; the cropper now locks desktop to **1600×540** and mobile to **900×600** (WebP 0.92) matching the taller hero containers. Code path is verified working with real images (hero/cropper E2E 46/46).

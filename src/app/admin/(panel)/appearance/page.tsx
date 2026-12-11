@@ -1373,7 +1373,7 @@ export default function AppearancePage() {
             } else if (bannerActiveFilePicker) {
               // Don't assign the raw library file — route it through the
               // client-side cropper so the stored banner is exactly
-              // 1600×380 (desktop) / 800×400 (mobile), compressed WebP.
+              // 1600×540 (desktop) / 900×600 (mobile), compressed WebP.
               const cropField = bannerActiveFilePicker;
               setBannerActiveFilePicker(null);
               setBannerCrop({ field: cropField, src: mediaUrl(assets[0].fileId) });
@@ -1560,9 +1560,9 @@ export default function AppearancePage() {
           key={`${bannerCrop.field}:${bannerCrop.src}`}
           src={bannerCrop.src}
           fileKey={bannerCrop.field}
-          aspect={bannerCrop.field === "desktop" ? 1600 / 380 : 800 / 400}
-          outputWidth={bannerCrop.field === "desktop" ? 1600 : 800}
-          outputHeight={bannerCrop.field === "desktop" ? 380 : 400}
+          aspect={bannerCrop.field === "desktop" ? 1600 / 540 : 900 / 600}
+          outputWidth={bannerCrop.field === "desktop" ? 1600 : 900}
+          outputHeight={bannerCrop.field === "desktop" ? 540 : 600}
           label={bannerCrop.field === "desktop" ? "بنر دسکتاپ" : "بنر موبایل"}
           onClose={() => setBannerCrop(null)}
           onCropped={(asset) => {
