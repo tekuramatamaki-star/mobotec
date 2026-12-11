@@ -35,6 +35,12 @@ interface StoreFooterProps {
 }
 
 const ICON_MAP: Record<string, React.ElementType> = {
+  // Fallback for any social key the admin can save but this map has no glyph
+  // for (e.g. a future network). Rendering `<undefined />` crashes the whole
+  // homepage with "Element type is invalid", so a generic link icon is used
+  // instead — the anchor itself always renders.
+  LINK: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>,
+  INSTAGRAM: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" /><circle cx="12" cy="12" r="4.2" /><circle cx="17.6" cy="6.4" r="1.2" fill="currentColor" stroke="none" /></svg>,
   WHATSAPP: () => <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M22 6c0-4.4-3.6-8-8-8-1.4 0-2.7.2-4 .7C13 4.5 12.6 5 12.4 5.4c-.4-.4-.9-1-1.7-1.1-2.1-.2-4.3.3-5.7 1.4-1.2.9-2.3 2.4-2.3 4 .1.6.4 1.4 1.1 2.7 1 1.8 2.4 2.8 4.1 3.4v.6c-.3.1-.5.2-.8.2h-.1c-.2 0-.3-.1-.5-.1C3.8 15 1 12.4 1 8.4 1 4.5 4.5 1 8.4 1c1 0 1.9.3 2.7.8l1 1c1.5 1.1 3.3 2 5.4 2 2.5 0 4.8-1.2 6.1-3.2 1-1.6 1.3-3.7.9-5.4zM8.7 16.1c-.9.7-2 .9-2.9.7s-2-.3-2.7-1c-1.1-1.3-1-3 .4-4.4 1.2-1.2 2.9-1.4 4.3-.7 1.1.4 1.8 1.4 1.8 2.3 0 .5-.3 1.4-1 2.9z"/></svg>,
   TELEGRAM: () => <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M7.4 23.4c-1.2 0-2.2-.6-2.7-1.6-1.2-2.8-.4-6.3 2.2-8.5l6.8-3.6c3.4-1.8 7.1-1 9.6 2.1 2.3 2.8 1 7.6-2.7 10.9L8.2 22c-.4.3-.9.4-1.3.3z"/></svg>,
   EITAA: () => <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2c5.5 0 10 4.5 10 10s-4.5 10-10 10S2 17.5 2 12 6.5 2 12 2zm0-2a12 12 0 0 0-1 24 1 1 0 0 0 1.1-1c.1-4.2 3.4-7.9 7.9-8.3 2.1-.2 4.3 0 6 1.4v-.2c0-1.6-.8-3-2-3.9-.6-.4-1.3-.7-2-1-2.2-1-4.8-1-6.6-.1-.9.4-1.4 1-1.4 1.8 0 2.8 0 3.9.4.4.2.8.3 1.3.4v-.3c-.2-.8-.2-1.7-.1-2.5.2-1 1.2-1.8 2.1-1.9.5-.1 1-.1 1.5-.1 1.3 0 2.3.3 3.1.9.5.3.9.7 1.2 1.2.2.3.3.7.3 1.1 0 .5-.1 1-.2 1.5-.2 1-.4 2-.7 3-.2.7-.4 1.3-.7 1.9-.4.7-.9 1.3-1.5 1.8-.3.2-.7.4-1 .6-.5.3-.9.6-1.4 1-.3.2-.5.5-.8.7-.4.2-.8.5-1.1.7-.4.2-.7.5-1 .7-.4.1-.8.3-1.2.4-.5.2-1 .3-1.4.5-.4.1-.8.2-1.2.4l-.4.2c-.1.1-.1.2-.2.3s-.1.2-.1.3-.1.3-.2.4l-.1.3c-.1.2-.1.3-.2.4-.1.1-.2.3-.2.4z"/></svg>,
@@ -90,7 +96,9 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
             )}
             <div className="mt-4 flex gap-3">
               {socialLinks.map(([key, url]) => {
-                const Icon = ICON_MAP[key.toUpperCase()];
+                // Never render an undefined component: unknown keys fall back
+                // to the generic link glyph (the URL is still clickable).
+                const Icon = ICON_MAP[key.toUpperCase()] ?? ICON_MAP.LINK;
                 return (
                   <a
                     key={key}

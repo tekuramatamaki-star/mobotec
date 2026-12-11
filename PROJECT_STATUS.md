@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-12-11 (Storefront hero banner heights + admin cropper ratios 1600×540 / 900×600 with fit-mode toggle).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-12-11 (Homepage banner render fix: StoreFooter `<undefined>` crash + `revalidate=60` freshness on `/`).
 
 ## 1. Current Phase
 
@@ -628,8 +628,18 @@ Two mobile (390px) storefront issues:
 - **Verification (all exit 0):** `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ · `npm run build` ✓ (62 pages) · **headless-Chrome E2E 46/46** — storefront @1440: hero 540px, `<img>` present, object-cover/center, title+subtitle+CTA fully inside the box, zero horizontal overflow; @390: hero 320px, same containment/overflow checks; `/products` zero overflow at both widths; admin cropper desktop stage aspect 2.963 + «۱۶۰۰×۵۴۰» + mobile 1.500 + «۹۰۰×۶۰۰», quality badge ۹۲٪, fit toggle default=cover and switches to contain, zoom 0.25–3 range + reaches 300٪ + reset→100٪, cancel closes each modal, banner form closes unsaved. The E2E created a temporary active banner (Banner table is intentionally empty) + media asset via API and hard-deleted both in `finally` (both → 200), restoring the original state.
 - Commit `ui(hero): increase mobile and desktop banner heights and sync cropper ratios` pushed to `origin/main`.
 
+### Active Banners Not Rendering on Homepage — Root-Cause Fix (2026-12-11)
+
+- **Symptom:** the two active banners created in admin → ظاهر («به موبوتک خوش آمدید», «گجت های موبوتک») never appeared on `/`; the hero showed only the fallback gradient.
+- **Diagnosis (read-only probes first):** the DB rows were correct (`isActive: true`, no date window, both `desktopFileId`+`mobileFileId` set), `getActiveBanners()` and `HeroSlider` were correct, and every banner mutation already called `revalidatePath("/")`. The real failure was **`/` throwing during (re)generation**: `Error: Element type is invalid … got: undefined` (digest `2735213508`). Bisecting the render (dev server, temporary edits reverted) isolated it to **`src/components/store/StoreFooter.tsx`**: `const Icon = ICON_MAP[key.toUpperCase()]` rendered `<Icon />` with **no fallback**, and the admin-saved `footerSocialLinks.instagram` has no `INSTAGRAM` key → `<undefined />` → the whole homepage render crashed → regeneration failed → the stale build-time HTML (predating the banners) kept being served, so banners "never rendered" even though `revalidatePath` fired correctly.
+- **Fix 1 — `src/components/store/StoreFooter.tsx`:** added `INSTAGRAM` + generic `LINK` glyphs to `ICON_MAP` and the lookup now falls back (`?? ICON_MAP.LINK`) so an unknown social key can never crash the page again (anchor always renders, clickable).
+- **Fix 2 — `src/app/(store)/page.tsx`:** `export const revalidate = 60` — belt-and-braces time-based revalidation so `/` can be at most 60s stale on Vercel even if a future mutation path forgets `revalidatePath("/")` (existing mutation calls unchanged).
+- **Verification:** dev `/` → **200** with both banner titles + `/api/media/CAAC…` slide image + Instagram anchor with SVG icon; `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ · `npm run build` ✓ (62 pages, `/` → Revalidate 1m) · prod `next start` → `/` **200** with both banner titles, both banners' media fileIds and the Instagram anchor.
+- Commit `fix(banners): resolve active banners not rendering on homepage` pushed to `origin/main`.
+- Note: another agent was concurrently editing admin/media files; those were left untouched — only `StoreFooter.tsx`, `(store)/page.tsx` and this file were committed.
+
 ## 3. Pending Items
 
 **All three QA Fix Phases + the Final Go/No-Go findings complete.** Project is ready for Vercel production deployment.
 
-- **[Store owner] Add a real hero banner.** The QA placeholder banner (`"ddd"` → 1×1 px files) has been **deleted** — the Banner table is now empty and the hero renders its designed fallback gradient. Upload a real image via admin → بنرها; the cropper now locks desktop to **1600×540** and mobile to **900×600** (WebP 0.92) matching the taller hero containers. Code path is verified working with real images (hero/cropper E2E 46/46).
+- **[Store owner] Hero banners are live.** The owner has uploaded two active banners («به موبوتک خوش آمدید», «گجت های موبوتک») via admin → بنرها and they now render on `/` (homepage render crash fixed — see *Active Banners Not Rendering on Homepage*). The cropper locks desktop to **1600×540** and mobile to **900×600** (WebP 0.92) matching the taller hero containers.

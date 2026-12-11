@@ -46,6 +46,19 @@ import { getGlobalSeo } from "@/services/db/seo";
 const FALLBACK_TITLE = "موبوتک | فروشگاه موبایل و لوازم جانبی";
 const FALLBACK_DESCRIPTION = "فروشگاه موبایل، تبلت و لوازم جانبی موبوتک";
 
+/**
+ * Homepage freshness strategy.
+ *
+ * `/` is a data-driven page (banners, categories, products…). It is
+ * prerendered statically, so it MUST NOT be allowed to go stale:
+ *   - every banner mutation already calls `revalidatePath("/")`
+ *     (create / update / toggle / reorder / delete), and
+ *   - this time-based revalidation is the safety net for any mutation path
+ *     that ever forgets to revalidate — the homepage can be at most
+ *     60 seconds behind the database.
+ */
+export const revalidate = 60;
+
 export async function generateMetadata(): Promise<Metadata> {
   let description = FALLBACK_DESCRIPTION;
   try {
