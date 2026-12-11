@@ -277,6 +277,9 @@ export function BannerCropModal({
 
       const form = new FormData();
       form.append("files", file);
+      // Derived banner crop: never insert a Media Library row so auto-cropped
+      // variants never clutter the Media Library grid or Media Picker modal.
+      form.append("saveToLibrary", "false");
       const response = await fetch("/api/admin/media/upload", {
         method: "POST",
         body: form,
