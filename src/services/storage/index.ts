@@ -34,3 +34,32 @@ export function getStorageProvider(
   }
   return provider;
 }
+
+/** Outcome of {@link safeDeleteStoredFile}. */
+export type FileCleanupStatus = "deleted" | "skipped" | "failed";
+
+/**
+ * Best-effort remote cleanup for a file whose DB record is being removed
+ * (media library delete). NEVER throws: Telegram only allows `deleteMessage`
+ * for 48h and may reject for other reasons, so a remote failure must never
+ * prevent the PostgreSQL delete from succeeding — it is only logged.
+ *
+ * @param fileId    Permanent provider id (safe to log — never a URL/token).
+ * @param messageId Provider container id stored at upload time; when absent
+ *                  there is nothing to delete against, so the call is skipped.
+ */
+export async function safeDeleteStoredFile(
+  fileId: string,
+  options: { messageId?: bigint | null } = {},
+): Promise<FileCleanupStatus> {
+  if (options.messageId == null) return "skipped";
+  if (typeof storage.deleteFile !== "function") return "skipped";
+  try {
+    await storage.deleteFile(fileId, { messageId: options.messageId });
+    return "deleted";
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "unknown error";
+    console.warn(`[storage] best-effort cleanup skipped for ${fileId}: ${detail}`);
+    return "failed";
+  }
+}

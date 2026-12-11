@@ -26,6 +26,8 @@ interface TelegramApiResponse<T> {
 }
 
 interface TelegramMessage {
+  /** `sendDocument` result id — kept for best-effort `deleteMessage` cleanup. */
+  message_id?: number;
   document?: { file_id?: string };
   /**
    * Telegram classifies `.webp` uploads as stickers: `sendDocument` still
@@ -112,12 +114,58 @@ export const telegramStorage: StorageProvider = {
       );
     }
 
+    // Channel post id — stored by the caller so the message (and with it the
+    // file) can later be removed best-effort. Not a secret, but not a URL
+    // either; it is meaningless without the bot token.
+    const rawMessageId = payload.result?.message_id;
+    const messageId =
+      typeof rawMessageId === "number" && Number.isSafeInteger(rawMessageId)
+        ? BigInt(rawMessageId)
+        : null;
+
     // Only the permanent reference leaves this module - never a URL.
-    return { provider: "telegram", fileId };
+    return { provider: "telegram", fileId, messageId };
   },
 
-  // `deleteFile` is intentionally NOT implemented: the Bot API cannot delete a
-  // file by `file_id` (files are only removable together with their message,
-  // and we deliberately store no message_id). The optional interface member
-  // keeps this omission type-safe for callers using `deleteFile?.(fileId)`.
+  /**
+   * Best-effort removal: Telegram cannot delete a file by `file_id`, only the
+   * message that carries it — hence the required `messageId`. Telegram also
+   * refuses `deleteMessage` for posts older than 48h; that error is thrown
+   * (secret-free) so the caller can log it and carry on with the DB delete.
+   */
+  async deleteFile(_fileId, context) {
+    const messageId = context?.messageId;
+    if (messageId == null) return; // nothing to delete against
+
+    const { TELEGRAM_BOT_TOKEN: token, TELEGRAM_CHANNEL_ID: chatId } = getEnv();
+
+    let payload: TelegramApiResponse<{ message_id?: number }>;
+    try {
+      const response = await fetch(`${TELEGRAM_API_BASE}/bot${token}/deleteMessage`, {
+        method: "POST",
+        body: new URLSearchParams({
+          chat_id: chatId,
+          message_id: String(messageId),
+        }),
+      });
+      payload = (await response.json()) as TelegramApiResponse<{ message_id?: number }>;
+    } catch (error) {
+      throw toSafeError(
+        "Telegram storage: network error while deleting message",
+        error,
+        token,
+      );
+    }
+
+    if (!payload.ok) {
+      const code = payload.error_code ? ` [code ${payload.error_code}]` : "";
+      const description = payload.description ?? "unknown Telegram error";
+      throw new Error(
+        redactSecrets(
+          `Telegram storage: deleteMessage failed${code}: ${description}`,
+          token,
+        ),
+      );
+    }
+  },
 };

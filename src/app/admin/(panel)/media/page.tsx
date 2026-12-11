@@ -11,10 +11,19 @@
  * - File size/dimensions in Persian digits
  * - Copy URL button
  * - Safe delete with confirmation modal (usage check via 409 response)
+ * - Multi-select checkboxes + bulk delete (reference-safe, same 409 rules)
+ * - Persian toast feedback (replaces browser `alert()`)
  * - Pagination
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Search, UploadCloud, Copy, Trash2, AlertTriangle } from "lucide-react";
+import {
+  Search,
+  UploadCloud,
+  Copy,
+  Trash2,
+  AlertTriangle,
+  CheckCircle2,
+} from "lucide-react";
 
 import { formatBytes, formatDimensions, mediaUrl } from "@/lib/media";
 import { toPersianDigits } from "@/lib/persian";
@@ -44,6 +53,13 @@ interface ListResponse {
 
 const PAGE_SIZE = 24;
 
+interface UsageReport {
+  total: number;
+  references: { module: string; count: number }[];
+}
+
+type ToastState = { kind: "success" | "error"; message: string } | null;
+
 export default function MediaPage() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -60,15 +76,36 @@ export default function MediaPage() {
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [deleteUsage, setDeleteUsage] = useState<{ total: number; references: { module: string; count: number }[] } | null>(null);
+  const [deleteUsage, setDeleteUsage] = useState<UsageReport | null>(null);
   const [forceDelete, setForceDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  // Debounced search (300 ms)
+  // Multi-select + bulk delete
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkModalOpen, setBulkModalOpen] = useState(false);
+  const [bulkUsage, setBulkUsage] = useState<UsageReport | null>(null);
+  const [bulkForce, setBulkForce] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+
+  // Local Persian toast (no toast system exists in the repo yet)
+  const [toast, setToast] = useState<ToastState>(null);
+
+  function showToast(kind: "success" | "error", message: string) {
+    setToast({ kind, message });
+  }
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  // Debounced search (300 ms) — also resets paging + selection together
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setSearch(searchInput.trim());
       setPage(1);
+      setSelected(new Set());
     }, 300);
     return () => window.clearTimeout(timer);
   }, [searchInput]);
@@ -148,30 +185,100 @@ export default function MediaPage() {
       if (!response.ok) {
         if (response.status === 409 && payload.usage) {
           setDeleteUsage(payload.usage);
+          showToast("error", payload.error ?? "این تصویر در حال استفاده است و قابل حذف نیست");
           return; // Keep modal open to show usage
         }
         throw new Error(payload.error ?? "حذف رسانه ناموفق بود");
       }
       setDeleteModalOpen(false);
       setDeletingId(null);
+      setDeleteUsage(null);
+      setForceDelete(false);
+      setSelected((prev) => {
+        const next = new Set(prev);
+        next.delete(deletingId);
+        return next;
+      });
+      showToast(
+        "success",
+        payload.telegramCleanup?.failed > 0
+          ? "رسانه حذف شد؛ حذف کپی تلگرام انجام نشد"
+          : "رسانه حذف شد",
+      );
       await load();
     } catch (err) {
-      if (!deleteUsage) {
-        // Only set error if we didn't already show usage
-        alert(err instanceof Error ? err.message : "حذف رسانه ناموفق بود");
-      }
+      showToast("error", err instanceof Error ? err.message : "حذف رسانه ناموفق بود");
     } finally {
       setDeleting(false);
+    }
+  }
+
+  function toggleSelect(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleSelectAll() {
+    const pageIds = items.map((asset) => asset.id);
+    const allSelected = pageIds.length > 0 && pageIds.every((id) => selected.has(id));
+    setSelected(allSelected ? new Set() : new Set(pageIds));
+  }
+
+  function handlePageChange(nextPage: number) {
+    setPage(nextPage);
+    setSelected(new Set());
+  }
+
+  async function confirmBulkDelete() {
+    if (selected.size === 0) return;
+    setBulkDeleting(true);
+    try {
+      const response = await fetch("/api/admin/media", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: [...selected], force: bulkForce }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        if (response.status === 409 && payload.usage) {
+          setBulkUsage(payload.usage);
+          showToast("error", payload.error ?? "برخی تصاویر در حال استفاده است و قابل حذف نیست");
+          return; // Keep modal open to show usage + force option
+        }
+        throw new Error(payload.error ?? "حذف رسانه‌ها ناموفق بود");
+      }
+      setBulkModalOpen(false);
+      setBulkUsage(null);
+      setBulkForce(false);
+      setSelected(new Set());
+      const deletedCount = Number(payload.deleted ?? 0);
+      const notFound = Number(payload.notFound ?? 0);
+      showToast(
+        "success",
+        `${toPersianDigits(deletedCount)} رسانه حذف شد` +
+          (notFound > 0 ? ` (${toPersianDigits(notFound)} مورد یافت نشد)` : ""),
+      );
+      await load();
+    } catch (err) {
+      showToast("error", err instanceof Error ? err.message : "حذف رسانه‌ها ناموفق بود");
+    } finally {
+      setBulkDeleting(false);
     }
   }
 
   async function copyUrl(fileId: string) {
     const url = `${window.location.origin}${mediaUrl(fileId)}`;
     await navigator.clipboard.writeText(url);
-    alert("لینک کپی شد");
+    showToast("success", "لینک کپی شد");
   }
 
   const items = data?.items ?? [];
+  const pageIds = items.map((asset) => asset.id);
+  const allSelected = pageIds.length > 0 && pageIds.every((id) => selected.has(id));
 
   return (
     <div className="space-y-6">
@@ -257,6 +364,7 @@ export default function MediaPage() {
             onChange={(event) => {
               setCategory(event.target.value);
               setPage(1);
+              setSelected(new Set());
             }}
             className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[180px]"
           >
@@ -272,6 +380,48 @@ export default function MediaPage() {
           {data ? toPersianDigits(data.total) : "—"} مورد
         </span>
       </div>
+
+      {/* Multi-select bar */}
+      {items.length > 0 && (
+        <div className="bg-neutral-900 border border-neutral-800 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <label className="flex items-center gap-2 cursor-pointer text-sm text-neutral-300 select-none">
+            <input
+              type="checkbox"
+              aria-label="انتخاب همه موارد این صفحه"
+              checked={allSelected}
+              onChange={toggleSelectAll}
+              className="w-4 h-4 rounded border-neutral-600 bg-neutral-950 text-yellow-400 focus:ring-yellow-400"
+            />
+            انتخاب همه
+          </label>
+          {selected.size > 0 && (
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-neutral-400">
+                {toPersianDigits(selected.size)} مورد انتخاب شده
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setBulkUsage(null);
+                  setBulkForce(false);
+                  setBulkModalOpen(true);
+                }}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-neutral-50 font-semibold text-sm transition-colors"
+              >
+                <Trash2 size={15} />
+                حذف موارد انتخاب‌شده
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelected(new Set())}
+                className="px-3 py-2 rounded-lg border border-neutral-700 hover:border-neutral-500 text-neutral-300 text-sm transition-colors"
+              >
+                لغو انتخاب
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {error && (
         <div className="p-3 rounded-lg bg-red-900/20 border border-red-800 text-red-400 text-sm">
@@ -291,12 +441,24 @@ export default function MediaPage() {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
           {items.map((asset) => {
             const dimensions = formatDimensions(asset.width, asset.height);
+            const isSelected = selected.has(asset.id);
             return (
               <div
                 key={asset.id}
-                className="group relative bg-neutral-900 border border-neutral-800 rounded-lg overflow-hidden"
+                className={`group relative bg-neutral-900 border rounded-lg overflow-hidden transition-shadow ${
+                  isSelected
+                    ? "border-yellow-400 ring-1 ring-yellow-400/60"
+                    : "border-neutral-800"
+                }`}
               >
                 <div className="relative bg-neutral-950">
+                  <input
+                    type="checkbox"
+                    aria-label={`انتخاب ${asset.filename}`}
+                    checked={isSelected}
+                    onChange={() => toggleSelect(asset.id)}
+                    className="absolute top-2 right-2 z-10 w-4 h-4 rounded border-neutral-600 bg-neutral-950/90 text-yellow-400 focus:ring-yellow-400 cursor-pointer"
+                  />
                   <img
                     src={mediaUrl(asset.fileId)}
                     alt={asset.altText ?? asset.filename}
@@ -345,7 +507,7 @@ export default function MediaPage() {
       <Pagination
         page={data?.page ?? 1}
         totalPages={data?.totalPages ?? 1}
-        onChange={setPage}
+        onChange={handlePageChange}
         total={data?.total}
       />
 
@@ -396,6 +558,75 @@ export default function MediaPage() {
         pending={deleting}
         onConfirm={confirmDelete}
       />
+
+      {/* Bulk Delete Confirmation Modal */}
+      <ConfirmDialog
+        open={bulkModalOpen}
+        onClose={() => {
+          setBulkModalOpen(false);
+          setBulkUsage(null);
+          setBulkForce(false);
+        }}
+        title="حذف گروهی رسانه‌ها"
+        message={
+          <>
+            {bulkUsage ? (
+              <>
+                <AlertTriangle className="text-yellow-400 mb-2" size={24} />
+                <p className="mb-2">
+                  <strong>{toPersianDigits(bulkUsage.total)}</strong> مورد از تصاویر انتخاب‌شده همچنان در موارد زیر استفاده شده است:
+                </p>
+                <ul className="list-disc list-inside text-sm text-neutral-400 space-y-1 mb-4">
+                  {bulkUsage.references.map((ref) => (
+                    <li key={ref.module}>
+                      {ref.module}: {toPersianDigits(ref.count)}
+                    </li>
+                  ))}
+                </ul>
+                <label htmlFor="media-bulk-force-delete" className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    id="media-bulk-force-delete"
+                    type="checkbox"
+                    checked={bulkForce}
+                    onChange={(e) => setBulkForce(e.target.checked)}
+                    className="w-4 h-4 rounded border-neutral-700 text-yellow-400 focus:ring-yellow-400"
+                  />
+                  <span className="text-sm text-neutral-300">تایید حذف با علم به مراجع (force)</span>
+                </label>
+              </>
+            ) : (
+              <p>
+                آیا از حذف <strong>{toPersianDigits(selected.size)}</strong> رسانه انتخاب‌شده اطمینان دارید؟ این عملیات قابل بازگشت نیست.
+              </p>
+            )}
+          </>
+        }
+        confirmLabel="حذف"
+        cancelLabel="انصراف"
+        danger={true}
+        pending={bulkDeleting}
+        onConfirm={confirmBulkDelete}
+      />
+
+      {/* Persian toast feedback */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed top-4 left-1/2 -translate-x-1/2 z-[150] flex items-center gap-2 px-4 py-3 rounded-lg border shadow-xl text-sm max-w-[90vw] ${
+            toast.kind === "success"
+              ? "bg-neutral-900 border-yellow-400/60 text-neutral-100"
+              : "bg-neutral-900 border-red-700 text-red-300"
+          }`}
+        >
+          {toast.kind === "success" ? (
+            <CheckCircle2 size={16} className="text-yellow-400 shrink-0" />
+          ) : (
+            <AlertTriangle size={16} className="text-red-400 shrink-0" />
+          )}
+          <span className="truncate">{toast.message}</span>
+        </div>
+      )}
     </div>
   );
 }

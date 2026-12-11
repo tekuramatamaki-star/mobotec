@@ -123,7 +123,7 @@ export async function POST(request: NextRequest) {
 
     // 2) Upload to storage (server-side credentials only).
     let buffer: Buffer;
-    let uploaded: { provider: string; fileId: string };
+    let uploaded: { provider: string; fileId: string; messageId?: bigint | null };
     try {
       buffer = Buffer.from(await file.arrayBuffer());
       uploaded = await storage.uploadFile(buffer, file.name, mime);
@@ -142,6 +142,7 @@ export async function POST(request: NextRequest) {
     const asset = await createMediaAsset({
       storageProvider: uploaded.provider,
       fileId: uploaded.fileId,
+      messageId: uploaded.messageId ?? null,
       filename: file.name,
       mimeType: mime,
       sizeBytes: file.size,

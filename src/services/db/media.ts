@@ -7,6 +7,7 @@
  * Products, Categories or Brands.
  */
 import { getPrisma } from "@/lib/prisma";
+import { safeDeleteStoredFile } from "@/services/storage";
 
 import { logActivity } from "./activity";
 import { searchVariants } from "./search";
@@ -47,8 +48,27 @@ type MediaAssetRow = {
   createdAt: Date;
 };
 
+/**
+ * Maps a `MediaAsset` row to its JSON-safe DTO.
+ *
+ * Fields are picked explicitly: the row now carries `messageId: BigInt`
+ * (never serialized — BigInt breaks `JSON.stringify`) and any future
+ * internal column must not leak into API responses either.
+ */
 export function toMediaDto(row: MediaAssetRow): MediaAssetDto {
-  return { ...row, createdAt: row.createdAt.toISOString() };
+  return {
+    id: row.id,
+    fileId: row.fileId,
+    storageProvider: row.storageProvider,
+    filename: row.filename,
+    mimeType: row.mimeType,
+    sizeBytes: row.sizeBytes,
+    width: row.width,
+    height: row.height,
+    altText: row.altText,
+    category: row.category,
+    createdAt: row.createdAt.toISOString(),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -67,33 +87,126 @@ export interface MediaUsageReport {
 }
 
 /**
- * Counts ACTIVE references to a `fileId` across ProductImage (non-deleted
- * products), Category.imageFileId and Brand.logoFileId.
+ * Counts ACTIVE references to one or more `fileId`s across:
+ *   ProductImage (non-deleted products) · Category.imageFileId ·
+ *   Brand.logoFileId · Banner desktop/mobile · Article.coverFileId (blog) ·
+ *   SiteSetting JSON (logo / favicon / hero images — draft AND published).
+ *
+ * One query set covers every id (groupBy / findMany), so bulk deletes stay
+ * cheap. Returns a Map keyed by fileId; unknown ids get an empty report.
  */
-export async function checkMediaUsage(fileId: string): Promise<MediaUsageReport> {
+export async function checkMediaUsageFor(
+  fileIds: string[],
+): Promise<Map<string, MediaUsageReport>> {
+  const reports = new Map<string, MediaUsageReport>();
+  for (const fileId of fileIds) reports.set(fileId, { total: 0, references: [] });
+  if (fileIds.length === 0) return reports;
+
+  const add = (fileId: string | null | undefined, module: string, count: number) => {
+    if (!fileId || count <= 0) return;
+    const report = reports.get(fileId);
+    if (!report) return;
+    report.references.push({ module, count });
+    report.total += count;
+  };
+
   const prisma = getPrisma();
-  const [productImages, categories, brands] = await Promise.all([
-    prisma.productImage.count({
-      where: { fileId, product: { deletedAt: null } },
-    }),
-    prisma.category.count({
-      where: { imageFileId: fileId, deletedAt: null },
-    }),
-    prisma.brand.count({
-      where: { logoFileId: fileId, deletedAt: null },
-    }),
-  ]);
+  const [productImages, categories, brands, articles, banners, settings] =
+    await Promise.all([
+      prisma.productImage.groupBy({
+        by: ["fileId"],
+        where: { fileId: { in: fileIds }, product: { deletedAt: null } },
+        _count: { _all: true },
+      }),
+      prisma.category.groupBy({
+        by: ["imageFileId"],
+        where: { imageFileId: { in: fileIds }, deletedAt: null },
+        _count: { _all: true },
+      }),
+      prisma.brand.groupBy({
+        by: ["logoFileId"],
+        where: { logoFileId: { in: fileIds }, deletedAt: null },
+        _count: { _all: true },
+      }),
+      prisma.article.groupBy({
+        by: ["coverFileId"],
+        where: { coverFileId: { in: fileIds }, deletedAt: null },
+        _count: { _all: true },
+      }),
+      prisma.banner.findMany({
+        where: {
+          OR: [{ desktopFileId: { in: fileIds } }, { mobileFileId: { in: fileIds } }],
+        },
+        select: { desktopFileId: true, mobileFileId: true },
+      }),
+      prisma.siteSetting.findMany({
+        select: { draftValue: true, publishedValue: true },
+      }),
+    ]);
 
-  const references: MediaUsageReference[] = [
-    { module: "محصولات", count: productImages },
-    { module: "دسته‌بندی‌ها", count: categories },
-    { module: "برندها", count: brands },
-  ].filter((ref) => ref.count > 0);
+  for (const row of productImages) add(row.fileId, "محصولات", row._count._all);
+  for (const row of categories) add(row.imageFileId, "دسته‌بندی‌ها", row._count._all);
+  for (const row of brands) add(row.logoFileId, "برندها", row._count._all);
+  for (const row of articles) add(row.coverFileId, "مقالات و وبلاگ", row._count._all);
+  for (const banner of banners) {
+    add(banner.desktopFileId, "بنرها", 1);
+    add(banner.mobileFileId, "بنرها", 1);
+  }
+  // Settings hold image ids inside free-form JSON (logo, favicon, hero…).
+  for (const setting of settings) {
+    for (const fileId of fileIds) {
+      if (
+        jsonContainsFileId(setting.draftValue, fileId) ||
+        jsonContainsFileId(setting.publishedValue, fileId)
+      ) {
+        add(fileId, "تنظیمات سایت", 1);
+      }
+    }
+  }
 
+  return reports;
+}
+
+/** Single-file convenience wrapper around {@link checkMediaUsageFor}. */
+export async function checkMediaUsage(fileId: string): Promise<MediaUsageReport> {
+  const reports = await checkMediaUsageFor([fileId]);
+  return reports.get(fileId) ?? { total: 0, references: [] };
+}
+
+/** Recursively looks for `fileId` inside a settings JSON value. */
+function jsonContainsFileId(value: unknown, fileId: string): boolean {
+  if (typeof value === "string") return value.includes(fileId);
+  if (Array.isArray(value)) return value.some((item) => jsonContainsFileId(item, fileId));
+  if (value && typeof value === "object") {
+    return Object.values(value).some((item) => jsonContainsFileId(item, fileId));
+  }
+  return false;
+}
+
+/** Merges several usage reports (bulk delete reports one combined 409). */
+export function mergeUsageReports(reports: MediaUsageReport[]): MediaUsageReport {
+  const counts = new Map<string, number>();
+  for (const report of reports) {
+    for (const ref of report.references) {
+      counts.set(ref.module, (counts.get(ref.module) ?? 0) + ref.count);
+    }
+  }
+  const references = [...counts].map(([module, count]) => ({ module, count }));
   return {
     total: references.reduce((sum, ref) => sum + ref.count, 0),
     references,
   };
+}
+
+/**
+ * The Persian 409 headline, e.g.
+ * «این تصویر در بنرها، محصولات در حال استفاده است و قابل حذف نیست».
+ */
+export function inUseMessage(usage: MediaUsageReport, count = 1): string {
+  const modules = usage.references.map((ref) => ref.module).join("، ");
+  return count > 1
+    ? `برخی تصاویر در ${modules} در حال استفاده است و قابل حذف نیستند`
+    : `این تصویر در ${modules} در حال استفاده است و قابل حذف نیست`;
 }
 
 // ---------------------------------------------------------------------------
@@ -193,6 +306,8 @@ export async function getMediaMimeType(fileId: string): Promise<string | null> {
 export interface CreateMediaAssetInput {
   storageProvider: string;
   fileId: string;
+  /** Telegram channel post id carrying the file — enables later cleanup. */
+  messageId?: bigint | null;
   filename: string;
   mimeType: string;
   sizeBytes: number;
@@ -207,7 +322,8 @@ export interface CreateMediaAssetInput {
  *
  * Telegram may return the SAME `file_id` for byte-identical files, and the
  * column is `@unique` — a duplicate upload therefore resolves to the existing
- * row instead of failing (idempotent upsert-by-fileId).
+ * row instead of failing (idempotent upsert-by-fileId). An existing row with
+ * no stored `messageId` gets backfilled so the file stays deletable.
  */
 export async function createMediaAsset(
   input: CreateMediaAssetInput,
@@ -216,12 +332,22 @@ export async function createMediaAsset(
   const existing = await prisma.mediaAsset.findUnique({
     where: { fileId: input.fileId },
   });
-  if (existing) return toMediaDto(existing);
+  if (existing) {
+    if (existing.messageId == null && input.messageId != null) {
+      const updated = await prisma.mediaAsset.update({
+        where: { id: existing.id },
+        data: { messageId: input.messageId },
+      });
+      return toMediaDto(updated);
+    }
+    return toMediaDto(existing);
+  }
 
   const row = await prisma.mediaAsset.create({
     data: {
       storageProvider: input.storageProvider,
       fileId: input.fileId,
+      messageId: input.messageId ?? null,
       filename: input.filename.slice(0, 255),
       mimeType: input.mimeType,
       sizeBytes: input.sizeBytes,
@@ -275,43 +401,124 @@ export async function updateMediaAsset(
 // ---------------------------------------------------------------------------
 
 export type DeleteMediaResult =
-  | { ok: true }
-  | { ok: false; code: "NOT_FOUND" }
-  | { ok: false; code: "IN_USE"; usage: MediaUsageReport };
+  | {
+      ok: true;
+      deleted: Array<{ id: string; fileId: string; filename: string }>;
+      /** Ids requested but no longer present (0 for single deletes). */
+      notFound: number;
+      /**
+       * Merged usage of assets deleted via `force` while still referenced —
+       * their Telegram copy was intentionally kept (see below).
+       */
+      usage: MediaUsageReport;
+      /** Best-effort Telegram `deleteMessage` outcome counters. */
+      telegram: { deleted: number; skipped: number; failed: number };
+    }
+  | { ok: false; code: "NOT_FOUND"; usage: MediaUsageReport }
+  | {
+      ok: false;
+      code: "IN_USE";
+      usage: MediaUsageReport;
+      /** Ids that blocked the delete (all of them, when `force` is off). */
+      blockedIds: string[];
+    };
 
 /**
- * Deletes an asset. When it is still referenced by active Products,
- * Categories or Brands the delete is BLOCKED with a usage report unless
- * `force` is set (the UI shows a warning modal first).
+ * Deletes one or more assets (the media library's single + bulk delete).
+ *
+ * Safety rules:
+ *  - Usage is checked across ALL modules (products, categories, brands,
+ *    banners, blog covers, site settings) in one query set. Without `force`
+ *    ANY referenced asset blocks the whole batch with an `IN_USE` report —
+ *    no partial deletes.
+ *  - With `force` the rows are removed anyway, but the remote Telegram copy
+ *    of a still-referenced image is KEPT: content that keeps rendering
+ *    through the media proxy must not turn into broken images.
+ *  - Remote cleanup is best-effort (`safeDeleteStoredFile` never throws):
+ *    Telegram refuses `deleteMessage` for posts older than 48h, and that
+ *    must never roll back the PostgreSQL delete.
  */
-export async function deleteMediaAsset(
-  id: string,
+export async function deleteMediaAssets(
+  ids: string[],
   options: { force?: boolean; adminId: string },
 ): Promise<DeleteMediaResult> {
   const prisma = getPrisma();
-  const asset = await prisma.mediaAsset.findUnique({ where: { id } });
-  if (!asset) return { ok: false, code: "NOT_FOUND" };
-
-  if (!options.force) {
-    const usage = await checkMediaUsage(asset.fileId);
-    if (usage.total > 0) {
-      return { ok: false, code: "IN_USE", usage };
-    }
+  const unique = [...new Set(ids.filter((id) => id.length > 0))];
+  const emptyUsage: MediaUsageReport = { total: 0, references: [] };
+  if (unique.length === 0) {
+    return { ok: false, code: "NOT_FOUND", usage: emptyUsage };
   }
 
-  await prisma.mediaAsset.delete({ where: { id } });
-
-  await logActivity({
-    adminId: options.adminId,
-    action: "DELETE",
-    module: "media",
-    entityId: id,
-    before: {
-      filename: asset.filename,
-      fileId: asset.fileId,
-      forced: Boolean(options.force),
-    },
+  const assets = await prisma.mediaAsset.findMany({
+    where: { id: { in: unique } },
+    select: { id: true, fileId: true, filename: true, messageId: true },
   });
+  if (assets.length === 0) {
+    return { ok: false, code: "NOT_FOUND", usage: emptyUsage };
+  }
 
-  return { ok: true };
+  // One query set covers every candidate id (cheap for bulk selects).
+  const reports = await checkMediaUsageFor(assets.map((asset) => asset.fileId));
+  const referenced = assets.filter(
+    (asset) => (reports.get(asset.fileId)?.total ?? 0) > 0,
+  );
+
+  if (!options.force && referenced.length > 0) {
+    return {
+      ok: false,
+      code: "IN_USE",
+      usage: mergeUsageReports(
+        referenced.map((asset) => reports.get(asset.fileId) ?? emptyUsage),
+      ),
+      blockedIds: referenced.map((asset) => asset.id),
+    };
+  }
+
+  const deletedRows = await prisma.mediaAsset.deleteMany({
+    where: { id: { in: assets.map((asset) => asset.id) } },
+  });
+  if (deletedRows.count === 0) {
+    return { ok: false, code: "NOT_FOUND", usage: emptyUsage };
+  }
+
+  for (const asset of assets) {
+    await logActivity({
+      adminId: options.adminId,
+      action: "DELETE",
+      module: "media",
+      entityId: asset.id,
+      before: {
+        filename: asset.filename,
+        fileId: asset.fileId,
+        forced: Boolean(options.force),
+      },
+    });
+  }
+
+  // Best-effort remote cleanup — keep the Telegram message when the image is
+  // still referenced (force delete) so existing content keeps rendering.
+  const telegram = { deleted: 0, skipped: 0, failed: 0 };
+  let forcedUsage = emptyUsage;
+  for (const asset of assets) {
+    const report = reports.get(asset.fileId) ?? emptyUsage;
+    if (report.total > 0) {
+      telegram.skipped += 1;
+      forcedUsage = mergeUsageReports([forcedUsage, report]);
+      continue;
+    }
+    const status = await safeDeleteStoredFile(asset.fileId, {
+      messageId: asset.messageId,
+    });
+    if (status === "deleted") telegram.deleted += 1;
+    else if (status === "failed") telegram.failed += 1;
+    else telegram.skipped += 1;
+  }
+
+  return {
+    ok: true,
+    deleted: assets.map(({ id, fileId, filename }) => ({ id, fileId, filename })),
+    notFound: unique.length - assets.length,
+    usage: forcedUsage,
+    telegram,
+  };
 }

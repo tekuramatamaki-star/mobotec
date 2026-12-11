@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-12-10 (Admin: banner image cropper/WebP auto-resizer + Telegram WebP upload fix).
+> Maintained per AGENTS.md §6. **Last updated:** 2026-12-11 (Admin Media Library: reference-safe single/bulk delete + best-effort Telegram cleanup).
 
 ## 1. Current Phase
 
@@ -591,6 +591,31 @@ Two mobile (390px) storefront issues:
 - **Verification:** headless-Chrome E2E **30/30** — login → appearance → بنرها → بنر جدید → pick desktop image → crop modal opens at aspect **4.2107** (=1600/380) with «ناحیه امن متن» right-aligned at 45٪ → zoom slider doubles the preview (828→1656px) → drag-to-pan moves it (−414→−484px) → confirm → **201 upload**, preview wired to the new `fileId`, served `image/webp` **exactly 1600×380** (5972 bytes) → mobile flow opens at aspect **2.0000** and «انصراف» closes it with the field still empty and **zero** extra uploads → asset cleanup DELETE 200. `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ · `npm run build` ✓ (62 pages).
 - Commit `feat(admin): add auto-crop and WebP resize for banner uploads` pushed to `origin/main`.
 - Note: two orphan Telegram messages from the failed pre-fix E2E attempts remain in the QA channel (the Bot API cannot list/delete channel posts without a `message_id`, which the app deliberately does not store).
+
+### Media Library — Reference-Safe Single & Bulk Delete + Telegram Cleanup (2026-12-11)
+
+- **Schema (`prisma/schema.prisma`):** `MediaAsset.messageId BigInt?` — stores the Telegram channel post id at upload time so the file can later be removed with `deleteMessage` (null for pre-existing rows / non-Telegram providers). `npx prisma validate` ✓, `prisma generate` ✓, `prisma db push` ✓ (in this environment the Prisma CLI needs `?sslmode=disable` appended to `DIRECT_URL` — the TLS handshake hangs while plaintext connects fine; `pg` probes confirmed both ports reachable).
+- **Storage layer (`src/services/storage/`):**
+  - `types.ts` — `uploadFile` now also returns `messageId?: bigint | null`; new optional `deleteFile(fileId, { messageId })` contract (Telegram can only delete the *message* carrying a file, never a `file_id`).
+  - `telegram.ts` — `uploadFile` captures `result.message_id`; new `deleteFile` calls `deleteMessage` (secret-free, redacted errors; no-op without `messageId`; the 48-hour Telegram limit surfaces as a thrown error for the caller to swallow).
+  - `index.ts` — new `safeDeleteStoredFile(fileId, { messageId })` → `deleted | skipped | failed`; **never throws** (logs a redacted warning), so a Telegram failure can never roll back the PostgreSQL delete.
+  - `upload/route.ts` persists `messageId` via `createMediaAsset` (duplicate `file_id` rows get the column backfilled when previously null).
+- **DB service (`src/services/db/media.ts`):**
+  - `checkMediaUsageFor(fileIds)` — one query set covering ProductImage, Category, Brand, **Banner (desktop/mobile), Article.coverFileId, SiteSetting JSON deep scan (draft + published)**; Persian module labels; `checkMediaUsage` kept as a single-file wrapper.
+  - `mergeUsageReports` + `inUseMessage` — builds the Persian 409 headline («این تصویر در بنرها در حال استفاده است و قابل حذف نیست» / plural form for bulk).
+  - `deleteMediaAssets(ids, { force, adminId })` — replaces `deleteMediaAsset`: without `force` ANY referenced asset blocks the **whole batch** (409 + `blockedIds`, no partial deletes); with `force` rows are removed but the **Telegram copy of a still-referenced image is kept** (content rendering through the media proxy must not break); best-effort cleanup per unreferenced row; per-asset ActivityLog entries; returns `telegram: { deleted, skipped, failed }`.
+  - **Bug found & fixed via E2E:** `toMediaDto` spread the raw Prisma row — with the new `BigInt` column every API response crashed `JSON.stringify` (upload → 500). DTO fields are now picked explicitly so no internal column can ever leak.
+- **API:**
+  - `DELETE /api/admin/media/[id]` — Persian 409 message from live usage, 200 `{ ok, deleted, telegramCleanup }`.
+  - **New** `DELETE /api/admin/media` — zod `{ ids: string[1..100], force? }`; 401 unauthenticated · 400 invalid body/JSON · 404 none found · 409 referenced (whole batch blocked) · 200 `{ deleted, notFound, telegramCleanup, usage? }`.
+- **UI (`src/app/admin/(panel)/media/page.tsx`):**
+  - Per-card checkbox (yellow ring on selection) + «انتخاب همه» + sticky bulk bar («N مورد انتخاب شده», «حذف موارد انتخاب‌شده», «لغو انتخاب»).
+  - Bulk `ConfirmDialog` with the same usage list + force-checkbox flow as single delete; selection resets on page/search/category change and after deletes (no `setState`-in-effect — handlers own the reset, lint clean).
+  - New local Persian toast (role=`status`, z-150, 4.5 s auto-dismiss) replaces all `alert()` calls: success («رسانه حذف شد», «۲ رسانه حذف شد», «لینک کپی شد»), errors, and 409 («…قابل حذف نیست») — the 409 toast appears alongside the in-dialog usage detail.
+  - Grid refreshes in place after every delete; no page reload.
+- **Verification (all exit 0):** `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (62 pages) · **API E2E 27/27** (401 single+bulk, upload, single delete + `telegramCleanup.deleted=1`, 404 re-delete, in-use banner image → 409 Persian with «بنرها» + usage, bulk 200 `deleted=2`, bulk-with-in-use → 409 `blockedIds` + no partial delete, unknown→404, partial→`notFound=1`, empty/100+/bad-JSON→400) · **headless-Chrome UI E2E 17/17** (bulk bar hidden initially, select 2 → dialog text → success toast → grid 3→1 + selection cleared, single delete toast → empty state, 409 toast + usage list + force checkbox + card still present + cancel closes) · regression `e2e-admin.ts` **26/26**. Temp E2E scripts deleted after the runs.
+- Commit `feat(admin-media): add safe single and bulk delete to media library` pushed to `origin/main`.
+- Notes: force-deleting an image that is still referenced intentionally keeps its Telegram copy (it keeps rendering via `/api/media/[fileId]`); QA placeholder banner images remain in the DB (owner action, see Pending); out-of-scope QA findings (contact API 400, TrashPurge 405) untouched; `QA-*.md`, `lint-out*.txt` and `appearance/page.tsx.bak` remain untracked.
 
 ## 3. Pending Items
 

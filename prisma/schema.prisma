@@ -496,6 +496,12 @@ model MediaAsset {
   /// Free-form bucket, e.g. "products", "banners", "articles".
   category String?
 
+  /// Best-effort Telegram cleanup: `message_id` of the channel post that holds
+  /// this file. Null for rows uploaded before this column existed and for
+  /// non-Telegram providers. Telegram only allows `deleteMessage` for 48h, so
+  /// cleanup failures are logged and ignored (the DB delete always wins).
+  messageId BigInt?
+
   createdAt DateTime @default(now())
 
   @@index([category])

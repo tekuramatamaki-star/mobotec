@@ -3,9 +3,11 @@
  *
  *  - GET    → single asset (used by pickers/details)
  *  - PATCH  → update `altText` / `category`
- *  - DELETE → SAFE delete: blocked with 409 + usage report while the file is
- *             referenced by active Products/Categories/Brands, unless
- *             `?force=true` is passed (the UI confirms explicitly first).
+ *  - DELETE → SAFE delete: blocked with 409 + Persian usage report while the
+ *             file is referenced by active Products/Categories/Brands/
+ *             Banners/Blog covers/Site settings, unless `?force=true` is
+ *             passed (the UI confirms explicitly first). On success the
+ *             Telegram copy is removed best-effort (48h limit tolerated).
  */
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -13,8 +15,9 @@ import { z } from "zod";
 
 import { requireAdminApi } from "@/lib/auth/guard";
 import {
-  deleteMediaAsset,
+  deleteMediaAssets,
   getMediaAsset,
+  inUseMessage,
   updateMediaAsset,
 } from "@/services/db/media";
 
@@ -80,7 +83,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   const force = request.nextUrl.searchParams.get("force") === "true";
 
-  const result = await deleteMediaAsset(id, {
+  const result = await deleteMediaAssets([id], {
     force,
     adminId: auth.session.id,
   });
@@ -95,12 +98,16 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     // IN_USE: tell the client exactly where the file is still referenced.
     return NextResponse.json(
       {
-        error: "این رسانه همچنان در محصولات، دسته‌بندی‌ها یا برندها استفاده شده است",
+        error: inUseMessage(result.usage),
         usage: result.usage,
       },
       { status: 409 },
     );
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({
+    ok: true,
+    deleted: result.deleted.length,
+    telegramCleanup: result.telegram,
+  });
 }
