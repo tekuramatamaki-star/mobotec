@@ -33,8 +33,8 @@ interface HeroSliderProps {
 
 const DEFAULT_BANNER: BannerDto = {
   id: "default",
-  title: "به موبوتک خوش آمدید",
-  description: "نخستین مرجع تخصصی خرید موبایل، تبلت و لوازم جانبی با ضمانت اصالت و بهترین قیمت",
+  title: "",
+  description: null,
   desktopFileId: null,
   desktopStorageProvider: "telegram",
   mobileFileId: null,
@@ -85,7 +85,7 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
           and `overflow-hidden` clipped the image entirely (black box).
           Heights mirror the cropper output ratios (3:2 mobile, 1600×540
           desktop) so the cropped banner always has generous breathing room. */}
-      <div className="relative h-[320px] sm:h-[380px] md:h-[460px] lg:h-[540px] overflow-hidden rounded-3xl border border-neutral-800 bg-neutral-900">
+      <div className="relative aspect-[3/2] sm:aspect-[16/9] md:aspect-auto md:h-[460px] lg:h-[520px] rounded-3xl border border-neutral-800 bg-black overflow-hidden">
         {/* 1) Image layer — absolute + inset-0 + object-cover object-center,
             so it always fills the box, stays centered, and is never hidden
             behind a background. */}
@@ -97,7 +97,7 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
             fetchPriority="high"
             decoding="async"
             onError={() => setFailedImageId(imageId)}
-            className="absolute inset-0 z-0 w-full h-full object-cover object-center"
+            className=\"absolute inset-0 z-0 w-full h-full object-contain md:object-cover object-center\"
           />
         ) : (
           <div className="absolute inset-0 z-0 bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900" />
@@ -108,11 +108,13 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
         <div className="absolute inset-0 z-10 bg-gradient-to-l from-black/75 via-black/40 to-transparent" />
 
         {/* 3) Content — above the overlay, never below the image. */}
-        <div className="relative z-20 h-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col justify-center pt-4 md:pt-8">
+        {current.title?.trim() || current.description?.trim() ? (
           <div className="max-w-2xl">
-            <h1 className="text-2xl md:text-3xl font-bold text-neutral-50 mb-2 leading-tight line-clamp-2">
-              {current.title}
-            </h1>
+            {current.title && (
+              <h1 className="text-2xl md:text-3xl font-bold text-neutral-50 mb-2 leading-tight line-clamp-2">
+                {current.title}
+              </h1>
+            )}
             {current.description && (
               <p className="text-sm md:text-base text-neutral-300 mb-4 line-clamp-2">
                 {current.description}
@@ -130,35 +132,41 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
       </div>
 
       {/* Navigation arrows */}
-      <button
-        type="button"
-        onClick={prevSlide}
-        className="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/40 hover:bg-yellow-400 text-neutral-100 hover:text-neutral-950 transition-colors flex items-center justify-center"
-        aria-label="اسلاید قبلی"
-      >
-        <ChevronLeft size={20} />
-      </button>
-      <button
-        type="button"
-        onClick={nextSlide}
-        className="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/40 hover:bg-yellow-400 text-neutral-100 hover:text-neutral-950 transition-colors flex items-center justify-center"
-        aria-label="اسلاید بعدی"
-      >
-        <ChevronRight size={20} />
-      </button>
+      {slides.length > 1 ? (
+        <>
+          <button
+            type="button"
+            onClick={prevSlide}
+            className="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/40 hover:bg-yellow-400 text-neutral-100 hover:text-neutral-950 transition-colors flex items-center justify-center"
+            aria-label="اسلاید قبلی"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <button
+            type="button"
+            onClick={nextSlide}
+            className="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/40 hover:bg-yellow-400 text-neutral-100 hover:text-neutral-950 transition-colors flex items-center justify-center"
+            aria-label="اسلاید بعدی"
+          >
+            <ChevronRight size={20} />
+          </button>
+        </>
+      ) : null}
 
       {/* Dots */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-2">
-        {slides.map((_, idx) => (
-          <button
-            key={idx}
-            type="button"
-            onClick={() => goToSlide(idx)}
-            className={`w-2.5 h-2.5 rounded-full transition-colors ${activeIndex === idx ? "bg-yellow-400" : "bg-neutral-600/50"}`}
-            aria-label={`اسلاید ${idx + 1}`}
-          />
-        ))}
-      </div>
+      {slides.length > 1 ? (
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-2">
+          {slides.map((_, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => goToSlide(idx)}
+              className={`w-2.5 h-2.5 rounded-full transition-colors ${activeIndex === idx ? "bg-yellow-400" : "bg-neutral-600/50"}`}
+              aria-label={`اسلاید ${idx + 1}`}
+            />
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }
