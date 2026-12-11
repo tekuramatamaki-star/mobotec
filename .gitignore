@@ -51,4 +51,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# Temp/AI-generated files (regenerable)
+tsc-out.txt
+lint-out*.txt
+QA-*.md
+scripts/_probe-*.ts
+
 /src/generated/prisma

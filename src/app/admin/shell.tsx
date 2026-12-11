@@ -160,8 +160,10 @@ export function AdminShell({
 
       {/* Main content area — sits beside the sidebar on desktop, full-width on mobile */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top bar */}
-        <header className="min-w-0 flex items-center justify-between p-4 border-b border-neutral-800 bg-neutral-950/80 backdrop-blur z-20 flex-shrink-0">
+        {/* Top bar — `flex-wrap` so the search field, Jalali clock and profile
+            badge wrap to a second line instead of clipping off-screen at
+            1024px–1280px with large system fonts / 125–150% zoom. */}
+        <header className="min-w-0 flex flex-wrap items-center justify-between gap-3 p-4 border-b border-neutral-800 bg-neutral-950/80 backdrop-blur z-20 flex-shrink-0">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setDrawerOpen((o) => !o)}
@@ -183,7 +185,7 @@ export function AdminShell({
                 <input
                   type="text"
                   placeholder="جستجو در پنل..."
-                  className="pl-9 pr-3 py-1.5 bg-neutral-950 border border-neutral-700 rounded-full text-sm text-neutral-200 placeholder-neutral-500 focus:outline-none focus:border-yellow-400 w-64"
+                  className="pl-9 pr-3 py-1.5 bg-neutral-950 border border-neutral-700 rounded-full text-sm text-neutral-200 placeholder-neutral-500 focus:outline-none focus:border-yellow-400 w-full min-w-0 sm:w-64"
                   dir="rtl"
                 />
               </div>

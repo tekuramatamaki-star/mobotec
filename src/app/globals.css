@@ -1,9 +1,19 @@
 @import "tailwindcss";
 
+html {
+  /* Never let the document grow wider than the viewport, even when a user
+     forces a large system font / browser zoom (125%–150%). `clip` (not
+     `hidden`) keeps `position: sticky` headers working. */
+  overflow-x: clip;
+}
+
 body {
   background: #0a0a0a;
   color: #fafafa;
   font-family: var(--font-vazirmatn), system-ui, sans-serif;
+  /* Long unbreakable strings (SKUs, slugs, file names) wrap instead of
+     forcing horizontal overflow. */
+  overflow-wrap: break-word;
 }
 
 /* RTL scrollbar and selection tweaks */

@@ -235,7 +235,7 @@ export default function ProductsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-neutral-50">مدیریت محصولات</h1>
           <p className="mt-1 text-neutral-400">لیست، جستجو، فیلتر و عملیات انبوه</p>
