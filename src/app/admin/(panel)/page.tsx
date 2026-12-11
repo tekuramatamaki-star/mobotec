@@ -20,23 +20,69 @@ import { requireAdmin } from "@/lib/auth/guard";
 
 import {
   LayoutDashboard,
-  Plus,
-  Package,
-  FolderPlus,
-  Inbox,
-  ShoppingCart,
-  Activity,
   TrendingUp,
   AlertTriangle,
   Save,
-} from "lucide-react";
-
-const ICON_MAP: Record<string, React.ElementType> = {
-  Plus,
-  Package,
+  Activity,
   FolderPlus,
   Inbox,
-  ShoppingCart,
+} from "lucide-react";
+
+// Custom Quick Action SVG Icons (clean outline, fill="none")
+function AddProductIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="4" />
+      <path d="M12 8v8" />
+      <path d="M8 12h8" />
+    </svg>
+  );
+}
+
+function StockInIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+      <path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14" />
+      <path d="m7.5 4.27 9 5.15" />
+      <polyline points="3.29 7 12 12 20.71 7" />
+      <line x1="12" y1="22" x2="12" y2="12" />
+      <path d="M16 18h6" />
+      <path d="M19 15v6" />
+    </svg>
+  );
+}
+
+function AddCategoryIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+      <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+      <path d="M12 10v6" />
+      <path d="M9 13h6" />
+    </svg>
+  );
+}
+
+function ReviewRequestsIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+      <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+      <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+    </svg>
+  );
+}
+
+const QUICK_ACTION_ICONS: Record<string, React.ElementType> = {
+  Plus: AddProductIcon,
+  Package: StockInIcon,
+  FolderPlus: AddCategoryIcon,
+  Inbox: ReviewRequestsIcon,
+};
+
+const QUICK_ACTION_BADGES: Record<string, string> = {
+  Plus: "flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400 ring-1 ring-amber-500/20 transition-transform group-hover:scale-105",
+  Package: "flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/10 text-sky-400 ring-1 ring-sky-500/20 transition-transform group-hover:scale-105",
+  FolderPlus: "flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-400 ring-1 ring-violet-500/20 transition-transform group-hover:scale-105",
+  Inbox: "flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/20 transition-transform group-hover:scale-105",
 };
 
 export default async function DashboardPage() {
@@ -97,14 +143,17 @@ export default async function DashboardPage() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
           {quickActions.map((action) => {
-            const Icon = ICON_MAP[action.icon] || Plus;
+            const Icon = QUICK_ACTION_ICONS[action.icon] || AddProductIcon;
+            const badgeClass = QUICK_ACTION_BADGES[action.icon] || QUICK_ACTION_BADGES.Plus;
             return (
               <a
                 key={action.label}
                 href={action.href}
-                className="flex flex-col items-center gap-2 p-3 rounded-lg border border-neutral-700 bg-neutral-950/50 hover:border-yellow-400 hover:bg-neutral-900 transition-colors text-neutral-300"
+                className="group flex flex-col items-center gap-2 p-3 rounded-lg border border-neutral-700 bg-neutral-950/50 hover:border-yellow-400 hover:bg-neutral-900 transition-colors text-neutral-300"
               >
-                <Icon size={18} className={`text-yellow-400 ${action.color.split(' ')[0]}`} />
+                <div className={badgeClass}>
+                  <Icon />
+                </div>
                 <span className="text-sm text-center">{action.label}</span>
               </a>
             );
