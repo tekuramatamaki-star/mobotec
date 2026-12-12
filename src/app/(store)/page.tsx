@@ -27,6 +27,7 @@ import StoreFooter from "@/components/store/StoreFooter";
 import MobileBottomNav from "@/components/store/MobileBottomNav";
 import FloatingContactWidget from "@/components/store/FloatingContactWidget";
 import HeroSlider from "@/components/store/HeroSlider";
+import HorizontalSlider from "@/components/store/HorizontalSlider";
 import ProductCard from "@/components/store/ProductCard";
 import JsonLd from "@/components/store/JsonLd";
 import Link from "next/link";
@@ -166,32 +167,34 @@ function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-bold text-neutral-100">دسته‌بندی‌ها</h2>
       </div>
-      <div className="grid grid-cols-4 sm:grid-cols-7 gap-3 md:gap-4">
-        {visible.map((cat) => (
-          <Link
-            key={cat.id}
-            href={`/category/${cat.slug}`}
-            className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-neutral-900 border border-neutral-800 hover:border-yellow-400/50 hover:bg-neutral-850 transition-colors"
-          >
-            {cat.imageFileId ? (
-              <img
-                src={`/api/media/${cat.imageFileId}`}
-                alt={cat.name}
-                className="w-12 h-12 object-contain rounded-lg"
-              />
-            ) : (
-              <div className="w-12 h-12 rounded-lg bg-neutral-800 flex items-center justify-center text-neutral-600">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
+      <HorizontalSlider
+        items={visible.map((cat) => (
+          <div key={cat.id} className="group relative w-full">
+            <Link
+              key={cat.id}
+              href={`/category/${cat.slug}`}
+              className="relative w-full rounded-xl overflow-hidden group-hover:border-yellow-500/60 transition-colors"
+            >
+              <div className="w-full aspect-[16/10] overflow-hidden rounded-xl bg-neutral-800 flex items-center justify-center">
+                {cat.imageFileId ? (
+                  <img
+                    src={`/api/media/${cat.imageFileId}`}
+                    alt={cat.name}
+                    className="w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-90"
+                  />
+                ) : (
+                  <span className="text-xs text-neutral-500">بدون تصویر</span>
+                )}
               </div>
-            )}
-            <span className="text-xs font-medium text-neutral-300 leading-tight text-center">
-              {cat.name}
-            </span>
-          </Link>
+              <div className="absolute bottom-2 left-2 right-2">
+                <span className="text-xs font-medium text-neutral-200 bg-neutral-900/80 rounded px-2 py-1">
+                  {cat.name}
+                </span>
+              </div>
+            </Link>
+          </div>
         ))}
-      </div>
+      />
     </div>
   );
 }
@@ -216,30 +219,29 @@ function BrandsSection({ brands }: { brands: BrandDto[] }) {
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-bold text-neutral-100">محبوب‌ترین برندها</h2>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 md:gap-4">
-        {visible.map((brand) => (
-          <Link
-            key={brand.id}
-            href={`/brand/${brand.slug}`}
-            className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-neutral-900 border border-neutral-800 hover:border-yellow-400/50 hover:bg-neutral-850 transition-colors grayscale hover:grayscale-0"
-          >
-            {brand.logoFileId ? (
-              <img
-                src={`/api/media/${brand.logoFileId}`}
-                alt={brand.name}
-                className="w-24 h-12 object-contain"
-              />
-            ) : (
-              <div className="w-24 h-12 rounded-lg bg-neutral-800 flex items-center justify-center text-neutral-600 text-xs">
-                {brand.name}
-              </div>
-            )}
-            <span className="text-xs font-medium text-neutral-300 leading-tight text-center">
-              {brand.name}
-            </span>
-          </Link>
+      <HorizontalSlider
+        items={visible.map((brand) => (
+          <div key={brand.id} className="group relative w-full">
+            <Link
+              key={brand.id}
+              href={`/brand/${brand.slug}`}
+              className="relative w-full rounded-xl overflow-hidden group-hover:border-yellow-500/60 transition-colors"
+            >
+              {brand.logoFileId ? (
+                <img
+                  src={`/api/media/${brand.logoFileId}`}
+                  alt={brand.name}
+                  className="w-full h-14 sm:h-16 md:h-20 w-auto object-contain transition-opacity duration-300 group-hover:opacity-90"
+                />
+              ) : (
+                <div className="w-full h-14 sm:h-16 md:h-20 flex items-center justify-center text-xs text-neutral-500">
+                  {brand.name}
+                </div>
+              )}
+            </Link>
+          </div>
         ))}
-      </div>
+      />
     </div>
   );
 }
