@@ -30,6 +30,8 @@ export async function POST(_request: NextRequest, context: RouteContext) {
     revalidatePath("/");
     revalidatePath("/products");
     revalidatePath(`/products/${product.slug}`);
+    revalidatePath("/admin/products");
+    revalidatePath("/category/[slug]", "page");
     return NextResponse.json({ ok: true, item: product }, { status: 201 });
   } catch (error) {
     const message =

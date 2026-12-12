@@ -74,7 +74,9 @@ const initialFormData: FormData = {
   shortDescription: "",
   fullDescription: "",
   tags: [],
-  status: "DRAFT",
+  // Default to PUBLISHED — a newly added product must be visible in the
+  // storefront and admin list unless the admin explicitly picks پیش‌نویس.
+  status: "PUBLISHED",
   price: null,
   compareAtPrice: null,
   showPrice: true,
@@ -323,6 +325,9 @@ export default function NewProductPage() {
       if (!response.ok) throw new Error(data.error ?? "ایجاد محصول ناموفق بود");
 
       setSaveSuccess(true);
+      // Force a fresh router/server render so the admin list (and storefront)
+      // show the newly created product as soon as we navigate back.
+      router.refresh();
       setTimeout(() => {
         router.push(`/admin/products/${data.item.id}/edit`);
       }, 1500);

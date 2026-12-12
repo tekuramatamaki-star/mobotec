@@ -27,6 +27,10 @@ import { formatToman, toPersianDigits } from "@/lib/persian";
 import ProductCard from "@/components/store/ProductCard";
 import Link from "next/link";
 
+// Fresh data on every request: newly published products must appear on the
+// storefront immediately (no static/prerendered staleness).
+export const dynamic = "force-dynamic";
+
 const SORTS: { value: PublicProductsFilters["sort"]; label: string }[] = [
   { value: "newest", label: "جدیدترین" },
   { value: "price_asc", label: "ارزان‌ترین" },

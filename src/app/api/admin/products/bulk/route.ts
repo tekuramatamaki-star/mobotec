@@ -45,6 +45,8 @@ export async function POST(request: NextRequest) {
     // (static homepage + product list) instead of guessing each detail URL.
     revalidatePath("/");
     revalidatePath("/products");
+    revalidatePath("/admin/products");
+    revalidatePath("/category/[slug]", "page");
     return NextResponse.json({ ok: true, count });
   } catch (error) {
     const message =

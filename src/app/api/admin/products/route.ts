@@ -15,6 +15,10 @@ import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth/guard";
 import { listProducts } from "@/services/db/products";
 
+// The admin product list must always read the database fresh — never serve a
+// cached/stale listing after a create/update/delete.
+export const dynamic = "force-dynamic";
+
 export async function GET(request: NextRequest) {
   const auth = await requireAdminApi();
   if (!auth.ok) return auth.response;
@@ -161,6 +165,8 @@ export async function POST(request: NextRequest) {
     revalidatePath("/");
     revalidatePath("/products");
     revalidatePath(`/products/${product.slug}`);
+    revalidatePath("/admin/products");
+    revalidatePath("/category/[slug]", "page");
     return NextResponse.json({ ok: true, item: product }, { status: 201 });
   } catch (error) {
     const message =

@@ -685,7 +685,9 @@ export async function createProduct(
       lowStockThreshold: data.lowStockThreshold ?? 5,
       specs: (data.specs ?? []) as Prisma.InputJsonValue,
       tags: data.tags ?? [],
-      status: data.status ?? "DRAFT",
+      // New products default to PUBLISHED so they show up immediately in the
+      // storefront and admin list; DRAFT only when explicitly selected.
+      status: data.status ?? "PUBLISHED",
       isFeatured: data.isFeatured ?? false,
       isNew: data.isNew ?? false,
       showOnHome: data.showOnHome ?? false,

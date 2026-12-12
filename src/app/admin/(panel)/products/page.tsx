@@ -47,7 +47,9 @@ export default function ProductsPage() {
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [brandId, setBrandId] = useState("");
-  const [status, setStatus] = useState<ProductStatusValue | "">("PUBLISHED");
+  // Default to "" (همه وضعیت‌ها): the admin list must show EVERY non-deleted
+  // product — DRAFT included — so a newly created product always appears.
+  const [status, setStatus] = useState<ProductStatusValue | "">("");
   const [isAvailable, setIsAvailable] = useState<boolean | "">("");
   const [stock, setStock] = useState<"in" | "out" | "low" | "">("");
   const [sort, setSort] = useState<ProductSort>("newest");
@@ -86,7 +88,9 @@ export default function ProductsPage() {
       params.set("sort", sort);
       if (onlyDeleted) params.set("onlyDeleted", "true");
 
-      const response = await fetch(`/api/admin/products?${params.toString()}`);
+      const response = await fetch(`/api/admin/products?${params.toString()}`, {
+        cache: "no-store",
+      });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error ?? "بارگذاری محصولات ناموفق بود");
       setData(payload as ListResponse);
@@ -102,8 +106,8 @@ export default function ProductsPage() {
   const loadFilters = useCallback(async () => {
     try {
       const [cats, brandsRes] = await Promise.all([
-        fetch("/api/admin/categories?flat=true&includeInactive=false").then(r => r.json()),
-        fetch("/api/admin/brands?flat=true").then(r => r.json()),
+        fetch("/api/admin/categories?flat=true&includeInactive=false", { cache: "no-store" }).then(r => r.json()),
+        fetch("/api/admin/brands?flat=true", { cache: "no-store" }).then(r => r.json()),
       ]);
       if (cats.items) setCategories(cats.items);
       if (brandsRes.items) setBrands(brandsRes.items);

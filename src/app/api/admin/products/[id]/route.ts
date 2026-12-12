@@ -126,6 +126,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     revalidatePath("/products");
     if (existing?.slug) revalidatePath(`/products/${existing.slug}`);
     revalidatePath(`/products/${product.slug}`);
+    revalidatePath("/admin/products");
+    revalidatePath("/category/[slug]", "page");
     return NextResponse.json({ ok: true, item: product });
   } catch (error) {
     const message =
@@ -170,5 +172,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
   revalidatePath("/");
   revalidatePath("/products");
   if (existing?.slug) revalidatePath(`/products/${existing.slug}`);
+  revalidatePath("/admin/products");
+  revalidatePath("/category/[slug]", "page");
   return NextResponse.json({ ok: true });
 }

@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. > Maintained per AGENTS.md §6. **Last updated:** 2026-12-12 (Hero slider frame now hugs the banner image edge-to-edge — no fixed heights, no black bars, no cropping).
+> Maintained per AGENTS.md §6. > Maintained per AGENTS.md §6. **Last updated:** 2026-12-12 (New products now appear immediately in `/admin/products` and on the storefront `/products` — PUBLISHED default, no stale filters/caches, full revalidation coverage).
 
 ## 1. Current Phase
 
@@ -648,6 +648,20 @@ Two mobile (390px) storefront issues:
 - **Fallback:** the no-image welcome gradient stays in-flow (`min-h-[320px] … lg:min-h-[540px]`) so the default hero keeps a visible frame now that the content overlay is absolute.
 - **Verification:** `npm run typecheck` ✓ (tsc 0) · `npm run build` ✓ (62/62 pages, `/` → Revalidate 1m).
 - Commit `fix(hero): make slider frame hug banner image edge-to-edge on mobile and desktop` pushed to `origin/main`.
+
+### New Products Not Appearing in Admin Panel & Storefront (2026-12-12)
+
+- **DB probe (read-only):** 5 Product rows total; the newly created product (`گوشی`, `product-mxk39y0b`, created 2026-12-12 07:24 UTC) existed but was stuck at `status: "DRAFT"` (old code default), while the other 4 rows are soft-deleted (`deletedAt != null`).
+- **Root cause (three combined):** (1) `createProduct` and the create form defaulted `status` to `DRAFT`, so new products were invisible on the storefront and filtered out of the admin default view; (2) the admin listing defaulted its status filter to `"PUBLISHED"` (line 50) so a DRAFT product never showed; (3) product mutation routes revalidated `/`, `/products` and detail paths but never `/admin/products` or `/category/[slug]`, and the storefront `/products` page had no `force-dynamic` export.
+- **`src/services/db/products.ts`:** new products now default to `status: "PUBLISHED"` unless the admin explicitly picks پیش‌نویس.
+- **`src/app/admin/(panel)/products/new/page.tsx`:** form default status → `PUBLISHED`; `router.refresh()` fires right after a successful create so the list re-renders immediately.
+- **`src/app/admin/(panel)/products/page.tsx`:** status filter default → `""` (همه وضعیت‌ها — every non-deleted product incl. DRAFT always visible); list/filter fetches use `cache: "no-store"`.
+- **`src/app/api/admin/products/route.ts`:** `export const dynamic = "force-dynamic"` on GET; POST now also revalidates `/admin/products` + `/category/[slug]`.
+- **`src/app/api/admin/products/[id]/route.ts`, `[id]/restore`, `[id]/duplicate`, `bulk`:** PATCH/DELETE/restore/duplicate/bulk all now revalidate `/admin/products` and `/category/[slug]` in addition to `/`, `/products`, detail paths.
+- **`src/app/(store)/products/page.tsx`:** `export const dynamic = "force-dynamic"` — catalog always reads fresh DB data.
+- **Data repair:** the stuck DRAFT product was published via a one-off Prisma script (`status: "PUBLISHED"`), so it is now live.
+- **Verification:** `npx next typegen` ✓ · `npm run typecheck` ✓ (tsc 0) · `npm run lint` ✓ (eslint 0) · `npm run build` ✓ (60/60 pages) · temp `next start` smoke test: `GET /products` → 200 containing `product-mxk39y0b` + «گوشی», `GET /` → 200; temp probe/publish scripts deleted afterwards.
+- Commit `fix(products): ensure newly created products appear immediately in admin panel and storefront` pushed to `origin/main`.
 
 ## 3. Pending Items
 
