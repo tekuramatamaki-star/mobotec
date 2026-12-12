@@ -169,30 +169,28 @@ function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
       </div>
       <HorizontalSlider
         items={visible.map((cat) => (
-          <div key={cat.id} className="group relative w-full">
-            <Link
-              key={cat.id}
-              href={`/category/${cat.slug}`}
-              className="relative w-full rounded-xl overflow-hidden group-hover:border-yellow-500/60 transition-colors"
-            >
-              <div className="w-full aspect-[16/10] overflow-hidden rounded-xl bg-neutral-800 flex items-center justify-center">
-                {cat.imageFileId ? (
-                  <img
-                    src={`/api/media/${cat.imageFileId}`}
-                    alt={cat.name}
-                    className="w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-90"
-                  />
-                ) : (
-                  <span className="text-xs text-neutral-500">بدون تصویر</span>
-                )}
-              </div>
-              <div className="absolute bottom-2 left-2 right-2">
-                <span className="text-xs font-medium text-neutral-200 bg-neutral-900/80 rounded px-2 py-1">
-                  {cat.name}
-                </span>
-              </div>
-            </Link>
-          </div>
+          <Link
+            key={cat.id}
+            href={`/category/${cat.slug}`}
+            className="shrink-0 flex-none snap-start w-[72vw] min-w-[230px] max-w-[280px] md:w-[250px] flex flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900/90"
+          >
+            <div className="w-full aspect-[16/9] overflow-hidden bg-black">
+              {cat.imageFileId ? (
+                <img
+                  src={`/api/media/${cat.imageFileId}`}
+                  alt={cat.name}
+                  className="w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-90"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-xs text-neutral-500">
+                  بدون تصویر
+                </div>
+              )}
+            </div>
+            <div className="px-3 py-2.5 text-center text-sm font-bold text-white truncate">
+              {cat.name}
+            </div>
+          </Link>
         ))}
       />
     </div>
@@ -221,25 +219,25 @@ function BrandsSection({ brands }: { brands: BrandDto[] }) {
       </div>
       <HorizontalSlider
         items={visible.map((brand) => (
-          <div key={brand.id} className="group relative w-full">
-            <Link
-              key={brand.id}
-              href={`/brand/${brand.slug}`}
-              className="relative w-full rounded-xl overflow-hidden group-hover:border-yellow-500/60 transition-colors"
-            >
+          <Link
+            key={brand.id}
+            href={`/brand/${brand.slug}`}
+            className="shrink-0 flex-none snap-start w-[72vw] min-w-[230px] max-w-[280px] md:w-[250px] overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900/90"
+          >
+            <div className="w-full aspect-[16/9] overflow-hidden bg-black">
               {brand.logoFileId ? (
                 <img
                   src={`/api/media/${brand.logoFileId}`}
                   alt={brand.name}
-                  className="w-full h-14 sm:h-16 md:h-20 w-auto object-contain transition-opacity duration-300 group-hover:opacity-90"
+                  className="w-full h-full object-cover transition-opacity duration-300"
                 />
               ) : (
-                <div className="w-full h-14 sm:h-16 md:h-20 flex items-center justify-center text-xs text-neutral-500">
+                <div className="w-full h-full flex items-center justify-center text-xs text-neutral-500">
                   {brand.name}
                 </div>
               )}
-            </Link>
-          </div>
+            </div>
+          </Link>
         ))}
       />
     </div>

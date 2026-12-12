@@ -79,7 +79,7 @@ export default function HorizontalSlider({
 
       <div
         ref={sliderRef}
-        className={`relative flex flex-nowrap overflow-x-auto snap-x snap-mandatory scrollbar-hide gap-2 pb-2 rounded-xl bg-neutral-900 border border-neutral-800 px-4 sm:px-6 lg:px-6 ${appendedClassName ?? ""}`}
+        className={`relative flex flex-nowrap overflow-x-auto snap-x snap-mandatory scroll-smooth gap-3.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${appendedClassName ?? ""}`}
       >
         {items.map((child, index) => {
           const href = itemHrefs?.[index];
