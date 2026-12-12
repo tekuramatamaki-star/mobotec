@@ -35,8 +35,8 @@ interface HeroSliderProps {
 
 const DEFAULT_BANNER: BannerDto = {
   id: "default",
-  title: "به موبوتک خوش آمدید",
-  description: "نخستین مرجع تخصصی خرید موبایل، تبلت و لوازم جانبی با ضمانت اصالت و بهترین قیمت",
+  title: "",
+  description: null,
   desktopFileId: null,
   desktopStorageProvider: "telegram",
   mobileFileId: null,
@@ -88,11 +88,14 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
     <section className="relative w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       {/* The banner image owns the height: it is an in-flow block with
           `h-auto`, so the frame hugs the image edge-to-edge — no fixed
-          heights, no letterbox bars, no cropping. The fallback gradient
-          (no image) is also in-flow so the welcome hero keeps a frame. */}
+          heights, no letterbox bars, no cropping. When there is NO image,
+          the fallback gradient mirrors the cropper output ratios (3:2
+          mobile, 1600×540 desktop) so the box never collapses to 0px and
+          `overflow-hidden` can't clip the welcome hero to a black box. */}
       <div className="relative w-full overflow-hidden rounded-2xl md:rounded-3xl border border-neutral-800 bg-black">
         {/* 1) Image layer — in-flow `block w-full h-auto` so its intrinsic
-            aspect ratio dictates the frame height exactly. */}
+            aspect ratio dictates the frame height exactly; `object-cover`
+            keeps it centered without distortion if ratios ever differ. */}
         {showImage && imageUrl ? (
           <img
             src={imageUrl}
@@ -101,16 +104,18 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
             fetchPriority="high"
             decoding="async"
             onError={() => setFailedImageId(imageId)}
-            className="block w-full h-auto object-cover"
+            className="block w-full h-auto object-cover object-center"
           />
         ) : (
-          <div className="relative z-0 w-full  bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900" />
+          <div className="relative z-0 w-full aspect-[3/2] sm:aspect-[16/9] md:aspect-auto md:h-[460px] lg:h-[520px] bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900" />
         )}
 
         {/* 2) Readability overlay + 3) content — absolute over the image so
             the frame height stays driven purely by the banner image; only
             rendered when the slide has text (RTL: dark on the right where
-            the text sits, clear on the left). */}
+            the text sits, clear on the left). The overlay sits ABOVE the
+            image (z-10) and the content ABOVE the overlay (z-20), so text
+            is never hidden behind the image. */}
         {hasText && (
           <>
             <div className="absolute inset-0 z-10 bg-gradient-to-l from-black/75 via-black/40 to-transparent" />
@@ -128,7 +133,7 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
                   href={current.link ?? "/products"}
                   className="inline-flex items-center gap-2 px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg text-sm transition-colors"
                 >
-                  {current.ctaText}
+                  مشاهده محصولات
                   <ChevronRight size={16} />
                 </Link>
               </div>

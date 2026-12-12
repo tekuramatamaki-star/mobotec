@@ -136,9 +136,9 @@ const DEFAULT_GENERAL: GeneralData = {
 
 const DEFAULT_HOMEPAGE: HomepageData = {
   isEnabled: true,
-  heroTitle: "به موبوتک خوش آمدید",
-  heroDescription: "نخستین مرجع تخصصی خرید موبایل، تبلت و لوازم جانبی با ضمانت اصالت و بهترین قیمت",
-  heroCtaText: "مشاهده محصولات",
+  heroTitle: "",
+  heroDescription: null,
+  heroCtaText: "",
   heroCtaLink: "/products",
   heroDesktopFileId: null,
   heroDesktopStorageProvider: "telegram",
@@ -472,11 +472,6 @@ export default function AppearancePage() {
   const submitBanner = async (e: React.FormEvent) => {
     e.preventDefault();
     setBannerFormErrors({});
-
-    if (!bannerForm.title.trim()) {
-      setBannerFormErrors({ title: "عنوان بنر الزامی است" });
-      return;
-    }
 
     setBannerSubmitting(true);
     try {
