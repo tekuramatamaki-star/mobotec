@@ -222,7 +222,7 @@ function BrandsSection({ brands }: { brands: BrandDto[] }) {
           <Link
             key={brand.id}
             href={`/brand/${brand.slug}`}
-            className="shrink-0 flex-none snap-start w-[72vw] min-w-[230px] max-w-[280px] md:w-[250px] overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900/90"
+            className="shrink-0 flex-none snap-start w-[72vw] min-w-[230px] max-w-[280px] md:w-[250px] flex flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900/90"
           >
             <div className="w-full aspect-[16/9] overflow-hidden bg-black">
               {brand.logoFileId ? (
@@ -236,6 +236,9 @@ function BrandsSection({ brands }: { brands: BrandDto[] }) {
                   {brand.name}
                 </div>
               )}
+            </div>
+            <div className="px-3 py-2.5 text-center text-sm font-bold text-white truncate">
+              {brand.name}
             </div>
           </Link>
         ))}
