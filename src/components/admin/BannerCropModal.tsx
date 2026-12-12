@@ -59,12 +59,11 @@ interface BannerCropModalProps {
 }
 
 const ZOOM_MIN = 0.25;
-const ZOOM_MAX = 3; // contain mode uses natural dimensions
-// export mode: contain will use natural image dimensions
+const ZOOM_MAX = 3;
 /** Zoom level the reset button returns to — the mode's natural fit. */
-const ZOOM_DEFAULT = 1; // contain mode uses natural dimensions
+const ZOOM_DEFAULT = 1;
 /** Share of the crop window (physical right edge) reserved for Persian text. */
-const SAFE_AREA_RATIO = 0.45; // contain mode uses natural dimensions
+const SAFE_AREA_RATIO = 0.45;
 
 /**
  * How the image fits the crop frame at zoom 1:
@@ -151,7 +150,7 @@ export function BannerCropModal({
   }, []);
 
   // ---- Geometry (pure, derived during render) ----------------------------
-  const naturalW = image?.naturalWidth // contain mode ?? 0;
+  const naturalW = image?.naturalWidth ?? 0; // contain mode uses natural dimensions
   const naturalH = image?.naturalHeight ?? 0;
   /** Fit scale of the image for a given mode (0 while measuring/loading). */
   function baseScaleFor(mode: FitMode): number {

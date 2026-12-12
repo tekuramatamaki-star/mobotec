@@ -84,7 +84,7 @@ interface GeneralData {
 interface HomepageData {
   isEnabled: boolean;
   heroTitle: string;
-  heroDescription: string;
+  heroDescription: string | null;
   heroCtaText: string;
   heroCtaLink: string;
   heroDesktopFileId: string | null;
@@ -759,7 +759,7 @@ export default function AppearancePage() {
                     <label htmlFor="hero-description" className="block text-sm text-neutral-400 mb-2">توضیحات</label>
                     <textarea
                       id="hero-description"
-                      value={homepageData.heroDescription}
+                      value={homepageData.heroDescription ?? ""}
                       onChange={(e) => setHomepageData((p) => ({ ...p, heroDescription: e.target.value }))}
                       rows={3}
                       className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
