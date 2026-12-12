@@ -1,26 +1,19 @@
 "use client";
 
 /**
- * HeroSlider — big, edge-to-edge banner carousel (Digikala/Technolife style):
- *   - Mobile is FULL-BLEED (`px-0`, `rounded-xl`): the banner owns the whole
- *     width with zero outer padding; `sm+` keeps the site container padding.
- *   - The frame is ALWAYS large: `min-h-[180px] sm:min-h-[260px]
- *     md:min-h-[380px] max-h-[540px]` + `object-cover object-center`, so the
- *     image fills 100% of the frame with ZERO black bars (cropping beats
- *     letterboxing) at every breakpoint.
- *   - Responsive art: the dedicated mobile image (`mobileFileId`) is served
- *     via `<picture media="(max-width: 767px)">` when available; the desktop
- *     image is the universal fallback (and the no-image gradient keeps the
- *     frame height).
- *   - NO forced overlays: the readability scrim + title/description/CTA
- *     render ONLY when the banner row has `showOverlay = true`, and the
- *     button NEVER defaults to «مشاهده محصولات» — it renders only when an
- *     explicit `ctaText` (and `link`) is set. Graphic banners that already
- *     carry their own text show untouched.
- *   - When no overlay is shown and the banner has a `link`, the ENTIRE
- *     banner wraps in a `<Link>`.
- *   - Arrows & dots are subtle and compact on mobile so they never cover
- *     the banner artwork (only rendered when slides.length > 1).
+ * HeroSlider — full-bleed banner carousel that displays the image at its
+ * NATURAL aspect ratio (zero cropping, zero black bars):
+ *   - The wrapper is simply `relative w-full overflow-hidden bg-black` so the
+ *     frame automatically matches the image's intrinsic dimensions.
+ *   - The `<img>` is `block w-full h-auto select-none` — it scales to 100%
+ *     width and its height follows the natural aspect ratio.
+ *   - Mobile art (if provided) is preferred on ≤767px via `<picture>`.
+ *   - NO forced overlays: scrim/title/CTA render only when `showOverlay=true`
+ *     and the button NEVER defaults to «مشاهده محصولات».
+ *   - When no overlay and the banner has a `link`, the ENTIRE banner wraps
+ *     in a `<Link>`.
+ *   - Arrows & dots are glassmorphic, centered vertically inside the image
+ *     wrapper, never clipped.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -131,39 +124,26 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
         fetchPriority="high"
         decoding="async"
         onError={handleImageError}
-        className="absolute inset-0 w-full h-full object-cover object-center"
+        className="block w-full h-auto select-none"
       />
     </picture>
   );
 
   const frame = showImage && primaryUrl ? (
-    // Desktop frame: 21:9 (1600:540) aspect ratio — matches crop output.
-    // Mobile frame: 3:2 (900:600) — handled by the <picture> source swap.
-    // The container has a locked aspect so the image fills 100% edge-to-edge
-    // with object-cover — zero black bars, zero letterboxing.
-    <div
-      className="relative w-full overflow-hidden rounded-xl md:rounded-3xl border border-neutral-800 bg-black"
-      style={{ aspectRatio: mobileActive ? "3/2" : "80/27" }}
-    >
+    // Wrapper simply follows the image's natural aspect ratio.
+    <div className="relative w-full overflow-hidden bg-black rounded-xl md:rounded-3xl">
       {media}
     </div>
   ) : (
-    // No image (or every variant failed): an in-flow gradient keeps the
-    // exact same frame aspect so the layout never collapses.
-    <div
-      className="relative w-full overflow-hidden rounded-xl md:rounded-3xl border border-neutral-800 bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900"
-      style={{ aspectRatio: "80/27" }}
-    />
+    // No image (or every variant failed): a minimal gradient placeholder.
+    <div className="relative w-full min-h-[180px] sm:min-h-[260px] md:min-h-[380px] overflow-hidden bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900 rounded-xl md:rounded-3xl" />
   );
 
   return (
-    <section className="relative w-full mx-auto max-w-7xl px-0 sm:px-6 lg:px-8">
-      {/* Mobile is full-bleed (zero outer padding) so the banner is big and
-          prominent; `sm+` returns to the site container. */}
-      <div className="relative w-full overflow-hidden rounded-xl md:rounded-3xl border border-neutral-800 bg-black">
-        {/* 1) Image layer — always large & bar-free: min-h guarantees a big
-            frame on every breakpoint, max-h caps ultra-wide, and
-            object-cover fills 100% (cropping instead of letterboxing). */}
+    <section className="relative w-full mx-auto max-w-6xl px-0 sm:px-6 lg:px-8">
+      {/* Mobile is full-bleed (zero outer padding); `sm+` returns to the site container. */}
+      <div className="relative w-full">
+        {/* 1) Image layer — displays at 100% natural aspect ratio, no cropping. */}
         {wrapInLink ? (
           <Link
             href={linkHref ?? "/products"}
@@ -181,8 +161,8 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
             completely untouched: no scrim, no title, no button. */}
         {overlayOn && (
           <>
-            <div className="absolute inset-0 z-10 bg-gradient-to-l from-black/75 via-black/40 to-transparent" />
-            <div className="absolute inset-0 z-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col justify-center pt-4 md:pt-8">
+            <div className="absolute inset-0 z-10 bg-gradient-to-l from-black/75 via-black/40 to-transparent rounded-xl md:rounded-3xl" />
+            <div className="absolute inset-0 z-20 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 flex flex-col justify-center pt-4 md:pt-8">
               <div className="max-w-2xl">
                 <h1 className="text-2xl md:text-3xl font-bold text-neutral-50 mb-2 leading-tight line-clamp-2">
                   {current.title}
@@ -207,43 +187,42 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
             </div>
           </>
         )}
+
+        {/* Navigation arrows — glassmorphic, centered vertically inside the image wrapper. */}
+        {slides.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={prevSlide}
+              className="absolute start-3 md:start-5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-white hover:bg-yellow-400 hover:text-black transition flex items-center justify-center"
+              aria-label="اسلاید قبلی"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={nextSlide}
+              className="absolute end-3 md:end-5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-white hover:bg-yellow-400 hover:text-black transition flex items-center justify-center"
+              aria-label="اسلاید بعدی"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+
+            {/* Pagination dots — cleanly positioned at bottom center. */}
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex gap-1.5 sm:gap-2">
+              {slides.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => goToSlide(idx)}
+                  className={`w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full transition-colors ${activeIndex === idx ? "bg-yellow-400" : "bg-white/60"}`}
+                  aria-label={`اسلاید ${idx + 1}`}
+                />
+              ))}
+            </div>
+          </>
+        )}
       </div>
-
-      {/* Navigation arrows + dots — subtle & compact on mobile, only with
-          more than one slide. */}
-      {slides.length > 1 && (
-        <>
-          <button
-            type="button"
-            onClick={prevSlide}
-            className="absolute left-1.5 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/30 hover:bg-yellow-400 text-neutral-100 hover:text-neutral-950 transition-colors flex items-center justify-center"
-            aria-label="اسلاید قبلی"
-          >
-            <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
-          </button>
-          <button
-            type="button"
-            onClick={nextSlide}
-            className="absolute right-1.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/30 hover:bg-yellow-400 text-neutral-100 hover:text-neutral-950 transition-colors flex items-center justify-center"
-            aria-label="اسلاید بعدی"
-          >
-            <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
-          </button>
-
-          {/* Dots */}
-          <div className="absolute bottom-2 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-1.5 sm:gap-2">
-            {slides.map((_, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => goToSlide(idx)}
-                className={`w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full transition-colors ${activeIndex === idx ? "bg-yellow-400" : "bg-neutral-600/60"}`}
-                aria-label={`اسلاید ${idx + 1}`}
-              />
-            ))}
-          </div>
-        </>
-      )}
     </section>
   );
 }
