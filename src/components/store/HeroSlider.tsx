@@ -104,7 +104,7 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
             className="block w-full h-auto object-cover"
           />
         ) : (
-          <div className="relative z-0 w-full min-h-[320px] sm:min-h-[380px] md:min-h-[460px] lg:min-h-[540px] bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900" />
+          <div className="relative z-0 w-full  bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900" />
         )}
 
         {/* 2) Readability overlay + 3) content — absolute over the image so
@@ -128,7 +128,7 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
                   href={current.link ?? "/products"}
                   className="inline-flex items-center gap-2 px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg text-sm transition-colors"
                 >
-                  مشاهده محصولات
+                  {current.ctaText}
                   <ChevronRight size={16} />
                 </Link>
               </div>
