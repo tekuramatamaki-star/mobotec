@@ -1,13 +1,15 @@
 "use client";
 
 /**
- * HeroSlider — responsive rounded-3xl carousel with desktop/mobile banner support:
- *   - Heights match the admin cropper targets: mobile `h-[320px] sm:h-[380px]`
- *     (3:2 = 900×600 slot), tablet/desktop `md:h-[460px] lg:h-[540px]`
- *     (1600×540 slot)
- *   - Dark RTL gradient overlay
- *   - Title, subtitle, yellow CTA button
- *   - Dots & prev/next arrows
+ * HeroSlider — responsive rounded carousel with desktop/mobile banner support:
+ *   - The banner image SIZES THE FRAME NATURALLY (`block w-full h-auto`):
+ *     no fixed heights and no aspect-ratio boxes, so the frame hugs the
+ *     image edge-to-edge with zero black bars (top/bottom on mobile,
+ *     left/right on desktop) and zero cropping.
+ *   - Dark RTL gradient overlay + title, subtitle, yellow CTA — the text
+ *     overlay is absolutely positioned and only rendered when the slide
+ *     actually carries text.
+ *   - Dots & prev/next arrows (absolute, only when slides.length > 1)
  *   - Falls back to a sleek Mobotech welcome hero when no banners exist
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -77,18 +79,20 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
   const imageId = current.desktopFileId || current.mobileFileId || null;
   const imageUrl = imageId ? `/api/media/${imageId}` : null;
   const showImage = imageUrl !== null && failedImageId !== imageId;
+  // The text/CTA overlay (with its readability scrim) is absolutely
+  // positioned over the image, so it is only rendered when the slide
+  // actually carries text — a pure-image banner shows untouched.
+  const hasText = Boolean(current.title?.trim() || current.description?.trim());
 
   return (
     <section className="relative w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      {/* The container owns the height: every layer inside is absolutely
-          positioned, so without an explicit height the box collapsed to 0px
-          and `overflow-hidden` clipped the image entirely (black box).
-          Heights mirror the cropper output ratios (3:2 mobile, 1600×540
-          desktop) so the cropped banner always has generous breathing room. */}
-      <div className="relative h-[320px] sm:h-[380px] md:h-[460px] lg:h-[540px] overflow-hidden rounded-3xl border border-neutral-800 bg-neutral-900">
-        {/* 1) Image layer — absolute + inset-0 + object-cover object-center,
-            so it always fills the box, stays centered, and is never hidden
-            behind a background. */}
+      {/* The banner image owns the height: it is an in-flow block with
+          `h-auto`, so the frame hugs the image edge-to-edge — no fixed
+          heights, no letterbox bars, no cropping. The fallback gradient
+          (no image) is also in-flow so the welcome hero keeps a frame. */}
+      <div className="relative w-full overflow-hidden rounded-2xl md:rounded-3xl border border-neutral-800 bg-black">
+        {/* 1) Image layer — in-flow `block w-full h-auto` so its intrinsic
+            aspect ratio dictates the frame height exactly. */}
         {showImage && imageUrl ? (
           <img
             src={imageUrl}
@@ -97,68 +101,76 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
             fetchPriority="high"
             decoding="async"
             onError={() => setFailedImageId(imageId)}
-            className="absolute inset-0 z-0 w-full h-full object-contain md:object-cover object-center"
+            className="block w-full h-auto object-cover"
           />
         ) : (
-          <div className="absolute inset-0 z-0 bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900" />
+          <div className="relative z-0 w-full min-h-[320px] sm:min-h-[380px] md:min-h-[460px] lg:min-h-[540px] bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900" />
         )}
 
-        {/* 2) Readability overlay — sits ABOVE the image and is transparent
-            (RTL: dark on the right where the text sits, clear on the left). */}
-        <div className="absolute inset-0 z-10 bg-gradient-to-l from-black/75 via-black/40 to-transparent" />
-
-        {/* 3) Content — above the overlay, never below the image. */}
-        <div className="relative z-20 h-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col justify-center pt-4 md:pt-8">
-          <div className="max-w-2xl">
-            <h1 className="text-2xl md:text-3xl font-bold text-neutral-50 mb-2 leading-tight line-clamp-2">
-              {current.title}
-            </h1>
-            {current.description && (
-              <p className="text-sm md:text-base text-neutral-300 mb-4 line-clamp-2">
-                {current.description}
-              </p>
-            )}
-            <Link
-              href={current.link ?? "/products"}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg text-sm transition-colors"
-            >
-              مشاهده محصولات
-              <ChevronRight size={16} />
-            </Link>
-          </div>
-        </div>
+        {/* 2) Readability overlay + 3) content — absolute over the image so
+            the frame height stays driven purely by the banner image; only
+            rendered when the slide has text (RTL: dark on the right where
+            the text sits, clear on the left). */}
+        {hasText && (
+          <>
+            <div className="absolute inset-0 z-10 bg-gradient-to-l from-black/75 via-black/40 to-transparent" />
+            <div className="absolute inset-0 z-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col justify-center pt-4 md:pt-8">
+              <div className="max-w-2xl">
+                <h1 className="text-2xl md:text-3xl font-bold text-neutral-50 mb-2 leading-tight line-clamp-2">
+                  {current.title}
+                </h1>
+                {current.description && (
+                  <p className="text-sm md:text-base text-neutral-300 mb-4 line-clamp-2">
+                    {current.description}
+                  </p>
+                )}
+                <Link
+                  href={current.link ?? "/products"}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg text-sm transition-colors"
+                >
+                  مشاهده محصولات
+                  <ChevronRight size={16} />
+                </Link>
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
-      {/* Navigation arrows */}
-      <button
-        type="button"
-        onClick={prevSlide}
-        className="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/40 hover:bg-yellow-400 text-neutral-100 hover:text-neutral-950 transition-colors flex items-center justify-center"
-        aria-label="اسلاید قبلی"
-      >
-        <ChevronLeft size={20} />
-      </button>
-      <button
-        type="button"
-        onClick={nextSlide}
-        className="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/40 hover:bg-yellow-400 text-neutral-100 hover:text-neutral-950 transition-colors flex items-center justify-center"
-        aria-label="اسلاید بعدی"
-      >
-        <ChevronRight size={20} />
-      </button>
-
-      {/* Dots */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-2">
-        {slides.map((_, idx) => (
+      {/* Navigation arrows + dots — only meaningful with more than one slide */}
+      {slides.length > 1 && (
+        <>
           <button
-            key={idx}
             type="button"
-            onClick={() => goToSlide(idx)}
-            className={`w-2.5 h-2.5 rounded-full transition-colors ${activeIndex === idx ? "bg-yellow-400" : "bg-neutral-600/50"}`}
-            aria-label={`اسلاید ${idx + 1}`}
-          />
-        ))}
-      </div>
+            onClick={prevSlide}
+            className="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/40 hover:bg-yellow-400 text-neutral-100 hover:text-neutral-950 transition-colors flex items-center justify-center"
+            aria-label="اسلاید قبلی"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <button
+            type="button"
+            onClick={nextSlide}
+            className="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/40 hover:bg-yellow-400 text-neutral-100 hover:text-neutral-950 transition-colors flex items-center justify-center"
+            aria-label="اسلاید بعدی"
+          >
+            <ChevronRight size={20} />
+          </button>
+
+          {/* Dots */}
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-2">
+            {slides.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => goToSlide(idx)}
+                className={`w-2.5 h-2.5 rounded-full transition-colors ${activeIndex === idx ? "bg-yellow-400" : "bg-neutral-600/50"}`}
+                aria-label={`اسلاید ${idx + 1}`}
+              />
+            ))}
+          </div>
+        </>
+      )}
     </section>
   );
 }

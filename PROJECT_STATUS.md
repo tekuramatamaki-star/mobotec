@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. **Last updated:** 2026-12-11 (Homepage banner render fix: StoreFooter `<undefined>` crash + `revalidate=60` freshness on `/`).
+> Maintained per AGENTS.md §6. > Maintained per AGENTS.md §6. **Last updated:** 2026-12-12 (Hero slider frame now hugs the banner image edge-to-edge — no fixed heights, no black bars, no cropping).
 
 ## 1. Current Phase
 
@@ -638,6 +638,16 @@ Two mobile (390px) storefront issues:
 - **Verification:** dev `/` → **200** with both banner titles + `/api/media/CAAC…` slide image + Instagram anchor with SVG icon; `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ · `npm run build` ✓ (62 pages, `/` → Revalidate 1m) · prod `next start` → `/` **200** with both banner titles, both banners' media fileIds and the Instagram anchor.
 - Commit `fix(banners): resolve active banners not rendering on homepage` pushed to `origin/main`.
 - Note: another agent was concurrently editing admin/media files; those were left untouched — only `StoreFooter.tsx`, `(store)/page.tsx` and this file were committed.
+
+### Hero Slider Frame Hugs Banner Image (2026-12-12)
+
+- **`src/components/store/HeroSlider.tsx`:** removed the fixed heights (`h-[320px] sm:h-[380px] md:h-[460px] lg:h-[540px]`) and letterboxing from the slider wrapper; the wrapper is now exactly `relative w-full overflow-hidden rounded-2xl md:rounded-3xl border border-neutral-800 bg-black`.
+- **Natural image sizing:** the slide `<img>` is now in-flow `block w-full h-auto object-cover`, so the banner's intrinsic aspect ratio dictates the frame height — zero black bars (top/bottom on mobile, left/right on desktop) and zero cropping at every breakpoint.
+- **Overlay gating:** the readability scrim + title/description/CTA overlay render only when `current.title?.trim() || current.description?.trim()` is non-empty (`absolute inset-0`); a pure-image banner shows untouched.
+- **Nav gating:** prev/next arrows and pagination dots (absolute over the image) render only when `slides.length > 1`.
+- **Fallback:** the no-image welcome gradient stays in-flow (`min-h-[320px] … lg:min-h-[540px]`) so the default hero keeps a visible frame now that the content overlay is absolute.
+- **Verification:** `npm run typecheck` ✓ (tsc 0) · `npm run build` ✓ (62/62 pages, `/` → Revalidate 1m).
+- Commit `fix(hero): make slider frame hug banner image edge-to-edge on mobile and desktop` pushed to `origin/main`.
 
 ## 3. Pending Items
 
