@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. > Maintained per AGENTS.md §6. **Last updated:** 2026-12-12 (Blog article detail no longer 500s — server-safe content-block parsing + null-safe metadata/rendering; freshly published articles are reachable immediately).
+> Maintained per AGENTS.md §6. > Maintained per AGENTS.md §6. **Last updated:** 2026-12-12 (All worktree branches consolidated into `main` — homepage horizontal carousel shipped, `cline/0bede` merged, build 60/60, worktrees cleaned).
 
 ## 1. Current Phase
 
@@ -683,6 +683,14 @@ Two mobile (390px) storefront issues:
 - **Verification:** `npx next typegen` ✓ · `npm run typecheck`/`npm run build` clean for all touched files (the only working-tree lint failures belong to the concurrent homepage `HorizontalSlider`/`admin/shell.tsx` work, untouched here) · runtime `next start`: `/blog/article-mxk4lmvs` → 200 with title/content/Jalali date/JSON-LD (was 500, no React #441 payload), unknown slug → 404, `/` → 200. Temp probe scripts (`scripts/_probe-*.ts`) and logs deleted.
 - **Environment note (local-only, `.env` is untracked — no repo change):** during verification the Supabase pooler hostname resolved to 3 IPs of which 2 (`54.247.26.119`, `54.229.189.117`) consistently killed connections after ~3s (`Connection terminated unexpectedly`, 0/6 success) while `18.202.64.2` answered 3/3 — so `next build`'s `/` ISR prerender flaked on DNS rotation even though the code was fine. Pinned `DATABASE_URL`/`DIRECT_URL` hosts to the healthy IP in the local `.env`; **revert the pin if Supabase pooler IPs rotate** (replace `18.202.64.2` back with `aws-1-eu-west-1.pooler.supabase.com`).
 - Commit `fix(blog): prevent 500 server error on article detail page with null-safe rendering` pushed to `origin/main`.
+
+### Worktree Consolidation & Merge into `main` (2026-12-12)
+
+- **Inspected:** 5 worktrees (main + `mobotec-hero-standard` + `mobotec-home-sliders` + Cline's `0bede` + Kilo's detached pool checkout); `origin/main` already in sync at `9c16ede`. `feat/hero-standard-ux` (== main) and `feat/home-sliders` (ancestor) were already merged; only `cline/0bede` was ahead (1 commit, patch-id already upstream per `git cherry`); all four worktrees had clean status.
+- **Main-repo dirty work committed (`c1192c8 feat(home): horizontal carousel for categories and brands`):** the homepage Categories/Brands grid→`HorizontalSlider` conversion (idle ≥75 min) was completed with surgical fixes: `key` + nested children in the items map (2 eslint errors), the literal `{appendedClassName}` inside `className` → proper template interpolation, dead locals removed (`useState`/`scrollContainer`/`stepAmount`), `relative` added so the absolute nav arrows anchor to the slider section, and the null-image fallbacks restored for `cat.imageFileId` / `brand.logoFileId` (the old grid had them).
+- **`cline/0bede` merged (`9d22840`, conflicts in `HeroSlider.tsx` + `BannerCropModal.tsx`):** both conflict hunks were earlier/rougher variants of fixes main already contains in superior form (cline: gradient fallback with no `min-h` → collapses to 0px; dangling `current.ctaText` reference; `image?.naturalWidth // contain mode ?? 0` with the fallback commented out; superseded pre-set canvas dims). Resolved **keeping main's implementations** — cline's intent (no sidebars, no padded exports, no hardcoded CTA) is fully embodied there; post-merge tree verified **byte-identical** to pre-merge `main` (`git diff` empty) → nothing dropped, nothing regressed.
+- **Verification:** `npx next typegen` ✓ · `npm run typecheck` ✓ (tsc 0) · `npm run build` ✓ (60/60) · `git branch --no-merged main` empty (all branches merged).
+- **Cleanup:** `feat/hero-standard-ux`, `feat/home-sliders`, `cline/0bede` deleted with `git branch -d`; all non-main worktrees removed + `git worktree prune` → `git worktree list` shows only the main repo.
 
 ## 3. Pending Items
 
