@@ -151,6 +151,10 @@ export interface BannerDto {
   desktopFileId: string | null;
   mobileFileId: string | null;
   link: string | null;
+  /// Text/CTA overlay on the graphic — `false` keeps image-only banners clean.
+  showOverlay: boolean;
+  /// CTA button label; the button renders only when set.
+  ctaText: string | null;
   startsAt: string | null;
   endsAt: string | null;
   sortOrder: number;
@@ -192,6 +196,10 @@ const createBannerSchemaBase = z.object({
   desktopFileId: z.string().trim().optional().nullable().or(z.literal("")),
   mobileFileId: z.string().trim().optional().nullable().or(z.literal("")),
   link: z.string().trim().max(500, "لینک نباید بیش از ۵۰۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
+  // نمایش متن/دکمه روی تصویر بنر: پیش‌فرض false تا بنرهای گرافیکی (متن
+  // داخل تصویر) هیچ‌وقت زیر اسکریم و دکمه پنهان نشوند.
+  showOverlay: z.boolean({ message: "نمایش متن و دکمه روی بنر باید مقدار بولی باشد" }).default(false),
+  ctaText: z.string().trim().max(120, "متن دکمه نباید بیش از ۱۲۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
   startsAt: bannerScheduleFieldSchema,
   endsAt: bannerScheduleFieldSchema,
   sortOrder: z.number().int().min(0, "ترتیب نمایش نمی‌تواند منفی باشد").optional().default(0),
@@ -492,6 +500,8 @@ export async function listBanners(
       desktopFileId: b.desktopFileId,
       mobileFileId: b.mobileFileId,
       link: b.link,
+      showOverlay: b.showOverlay,
+      ctaText: b.ctaText,
       startsAt: b.startsAt?.toISOString() ?? null,
       endsAt: b.endsAt?.toISOString() ?? null,
       sortOrder: b.sortOrder,
@@ -519,6 +529,8 @@ export async function getBannerById(id: string): Promise<BannerDto | null> {
     desktopFileId: banner.desktopFileId,
     mobileFileId: banner.mobileFileId,
     link: banner.link,
+    showOverlay: banner.showOverlay,
+    ctaText: banner.ctaText,
     startsAt: banner.startsAt?.toISOString() ?? null,
     endsAt: banner.endsAt?.toISOString() ?? null,
     sortOrder: banner.sortOrder,
@@ -543,6 +555,8 @@ export async function createBanner(
       desktopFileId: input.desktopFileId || null,
       mobileFileId: input.mobileFileId || null,
       link: input.link || null,
+      showOverlay: input.showOverlay ?? false,
+      ctaText: input.ctaText || null,
       sortOrder: input.sortOrder,
       isActive: input.isActive,
     },
@@ -565,6 +579,8 @@ export async function createBanner(
     desktopFileId: banner.desktopFileId,
     mobileFileId: banner.mobileFileId,
     link: banner.link,
+    showOverlay: banner.showOverlay,
+    ctaText: banner.ctaText,
     startsAt: null,
     endsAt: null,
     sortOrder: banner.sortOrder,
@@ -605,6 +621,8 @@ export async function updateBanner(
       desktopFileId: input.desktopFileId === undefined ? undefined : (input.desktopFileId || null),
       mobileFileId: input.mobileFileId === undefined ? undefined : (input.mobileFileId || null),
       link: input.link === undefined ? undefined : (input.link || null),
+      showOverlay: input.showOverlay === undefined ? undefined : input.showOverlay,
+      ctaText: input.ctaText === undefined ? undefined : (input.ctaText || null),
       sortOrder: input.sortOrder,
       isActive: input.isActive,
     },
@@ -628,6 +646,8 @@ export async function updateBanner(
     desktopFileId: banner.desktopFileId,
     mobileFileId: banner.mobileFileId,
     link: banner.link,
+    showOverlay: banner.showOverlay,
+    ctaText: banner.ctaText,
     startsAt: null,
     endsAt: null,
     sortOrder: banner.sortOrder,
@@ -676,6 +696,8 @@ export async function toggleBannerActive(
     desktopFileId: banner.desktopFileId,
     mobileFileId: banner.mobileFileId,
     link: banner.link,
+    showOverlay: banner.showOverlay,
+    ctaText: banner.ctaText,
     startsAt: banner.startsAt?.toISOString() ?? null,
     endsAt: banner.endsAt?.toISOString() ?? null,
     sortOrder: banner.sortOrder,

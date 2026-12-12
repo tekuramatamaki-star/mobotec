@@ -134,6 +134,10 @@ export interface BannerDto {
   link: string | null;
   sortOrder: number;
   isActive: boolean;
+  /// Text/CTA overlay flag — `false` renders the graphic untouched.
+  showOverlay: boolean;
+  /// CTA button label; rendered only when explicitly set.
+  ctaText: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -517,6 +521,8 @@ async function getActiveBanners(): Promise<BannerDto[]> {
       link: true,
       sortOrder: true,
       isActive: true,
+      showOverlay: true,
+      ctaText: true,
     },
   });
 
@@ -531,5 +537,7 @@ async function getActiveBanners(): Promise<BannerDto[]> {
     link: r.link,
     sortOrder: r.sortOrder,
     isActive: r.isActive,
+    showOverlay: r.showOverlay,
+    ctaText: r.ctaText,
   }));
 }

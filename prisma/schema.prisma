@@ -593,6 +593,13 @@ model Banner {
 
   link String?
 
+  /// Render the text/CTA overlay (scrim + title + description + button) on
+  /// top of the graphic. `false` (default) keeps image-only banners clean —
+  /// graphic banners that already carry their own baked-in text.
+  showOverlay Boolean @default(false)
+  /// Explicit CTA button label — the button renders ONLY when this is set.
+  ctaText      String?
+
   startsAt DateTime?
   endsAt   DateTime?
 

@@ -237,6 +237,8 @@ interface BannerItem {
   desktopFileId: string | null;
   mobileFileId: string | null;
   link: string | null;
+  showOverlay: boolean;
+  ctaText: string | null;
   sortOrder: number;
   isActive: boolean;
   createdAt: string;
@@ -272,6 +274,8 @@ export default function AppearancePage() {
   desktopFileId: string | null;
   mobileFileId: string | null;
   link: string;
+  showOverlay: boolean;
+  ctaText: string;
   sortOrder: number;
   isActive: boolean;
 }
@@ -283,6 +287,8 @@ export default function AppearancePage() {
     desktopFileId: null,
     mobileFileId: null,
     link: "",
+    showOverlay: false,
+    ctaText: "",
     sortOrder: 0,
     isActive: true,
   });
@@ -449,6 +455,8 @@ export default function AppearancePage() {
         desktopFileId: banner.desktopFileId,
         mobileFileId: banner.mobileFileId,
         link: banner.link ?? "",
+        showOverlay: banner.showOverlay ?? false,
+        ctaText: banner.ctaText ?? "",
         sortOrder: banner.sortOrder,
         isActive: banner.isActive,
       });
@@ -461,6 +469,8 @@ export default function AppearancePage() {
         desktopFileId: null,
         mobileFileId: null,
         link: "",
+        showOverlay: false,
+        ctaText: "",
         sortOrder: 0,
         isActive: true,
       });
@@ -1515,6 +1525,41 @@ export default function AppearancePage() {
               className={`w-full bg-neutral-950 border rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 ${bannerFormErrors.link ? "border-red-500" : "border-neutral-700"}`}
             />
             {bannerFormErrors.link && <p className="mt-1 text-sm text-red-400">{bannerFormErrors.link}</p>}
+          </div>
+
+          {/* نمایش متن و دکمه روی تصویر بنر — پیش‌فرض خاموش تا بنرهای
+              گرافیکی (متن داخل تصویر) بدون اسکریم و دکمه نمایش داده شوند. */}
+          <div className="rounded-xl border border-neutral-800 bg-neutral-950/60 p-3 space-y-3">
+            <label htmlFor="banner-show-overlay" className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                id="banner-show-overlay"
+                checked={bannerForm.showOverlay}
+                onChange={(e) => setBannerForm((p) => ({ ...p, showOverlay: e.target.checked }))}
+                className="w-4 h-4 rounded border-neutral-700 text-yellow-400 focus:ring-yellow-400 bg-neutral-900"
+              />
+              <span className="text-sm text-neutral-100">نمایش متن و دکمه روی تصویر بنر</span>
+            </label>
+            <p className="text-xs text-neutral-500 leading-5">
+              برای بنرهای گرافیکی که متن خودشان داخل تصویر است، این گزینه را
+              خاموش بگذارید تا بنر تمیز و بدون هیچ لایهٔ اضافه نمایش داده شود.
+            </p>
+            {bannerForm.showOverlay && (
+              <div>
+                <label htmlFor="banner-cta-text" className="block text-sm text-neutral-400 mb-2">متن دکمه (CTA)</label>
+                <input
+                  type="text"
+                  id="banner-cta-text"
+                  value={bannerForm.ctaText}
+                  onChange={(e) => setBannerForm((p) => ({ ...p, ctaText: e.target.value }))}
+                  placeholder="مشاهده محصولات"
+                  maxLength={120}
+                  className={`w-full bg-neutral-950 border rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 ${bannerFormErrors.ctaText ? "border-red-500" : "border-neutral-700"}`}
+                />
+                <p className="mt-1 text-xs text-neutral-500">دکمه فقط وقتی نمایش داده می‌شود که این متن و «لینک بنر» هر دو پر شده باشند.</p>
+                {bannerFormErrors.ctaText && <p className="mt-1 text-sm text-red-400">{bannerFormErrors.ctaText}</p>}
+              </div>
+            )}
           </div>
 
           {/* بازه زمانی (startsAt/endsAt) حذف شد: نمایش بنر فقط با کلید «فعال» (isActive) کنترل می‌شود */}

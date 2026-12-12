@@ -55,6 +55,9 @@ const createBodySchemaBase = z.object({
   desktopFileId: z.string().trim().optional().nullable().or(z.literal("")),
   mobileFileId: z.string().trim().optional().nullable().or(z.literal("")),
   link: z.string().trim().max(500, "لینک نباید بیش از ۵۰۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
+  // نمایش متن/دکمه روی تصویر بنر — پیش‌فرض false (بنر گرافیکی تمیز).
+  showOverlay: z.boolean({ message: "نمایش متن و دکمه روی بنر باید مقدار بولی باشد" }).optional().default(false),
+  ctaText: z.string().trim().max(120, "متن دکمه نباید بیش از ۱۲۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
   // بازه زمانی نمایش: اختیاری/قابل‌خالی و بدون خطای ISO — نمایش فقط با isActive
   startsAt: bannerScheduleFieldSchema,
   endsAt: bannerScheduleFieldSchema,

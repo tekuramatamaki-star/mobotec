@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. > Maintained per AGENTS.md §6. **Last updated:** 2026-12-12 (New products now appear immediately in `/admin/products` and on the storefront `/products` — PUBLISHED default, no stale filters/caches, full revalidation coverage).
+> Maintained per AGENTS.md §6. > Maintained per AGENTS.md §6. **Last updated:** 2026-12-12 (Hero banners now render large, full-width and clean — edge-to-edge on mobile, zero baked-in black bars, opt-in text/CTA overlay only).
 
 ## 1. Current Phase
 
@@ -662,6 +662,16 @@ Two mobile (390px) storefront issues:
 - **Data repair:** the stuck DRAFT product was published via a one-off Prisma script (`status: "PUBLISHED"`), so it is now live.
 - **Verification:** `npx next typegen` ✓ · `npm run typecheck` ✓ (tsc 0) · `npm run lint` ✓ (eslint 0) · `npm run build` ✓ (60/60 pages) · temp `next start` smoke test: `GET /products` → 200 containing `product-mxk39y0b` + «گوشی», `GET /` → 200; temp probe/publish scripts deleted afterwards.
 - Commit `fix(products): ensure newly created products appear immediately in admin panel and storefront` pushed to `origin/main`.
+
+### Large, Full-Width, Bar-Free Hero Banners (2026-12-12)
+
+- **DB diagnosis (read-only probe of `Banner` + actual file bytes via Telegram `getFile` + `sharp`):** 3 banners, 2 active. **The black sidebars are BAKED INTO the uploaded `.webp` files themselves**: «خرید اقساطی» desktop 1600×540 → uniform-black left 328px (20.5%) + right 330px (20.6%); «به موبوتک خوش آمدید» desktop 1600×540 → left 328px + right 324px, mobile 900×600 → top/bottom 49px (8.2%) each. Source: the cropper's contain mode black-filled the export canvas. CSS can crop only part of this at some breakpoints → **the owner must re-upload the two active banners' original clean images once** with the fixed cropper.
+- **New Banner columns (Prisma 7, `prisma db push` executed + client regenerated):** `showOverlay Boolean @default(false)` («نمایش متن و دکمه روی تصویر بنر» — off for graphic banners) and `ctaText String?` (explicit CTA label; the button NEVER defaults to «مشاهده محصولات» anymore). Existing rows migrated to `showOverlay = false` → current banners render untouched (no scrim, no title, no button).
+- **`src/components/store/HeroSlider.tsx`:** mobile is full-bleed (`px-0 sm:px-6 lg:px-8`, `rounded-xl md:rounded-3xl`); frame always large via `min-h-[180px] sm:min-h-[260px] md:min-h-[380px] max-h-[540px]` + `object-cover object-center` (crop > letterbox → zero black bars); `<picture media="(max-width: 767px)">` serves the dedicated mobile art with per-fileId error fallback to desktop; overlay renders only when `showOverlay === true`; CTA button only when `ctaText` + `link` are both set; when no overlay and `link` exists the ENTIRE banner wraps in `<Link>`; arrows/dots are subtle & compact on mobile (`w-8 h-8 sm:w-10 sm:h-10`, `w-1.5 sm:w-2.5` dots).
+- **`src/components/admin/BannerCropModal.tsx`:** the black `fillRect` was removed — **no background is ever baked**; cover mode now exports a true source-rect crop (zoom clamped ≥ 1 so the frame is always 100% image) at the output size; contain mode renamed «آپلود با نسبت اصلی تصویر» and exports the ORIGINAL image untouched (natural size, no padding); stage bg neutral-900 (preview-only, never saved); mode labels/hints/output badges updated.
+- **Wired through:** `prisma/schema.prisma` · `src/services/db/appearance.ts` (zod `showOverlay`/`ctaText`, admin `BannerDto`, create/update/list/get/toggle mappings) · `src/app/api/admin/banners/route.ts` + `[id]/route.ts` (zod) · `src/app/admin/(panel)/appearance/page.tsx` (`BannerItem`/`BannerForm`, defaults, checkbox + conditional CTA input) · `src/services/db/storefront.ts` (`BannerDto`, `getActiveBanners` select/map).
+- **Verification:** `npx next typegen` ✓ · `npm run typecheck` ✓ (tsc 0) · `npm run build` ✓ (60/60) · eslint clean for all touched files (the single pre-existing `react-hooks/set-state-in-effect` error in `src/app/admin/shell.tsx` belongs to the concurrent admin-drawer work, untouched here) · temp `next start` DOM smoke: `/` → 200 with `px-0 sm:px-6`, `min-h-[180px] … max-h-[540px]`, `<picture>`, compact arrows, and NO «مشاهده محصولات»/yellow CTA in the rendered DOM (the raw HTML only carries it as `not-found` RSC payload + legacy `homepageConfig` data) · admin API smoke: login → `GET /api/admin/banners` → 200 with `showOverlay:false, ctaText:null` on every row. Temp probe/smoke scripts deleted.
+- Commit `fix(hero): make banners large, full-width, and clean without black bars or forced overlays` pushed to `origin/main`.
 
 ## 3. Pending Items
 
