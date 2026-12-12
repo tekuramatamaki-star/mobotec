@@ -131,17 +131,29 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
         fetchPriority="high"
         decoding="async"
         onError={handleImageError}
-        className="block w-full h-auto object-cover object-center min-h-[180px] sm:min-h-[260px] md:min-h-[380px] max-h-[540px]"
+        className="absolute inset-0 w-full h-full object-cover object-center"
       />
     </picture>
   );
 
   const frame = showImage && primaryUrl ? (
-    media
+    // Desktop frame: 21:9 (1600:540) aspect ratio — matches crop output.
+    // Mobile frame: 3:2 (900:600) — handled by the <picture> source swap.
+    // The container has a locked aspect so the image fills 100% edge-to-edge
+    // with object-cover — zero black bars, zero letterboxing.
+    <div
+      className="relative w-full overflow-hidden rounded-xl md:rounded-3xl border border-neutral-800 bg-black"
+      style={{ aspectRatio: mobileActive ? "3/2" : "80/27" }}
+    >
+      {media}
+    </div>
   ) : (
     // No image (or every variant failed): an in-flow gradient keeps the
-    // exact same frame heights so the layout never collapses.
-    <div className="relative z-0 w-full min-h-[180px] sm:min-h-[260px] md:min-h-[380px] bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900" />
+    // exact same frame aspect so the layout never collapses.
+    <div
+      className="relative w-full overflow-hidden rounded-xl md:rounded-3xl border border-neutral-800 bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900"
+      style={{ aspectRatio: "80/27" }}
+    />
   );
 
   return (
