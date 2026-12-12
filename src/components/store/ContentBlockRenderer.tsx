@@ -1,9 +1,15 @@
-"use client";
-
 /**
  * ContentBlockRenderer — Renders structured JSON blocks produced by
  * ContentBlockEditor (`heading`, `paragraph`, `image`, `list`, `button`,
  * `table`) in crisp Persian RTL Black & Yellow typography.
+ *
+ * SERVER-SAFE on purpose: this module must NOT declare `"use client"`.
+ * `parseContentBlocks()` is called from the server pages `/blog/[slug]` and
+ * `/pages/[slug]`, and invoking an export of a client module from the server
+ * throws at request time (HTTP 500, surfaced client-side as React #441).
+ * The file contains only static JSX and pure functions — no hooks, event
+ * handlers or browser APIs — so it renders identically as a Server
+ * Component, while client components may still import it (shared code).
  *
  * Blocks are stored as a JSON array in the `content` field of Page / Article
  * models (`unknown` from the DB). Use `parseContentBlocks(value)` to safely

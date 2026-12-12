@@ -20,6 +20,12 @@ interface BlogArticlePageProps {
   params: Promise<{ slug: string }>;
 }
 
+/**
+ * Articles are read from the DB on every request so a freshly published
+ * article is reachable immediately (no stale prerendered HTML / ISR window).
+ */
+export const dynamic = "force-dynamic";
+
 /** SEO JSON values are `unknown` — coerce to a clean string for Metadata. */
 function seoString(value: unknown): string | undefined {
   return typeof value === "string" && value.trim().length > 0 ? value : undefined;
@@ -38,17 +44,22 @@ export async function generateMetadata({
     };
   }
 
+  // Never emit an empty/`undefined` title: SEO title → DB title → fallback.
+  const title =
+    seoString(article.seo.title) ??
+    (article.title.trim() ? article.title : "مقاله موبوتک");
+
   return {
-    title: `${article.title} | موبوتک`,
+    title: `${title} | موبوتک`,
     description:
       seoString(article.seo.description) ??
-      `${article.title} — مقاله از فروشگاه موبوتک.`,
+      `${title} — مقاله از فروشگاه موبوتک.`,
     openGraph: {
       type: "article",
-      title: article.title,
-      images: article.coverFileId
-        ? [{ url: `/api/media/${article.coverFileId}` }]
-        : undefined,
+      title,
+      ...(article.coverFileId
+        ? { images: [{ url: `/api/media/${article.coverFileId}` }] }
+        : {}),
     },
   };
 }
@@ -65,19 +76,25 @@ export default async function BlogArticlePage({
 
   const blocks = parseContentBlocks(article.content);
 
+  // Null-safe display values: an empty title or a missing/null tag list must
+  // never break rendering (the DTO types say `string[]`, but Prisma JSON or
+  // restored backups can hand us anything).
+  const displayTitle = article.title.trim() || "مقاله موبوتک";
+  const tags = Array.isArray(article.tags) ? article.tags : [];
+
   return (
     <div className="flex flex-col h-full bg-[#0A0A0A] text-neutral-50">
       <JsonLd
         type="Article"
         data={{
           slug: article.slug,
-          title: article.title,
+          title: displayTitle,
           seo: article.seo,
           coverFileId: article.coverFileId,
           publishedAt: article.publishedAt ?? article.createdAt,
           updatedAt: article.updatedAt,
           authorName: article.authorName,
-          tags: article.tags,
+          tags,
         }}
       />
 
@@ -99,7 +116,7 @@ export default async function BlogArticlePage({
           </Link>
           <span className="text-neutral-700">/</span>
           <span className="text-neutral-100 font-bold line-clamp-1">
-            {article.title}
+            {displayTitle}
           </span>
         </nav>
 
@@ -119,7 +136,7 @@ export default async function BlogArticlePage({
           {/* Title & Meta */}
           <div className="mb-6">
             <h1 className="text-2xl md:text-3xl font-bold text-neutral-50 mb-3 leading-tight">
-              {article.title}
+              {displayTitle}
             </h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-neutral-500">
               <span>{article.authorName}</span>
@@ -141,9 +158,9 @@ export default async function BlogArticlePage({
           <ContentBlockRenderer blocks={blocks} />
 
           {/* Tags */}
-          {article.tags.length > 0 && (
+          {tags.length > 0 && (
             <div className="mt-8 flex flex-wrap gap-2">
-              {article.tags.map((tag) => (
+              {tags.map((tag) => (
                 <span
                   key={tag}
                   className="px-2 py-1 rounded bg-neutral-800 border border-neutral-700 text-xs text-yellow-400"
