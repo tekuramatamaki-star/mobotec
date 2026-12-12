@@ -401,6 +401,7 @@
 - **Footer logo text (`0f3e864`)** — footer logo wrapped in `<Link href="/">` with `mix-blend-lighten`, removed duplicate «موبوتک»/tagline text
 - **Footer description wiring (`7abbdaa`)** — admin textarea «توضیحات زیر لوگوی فوتر» + publish route `revalidatePath("/", "layout")` (+ `/products`, `/blog`, `/contact`, `/faq`, `/category`, `/brand`, `/pages`); StoreFooter renders description only when non-empty
 - **Trust strip SVGs (`1a44ee3`)** — 4 badges use exact Lucide JSX (BadgeCheck, Truck, Headset, Zap) at `h-6 w-6 text-[#FACC15]`; 4th badge = «استعلام قیمت لحظه‌ای»
+- **HeroSlider className fix** — HeroSlider.tsx line 100: changed `className` from `object-cover object-center` to `object-contain md:object-cover object-center` for proper image fitting across breakpoints
 
 ### Media Picker Portal / z-[100] Fix (2026-12-01)
 

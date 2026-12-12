@@ -97,7 +97,7 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
             fetchPriority="high"
             decoding="async"
             onError={() => setFailedImageId(imageId)}
-            className="absolute inset-0 z-0 w-full h-full object-cover object-center"
+            className="absolute inset-0 z-0 w-full h-full object-contain md:object-cover object-center"
           />
         ) : (
           <div className="absolute inset-0 z-0 bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900" />
