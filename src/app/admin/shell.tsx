@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect } from 'react'
+import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import {
   LayoutDashboard,
@@ -50,6 +50,12 @@ export function AdminShell({
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const router = useRouter()
+  const pathname = usePathname()
+
+  // Close mobile drawer on route change
+  useEffect(() => {
+    setDrawerOpen(false)
+  }, [pathname])
 
   const navItems = [
     { label: 'داشبورد', href: '/admin', icon: LayoutDashboard },
@@ -124,6 +130,7 @@ export function AdminShell({
                 key={item.href}
                 href={item.href}
                 className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100 transition-colors"
+                onClick={() => setDrawerOpen(false)}
               >
                 <Icon size={18} />
                 {item.label}
