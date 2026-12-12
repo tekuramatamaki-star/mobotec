@@ -98,6 +98,19 @@ export async function POST(request: NextRequest) {
       ? categorySchema.parse(rawCategory)
       : null;
 
+  // `saveToLibrary=false` opts out of inserting a Media Library row — used by
+  // derived banner crops so they never clutter the grid/picker. Defaults to
+  // `true` so manual library uploads ("بارگذاری جدید") keep appearing in the
+  // library. Accepted as a FormData field or a query param.
+  const rawSaveToLibrary = form.get("saveToLibrary");
+  let saveToLibrary = true;
+  if (typeof rawSaveToLibrary === "string") {
+    saveToLibrary = rawSaveToLibrary !== "false";
+  } else {
+    const rawQuery = request.nextUrl.searchParams.get("saveToLibrary");
+    if (rawQuery !== null) saveToLibrary = rawQuery !== "false";
+  }
+
   const items: Awaited<ReturnType<typeof createMediaAsset>>[] = [];
   let failed = 0;
   let firstError = "";
@@ -149,16 +162,19 @@ export async function POST(request: NextRequest) {
       width: dimensions?.width ?? null,
       height: dimensions?.height ?? null,
       category,
+      saveToLibrary,
     });
 
-    // 4) Audit trail.
-    await logActivity({
-      adminId: auth.session.id,
-      action: "UPLOAD",
-      module: "media",
-      entityId: asset.id,
-      after: { filename: asset.filename, sizeBytes: asset.sizeBytes },
-    });
+    // 4) Audit trail — library assets only; derived banner crops have no row.
+    if (saveToLibrary) {
+      await logActivity({
+        adminId: auth.session.id,
+        action: "UPLOAD",
+        module: "media",
+        entityId: asset.id,
+        after: { filename: asset.filename, sizeBytes: asset.sizeBytes },
+      });
+    }
 
     items.push(asset);
   }

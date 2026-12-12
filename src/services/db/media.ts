@@ -243,6 +243,20 @@ export async function listMediaAssets(
     and.push({ category: params.category });
   }
 
+  // Derived banner crops (desktop/mobile WebP auto-crops) are served straight
+  // from Telegram by fileId and must never clutter the Media Library grid or
+  // Media Picker. Exclude any previously generated rows whose filename matches
+  // the banner-crop pattern (`*-desktop-*.webp` / `*-mobile-*.webp`) so the
+  // existing clutter disappears immediately without touching active banners.
+  and.push({
+    NOT: {
+      OR: [
+        { filename: { contains: "-desktop-", mode: "insensitive", endsWith: ".webp" } },
+        { filename: { contains: "-mobile-", mode: "insensitive", endsWith: ".webp" } },
+      ],
+    },
+  });
+
   const where: Prisma.MediaAssetWhereInput = and.length > 0 ? { AND: and } : {};
 
   const prisma = getPrisma();
@@ -315,10 +329,18 @@ export interface CreateMediaAssetInput {
   height?: number | null;
   altText?: string | null;
   category?: string | null;
+  /**
+   * When `false`, the file is uploaded to storage but NOT persisted to the
+   * Media Library table. Used for derived banner crops (desktop/mobile WebP
+   * auto-crops) that must not clutter the library grid or picker. Their
+   * `fileId` keeps serving through `/api/media/[fileId]` because that proxy
+   * resolves straight from Telegram and needs no Media row.
+   */
+  saveToLibrary?: boolean;
 }
 
 /**
- * Persists a freshly uploaded asset.
+ * Persists a freshly uploaded asset (unless `saveToLibrary` is false).
  *
  * Telegram may return the SAME `file_id` for byte-identical files, and the
  * column is `@unique` — a duplicate upload therefore resolves to the existing
@@ -328,6 +350,28 @@ export interface CreateMediaAssetInput {
 export async function createMediaAsset(
   input: CreateMediaAssetInput,
 ): Promise<MediaAssetDto> {
+  const { saveToLibrary = true } = input;
+
+  // Derived banner crops are not library assets: skip the Media row entirely
+  // so they never appear in GET /api/admin/media or the Media Picker modal.
+  // Their fileId still serves through /api/media/[fileId] (Telegram-backed,
+  // no Media row required).
+  if (!saveToLibrary) {
+    return {
+      id: input.fileId,
+      fileId: input.fileId,
+      storageProvider: input.storageProvider,
+      filename: input.filename.slice(0, 255),
+      mimeType: input.mimeType,
+      sizeBytes: input.sizeBytes,
+      width: input.width ?? null,
+      height: input.height ?? null,
+      altText: null,
+      category: null,
+      createdAt: new Date().toISOString(),
+    };
+  }
+
   const prisma = getPrisma();
   const existing = await prisma.mediaAsset.findUnique({
     where: { fileId: input.fileId },
