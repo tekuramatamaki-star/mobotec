@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. > Maintained per AGENTS.md §6. **Last updated:** 2026-12-13 (Product CTA now opens configured social channels with pre-filled inquiry message; specs simplified to 2 columns, commit `4ed9aba` pushed).
+> Maintained per AGENTS.md §6. > Maintained per AGENTS.md §6. **Last updated:** 2026-12-13 (Back arrow button added to all inner storefront pages, commit `669f744` pushed).
 
 ## 1. Current Phase
 
@@ -711,6 +711,12 @@ Two mobile (390px) storefront issues:
 - **Admin new/edit product forms:** spec rows now have **only 2 inputs** (ویژگی / مقدار + delete) in a `sm:grid-cols-[1fr_1fr_auto]` grid; the technical `key` input was removed and `addSpec()` auto-generates a unique `spec_<ts>_<rand>` key (row state still carries `unit` so existing data is preserved on save); EmptyState hint reworded.
 - **API compatibility verified (no schema/API changes):** `specValueSchema.unit` and `PATCH /api/admin/products/[id]`'s `unit` are both `optional().or("")` — live tests: `POST` with unit-less specs → **201**, `PATCH` unit-less → **200**, test row soft-deleted after.
 - **Verification:** 10/10 helper checks PASS (configured-only collection/dedupe, wa.me/t.me deep links, profile normalization, template vs fallback message, live DB socialLinks `{whatsapp, instagram}` only); live `GET /products/product-mxm57bbt` → 200 with CTA present, empty-state + old form gone, specs table exactly 2 columns with legacy `unit` `(222)` appended in مقدار; `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` (only pre-existing `src/app/admin/shell.tsx` error — untouched) · `npm run build` ✓ 60/60.
+
+### Back Arrow Button on Inner Storefront Pages (2026-12-13, commit `669f744`, pushed)
+
+- **`src/components/store/BackButton.tsx` (new):** client component using `usePathname`/`useRouter`; returns `null` on `/` (homepage never shows it). Click: `router.back()` when `window.history.length > 1` and `document.referrer` is empty/same-origin; otherwise `router.push` to the logical parent (`/products/...` → `/products`, `/blog/...` → `/blog`, else `/`). Dark/gold pill (`h-9 rounded-xl border-neutral-800 bg-neutral-900/90 hover:border-yellow-400/60 hover:text-yellow-400 active:scale-95`) with a 24×24 `ArrowLeft` SVG (`h-5 w-5`), `aria-label`/`title` «بازگشت», and `<span className="hidden md:inline">بازگشت</span>` label on desktop.
+- **Placement:** `StoreHeader.tsx` top row far end (physical left in RTL) — though `StoreHeader` only renders on `/` (where the button self-hides), so the button was ALSO placed in each inner page's own chrome: the 6 sticky title-bar headers (`/products`, `/faq`, `/contact`, `/blog`, `/category/[slug]`, `/brand/[slug]`) now use `flex items-start justify-between gap-3` with the title block in a `min-w-0` div and `<BackButton />` at the end; the 3 breadcrumb-only pages (`/products/[slug]`, `/blog/[slug]`, `/pages/[slug]`) wrap their breadcrumb in `flex items-center justify-between gap-3 mb-6` with the button at the end. Never overlaps titles/images/hero (in-flow, not fixed). Bonus fix: product breadcrumb fragments now carry `key` props (removes a React dev warning).
+- **Verification:** `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` (only pre-existing `src/app/admin/shell.tsx` error — untouched) · `npm run build` ✓ 60/60 (first attempt hit a transient Prisma "Connection terminated unexpectedly" on `/blog` prerender — DB healthy, retry passed). Live dev smoke test: `/` → button **absent**; `/products`, `/products/[slug]`, `/category/[slug]`, `/brand/[slug]`, `/blog`, `/blog/[slug]`, `/faq`, `/contact` → button **present**, all HTTP 200; SSR HTML confirms 24×24 ArrowLeft at the RTL end (physical left) of each header row.
 
 ## 3. Pending Items
 
