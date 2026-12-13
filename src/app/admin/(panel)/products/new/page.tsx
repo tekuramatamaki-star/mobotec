@@ -1006,6 +1006,7 @@ export default function NewProductPage() {
         onClose={() => setMediaPickerOpen(false)}
         onSelect={handleMediaSelect}
         multiple={mediaPickerMode === "gallery"}
+        imageStudio={mediaPickerMode === "gallery"}
         title={mediaPickerMode === "gallery" ? "انتخاب تصاویر گالری" : "انتخاب تصویر برای مشخصه"}
       />
     </div>

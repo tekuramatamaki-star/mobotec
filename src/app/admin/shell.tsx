@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -53,10 +53,14 @@ export function AdminShell({
   const pathname = usePathname()
 
   // Auto-close the mobile drawer whenever the route changes (link clicks,
-  // back/forward navigation, programmatic redirects).
-  useEffect(() => {
+  // back/forward navigation, programmatic redirects). React's recommended
+  // "adjust state during render" pattern is used instead of an effect so no
+  // cascading render happens (react-hooks/set-state-in-effect).
+  const [lastPathname, setLastPathname] = useState(pathname)
+  if (lastPathname !== pathname) {
+    setLastPathname(pathname)
     setDrawerOpen(false)
-  }, [pathname])
+  }
 
   const navItems = [
     { label: 'داشبورد', href: '/admin', icon: LayoutDashboard },

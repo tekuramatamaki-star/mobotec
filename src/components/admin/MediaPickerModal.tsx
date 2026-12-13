@@ -8,6 +8,10 @@
  *   GET    /api/admin/media            (list + search + category filter)
  *   POST   /api/admin/media/upload     (multipart, <= 15 MB, image types)
  *
+ * With `imageStudio` (product gallery only) newly picked files first go
+ * through `ProductImageStudioModal` — client-side AI background removal +
+ * pure-white 1:1 frame — before hitting the same upload endpoint.
+ *
  * `onSelect` always receives an array (length 1 in single-select mode) with a
  * JSON-serializable subset of `MediaAssetDto` — safe to keep in form state.
  */
@@ -16,6 +20,7 @@ import { Check, Search, UploadCloud } from "lucide-react";
 
 import { formatBytes, formatDimensions, mediaUrl } from "@/lib/media";
 import { toPersianDigits } from "@/lib/persian";
+import { ProductImageStudioModal } from "./ProductImageStudioModal";
 import { EmptyState, Modal, Pagination } from "./ui";
 
 export interface MediaPickerAsset {
@@ -40,6 +45,13 @@ interface MediaPickerModalProps {
   title?: string;
   /** fileIds already chosen — pre-selected and skipped on confirm. */
   selectedFileIds?: string[];
+  /**
+   * Run newly picked files through the client-side «استودیو تصویر محصول»
+   * (AI background removal + pure-white 1:1 frame) BEFORE they are uploaded.
+   * Only the product gallery passes this — banners/categories/brands/blog
+   * images upload untouched.
+   */
+  imageStudio?: boolean;
 }
 
 interface ListResponse {
@@ -59,6 +71,7 @@ export function MediaPickerModal({
   multiple = false,
   title = "انتخاب تصویر",
   selectedFileIds = [],
+  imageStudio = false,
 }: MediaPickerModalProps) {
   const [tab, setTab] = useState<"library" | "upload">("library");
   const [searchInput, setSearchInput] = useState("");
@@ -77,6 +90,9 @@ export function MediaPickerModal({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  /** Files waiting for the Product Image Studio (batch queue). */
+  const [studioFiles, setStudioFiles] = useState<File[]>([]);
 
   // Debounced search (300 ms).
   useEffect(() => {
@@ -129,6 +145,7 @@ export function MediaPickerModal({
         setError(null);
         setUploadError(null);
         setSelected(new Set(selectedFileIds));
+        setStudioFiles([]);
       })();
     }
     // `selectedFileIds` is intentionally read only on open.
@@ -159,9 +176,10 @@ export function MediaPickerModal({
     onClose();
   }
 
-  async function uploadFiles(fileList: FileList | File[]) {
+  /** Uploads the given files; resolves to a Persian error message or `null`. */
+  async function uploadFiles(fileList: FileList | File[]): Promise<string | null> {
     const files = Array.from(fileList);
-    if (files.length === 0) return;
+    if (files.length === 0) return null;
 
     setUploading(true);
     setUploadError(null);
@@ -190,13 +208,47 @@ export function MediaPickerModal({
       setPage(1);
       await load();
       if (payload.warning) setUploadError(String(payload.warning));
+      return null;
     } catch (err) {
-      setUploadError(
-        err instanceof Error ? err.message : "بارگذاری فایل ناموفق بود",
-      );
+      const message =
+        err instanceof Error ? err.message : "بارگذاری فایل ناموفق بود";
+      setUploadError(message);
+      return message;
     } finally {
       setUploading(false);
     }
+  }
+
+  /**
+   * Entry point for newly picked files: with `imageStudio` enabled the batch
+   * is queued for the Product Image Studio instead of uploading directly.
+   */
+  function handleNewFiles(fileList: FileList | File[]) {
+    const files = Array.from(fileList);
+    if (files.length === 0) return;
+    if (imageStudio) {
+      setStudioFiles(files);
+      return;
+    }
+    void uploadFiles(files);
+  }
+
+  /**
+   * Shared studio advance: uploads `file`, then either keeps the rest of the
+   * batch in the studio (`autoProcessRemaining`) or uploads it untouched.
+   * Returns a Persian error message (modal stays open) or `null`.
+   */
+  async function studioAdvance(file: File, autoProcessRemaining: boolean): Promise<string | null> {
+    const error = await uploadFiles([file]);
+    if (error) return error;
+    const rest = studioFiles.slice(1);
+    if (autoProcessRemaining && rest.length > 0) {
+      setStudioFiles(rest);
+    } else {
+      setStudioFiles([]);
+      if (rest.length > 0) void uploadFiles(rest);
+    }
+    return null;
   }
 
   const items = data?.items ?? [];
@@ -379,7 +431,7 @@ export function MediaPickerModal({
           onDrop={(event) => {
             event.preventDefault();
             setDragOver(false);
-            void uploadFiles(event.dataTransfer.files);
+            handleNewFiles(event.dataTransfer.files);
           }}
           className={`rounded-xl border-2 border-dashed p-8 text-center transition-colors ${
             dragOver
@@ -402,7 +454,7 @@ export function MediaPickerModal({
             multiple
             className="hidden"
             onChange={(event) => {
-              if (event.target.files) void uploadFiles(event.target.files);
+              if (event.target.files) handleNewFiles(event.target.files);
               event.target.value = "";
             }}
           />
@@ -416,6 +468,17 @@ export function MediaPickerModal({
           </button>
         </div>
       )}
+
+      {/* Product Image Studio — client-side AI white-frame pass for
+          product gallery uploads (only when `imageStudio` is enabled). */}
+      <ProductImageStudioModal
+        open={imageStudio && studioFiles.length > 0}
+        file={studioFiles[0] ?? null}
+        queueTotal={studioFiles.length}
+        onConfirm={studioAdvance}
+        onUseOriginal={studioAdvance}
+        onClose={() => setStudioFiles([])}
+      />
     </Modal>
   );
 }
