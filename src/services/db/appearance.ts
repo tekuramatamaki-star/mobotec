@@ -155,6 +155,10 @@ export interface BannerDto {
   showOverlay: boolean;
   /// CTA button label; the button renders only when set.
   ctaText: string | null;
+  /// Optional caption rendered in the bar BELOW the banner image.
+  caption: string | null;
+  /// Optional label of the gold CTA button in that below-image bar.
+  buttonText: string | null;
   startsAt: string | null;
   endsAt: string | null;
   sortOrder: number;
@@ -200,6 +204,9 @@ const createBannerSchemaBase = z.object({
   // داخل تصویر) هیچ‌وقت زیر اسکریم و دکمه پنهان نشوند.
   showOverlay: z.boolean({ message: "نمایش متن و دکمه روی بنر باید مقدار بولی باشد" }).default(false),
   ctaText: z.string().trim().max(120, "متن دکمه نباید بیش از ۱۲۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
+  // نوار زیر تصویر بنر (بدون پوشاندن تصویر): متن اختیاری + متن دکمه اختیاری.
+  caption: z.string().trim().max(300, "متن بنر نباید بیش از ۳۰۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
+  buttonText: z.string().trim().max(120, "متن دکمه زیر بنر نباید بیش از ۱۲۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
   startsAt: bannerScheduleFieldSchema,
   endsAt: bannerScheduleFieldSchema,
   sortOrder: z.number().int().min(0, "ترتیب نمایش نمی‌تواند منفی باشد").optional().default(0),
@@ -502,6 +509,8 @@ export async function listBanners(
       link: b.link,
       showOverlay: b.showOverlay,
       ctaText: b.ctaText,
+      caption: b.caption,
+      buttonText: b.buttonText,
       startsAt: b.startsAt?.toISOString() ?? null,
       endsAt: b.endsAt?.toISOString() ?? null,
       sortOrder: b.sortOrder,
@@ -531,6 +540,8 @@ export async function getBannerById(id: string): Promise<BannerDto | null> {
     link: banner.link,
     showOverlay: banner.showOverlay,
     ctaText: banner.ctaText,
+    caption: banner.caption,
+    buttonText: banner.buttonText,
     startsAt: banner.startsAt?.toISOString() ?? null,
     endsAt: banner.endsAt?.toISOString() ?? null,
     sortOrder: banner.sortOrder,
@@ -557,6 +568,8 @@ export async function createBanner(
       link: input.link || null,
       showOverlay: input.showOverlay ?? false,
       ctaText: input.ctaText || null,
+      caption: input.caption || null,
+      buttonText: input.buttonText || null,
       sortOrder: input.sortOrder,
       isActive: input.isActive,
     },
@@ -581,6 +594,8 @@ export async function createBanner(
     link: banner.link,
     showOverlay: banner.showOverlay,
     ctaText: banner.ctaText,
+    caption: banner.caption,
+    buttonText: banner.buttonText,
     startsAt: null,
     endsAt: null,
     sortOrder: banner.sortOrder,
@@ -623,6 +638,8 @@ export async function updateBanner(
       link: input.link === undefined ? undefined : (input.link || null),
       showOverlay: input.showOverlay === undefined ? undefined : input.showOverlay,
       ctaText: input.ctaText === undefined ? undefined : (input.ctaText || null),
+      caption: input.caption === undefined ? undefined : (input.caption || null),
+      buttonText: input.buttonText === undefined ? undefined : (input.buttonText || null),
       sortOrder: input.sortOrder,
       isActive: input.isActive,
     },
@@ -648,6 +665,8 @@ export async function updateBanner(
     link: banner.link,
     showOverlay: banner.showOverlay,
     ctaText: banner.ctaText,
+    caption: banner.caption,
+    buttonText: banner.buttonText,
     startsAt: null,
     endsAt: null,
     sortOrder: banner.sortOrder,
@@ -698,6 +717,8 @@ export async function toggleBannerActive(
     link: banner.link,
     showOverlay: banner.showOverlay,
     ctaText: banner.ctaText,
+    caption: banner.caption,
+    buttonText: banner.buttonText,
     startsAt: banner.startsAt?.toISOString() ?? null,
     endsAt: banner.endsAt?.toISOString() ?? null,
     sortOrder: banner.sortOrder,

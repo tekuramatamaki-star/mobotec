@@ -138,6 +138,10 @@ export interface BannerDto {
   showOverlay: boolean;
   /// CTA button label; rendered only when explicitly set.
   ctaText: string | null;
+  /// Optional caption rendered in the bar BELOW the banner image.
+  caption: string | null;
+  /// Optional label of the gold CTA button in that below-image bar.
+  buttonText: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -572,6 +576,8 @@ async function getActiveBanners(): Promise<BannerDto[]> {
       isActive: true,
       showOverlay: true,
       ctaText: true,
+      caption: true,
+      buttonText: true,
     },
   });
 
@@ -588,5 +594,7 @@ async function getActiveBanners(): Promise<BannerDto[]> {
     isActive: r.isActive,
     showOverlay: r.showOverlay,
     ctaText: r.ctaText,
+    caption: r.caption,
+    buttonText: r.buttonText,
   }));
 }

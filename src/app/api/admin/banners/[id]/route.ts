@@ -24,6 +24,9 @@ const updateBodySchemaBase = z.object({
   // نمایش متن/دکمه روی تصویر بنر — پیش‌فرض false (بنر گرافیکی تمیز).
   showOverlay: z.boolean({ message: "نمایش متن و دکمه روی بنر باید مقدار بولی باشد" }).optional(),
   ctaText: z.string().trim().max(120, "متن دکمه نباید بیش از ۱۲۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
+  // نوار زیر تصویر بنر (بدون پوشاندن تصویر): متن اختیاری + متن دکمه اختیاری.
+  caption: z.string().trim().max(300, "متن بنر نباید بیش از ۳۰۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
+  buttonText: z.string().trim().max(120, "متن دکمه زیر بنر نباید بیش از ۱۲۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
   // بازه زمانی نمایش: اختیاری/قابل‌خالی و بدون خطای ISO — نمایش فقط با isActive
   startsAt: bannerScheduleFieldSchema,
   endsAt: bannerScheduleFieldSchema,

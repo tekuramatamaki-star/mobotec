@@ -599,6 +599,11 @@ model Banner {
   showOverlay Boolean @default(false)
   /// Explicit CTA button label — the button renders ONLY when this is set.
   ctaText      String?
+  /// Optional caption rendered in the bar BELOW the banner image (never
+  /// covering the artwork). Empty/null → the slide title is used instead.
+  caption      String?
+  /// Optional label of the gold CTA button inside that below-image bar.
+  buttonText   String?
 
   startsAt DateTime?
   endsAt   DateTime?

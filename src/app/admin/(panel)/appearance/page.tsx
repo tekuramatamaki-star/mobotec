@@ -239,6 +239,8 @@ interface BannerItem {
   link: string | null;
   showOverlay: boolean;
   ctaText: string | null;
+  caption: string | null;
+  buttonText: string | null;
   sortOrder: number;
   isActive: boolean;
   createdAt: string;
@@ -274,8 +276,13 @@ export default function AppearancePage() {
   desktopFileId: string | null;
   mobileFileId: string | null;
   link: string;
+  linkMode: "preset" | "custom";
+  presetLink: string;
+  customLink: string;
   showOverlay: boolean;
   ctaText: string;
+  caption: string;
+  buttonText: string;
   sortOrder: number;
   isActive: boolean;
 }
@@ -287,8 +294,13 @@ export default function AppearancePage() {
     desktopFileId: null,
     mobileFileId: null,
     link: "",
+    linkMode: "preset",
+    presetLink: "/products",
+    customLink: "",
     showOverlay: false,
     ctaText: "",
+    caption: "",
+    buttonText: "",
     sortOrder: 0,
     isActive: true,
   });
@@ -446,7 +458,17 @@ export default function AppearancePage() {
 
   // Banner CRUD
   const openBannerModal = (banner?: BannerItem) => {
+    // Determine link mode and values from existing link
+    const getLinkMode = (link: string | null) => {
+      const presetLinks = ["/", "/products", "/blog", "/faq", "/contact"];
+      if (link && presetLinks.includes(link)) {
+        return { mode: "preset" as const, preset: link, custom: "" };
+      }
+      return { mode: "custom" as const, preset: "/products", custom: link ?? "" };
+    };
+
     if (banner) {
+      const linkMode = getLinkMode(banner.link);
       setEditingBanner(banner);
       setBannerForm({
         title: banner.title,
@@ -455,8 +477,13 @@ export default function AppearancePage() {
         desktopFileId: banner.desktopFileId,
         mobileFileId: banner.mobileFileId,
         link: banner.link ?? "",
+        linkMode: linkMode.mode,
+        presetLink: linkMode.preset,
+        customLink: linkMode.custom,
         showOverlay: banner.showOverlay ?? false,
         ctaText: banner.ctaText ?? "",
+        caption: banner.caption ?? "",
+        buttonText: banner.buttonText ?? "",
         sortOrder: banner.sortOrder,
         isActive: banner.isActive,
       });
@@ -469,8 +496,13 @@ export default function AppearancePage() {
         desktopFileId: null,
         mobileFileId: null,
         link: "",
+        linkMode: "preset",
+        presetLink: "/products",
+        customLink: "",
         showOverlay: false,
         ctaText: "",
+        caption: "",
+        buttonText: "",
         sortOrder: 0,
         isActive: true,
       });
@@ -483,6 +515,9 @@ export default function AppearancePage() {
     e.preventDefault();
     setBannerFormErrors({});
 
+    // Sync link from dual-mode selector
+    const linkValue = bannerForm.linkMode === "preset" ? bannerForm.presetLink : bannerForm.customLink;
+
     setBannerSubmitting(true);
     try {
       const url = editingBanner ? `/api/admin/banners/${editingBanner.id}` : "/api/admin/banners";
@@ -492,7 +527,7 @@ export default function AppearancePage() {
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(bannerForm),
+        body: JSON.stringify({ ...bannerForm, link: linkValue }),
       });
 
       if (res.ok) {
@@ -1515,19 +1550,50 @@ export default function AppearancePage() {
           </div>
 
           <div>
-            <label htmlFor="banner-link" className="block text-sm text-neutral-400 mb-2">لینک بنر</label>
-            <input
-              type="text"
-              id="banner-link"
-              value={bannerForm.link}
-              onChange={(e) => setBannerForm((p) => ({ ...p, link: e.target.value }))}
-              placeholder="https://example.com یا /products"
-              className={`w-full bg-neutral-950 border rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 ${bannerFormErrors.link ? "border-red-500" : "border-neutral-700"}`}
-            />
+            <label htmlFor="banner-link" className="block text-sm text-neutral-400 mb-2">مقصد دکمه (لینک بنر)</label>
+            <div className="space-y-3">
+              <select
+                id="banner-link-mode"
+                value={bannerForm.linkMode}
+                onChange={(e) => setBannerForm((p) => ({ ...p, linkMode: e.target.value as "preset" | "custom" }))}
+                className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
+              >
+                <option value="preset">انتخاب از لیست صفحات سایت</option>
+                <option value="custom">لینک دلخواه (دستی)</option>
+              </select>
+              {bannerForm.linkMode === "preset" && (
+                <select
+                  id="banner-preset-link"
+                  value={bannerForm.presetLink}
+                  onChange={(e) => setBannerForm((p) => ({ ...p, presetLink: e.target.value }))}
+                  className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
+                >
+                  <option value="/">صفحه اصلی</option>
+                  <option value="/products">صفحه محصولات</option>
+                  <option value="/blog">صفحه مقالات</option>
+                  <option value="/faq">سوالات متداول</option>
+                  <option value="/contact">تماس با ما</option>
+                </select>
+              )}
+              {bannerForm.linkMode === "custom" && (
+                <div className="space-y-1">
+                  <input
+                    type="text"
+                    id="banner-custom-link"
+                    dir="ltr"
+                    value={bannerForm.customLink}
+                    onChange={(e) => setBannerForm((p) => ({ ...p, customLink: e.target.value }))}
+                    placeholder="مثال: /faq#faq-1 یا /products یا https://..."
+                    className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
+                  />
+                  <p className="text-xs text-neutral-500">لینک داخلی (مثال: /faq#faq-1)، مسیر (مثال: /products) یا URL کامل (https://...)</p>
+                </div>
+              )}
+            </div>
             {bannerFormErrors.link && <p className="mt-1 text-sm text-red-400">{bannerFormErrors.link}</p>}
           </div>
 
-          {/* نمایش متن و دکمه روی تصویر بنر — پیش‌فرض خاموش تا بنرهای
+          {/* نمایش متن و دکمه روی تصویر بنر (Overlay) — پیش‌فرض خاموش تا بنرهای
               گرافیکی (متن داخل تصویر) بدون اسکریم و دکمه نمایش داده شوند. */}
           <div className="rounded-xl border border-neutral-800 bg-neutral-950/60 p-3 space-y-3">
             <label htmlFor="banner-show-overlay" className="flex items-center gap-2 cursor-pointer">
@@ -1538,7 +1604,7 @@ export default function AppearancePage() {
                 onChange={(e) => setBannerForm((p) => ({ ...p, showOverlay: e.target.checked }))}
                 className="w-4 h-4 rounded border-neutral-700 text-yellow-400 focus:ring-yellow-400 bg-neutral-900"
               />
-              <span className="text-sm text-neutral-100">نمایش متن و دکمه روی تصویر بنر</span>
+              <span className="text-sm text-neutral-100">نمایش متن و دکمه روی تصویر بنر (Overlay)</span>
             </label>
             <p className="text-xs text-neutral-500 leading-5">
               برای بنرهای گرافیکی که متن خودشان داخل تصویر است، این گزینه را
@@ -1546,7 +1612,7 @@ export default function AppearancePage() {
             </p>
             {bannerForm.showOverlay && (
               <div>
-                <label htmlFor="banner-cta-text" className="block text-sm text-neutral-400 mb-2">متن دکمه (CTA)</label>
+                <label htmlFor="banner-cta-text" className="block text-sm text-neutral-400 mb-2">متن دکمه روی تصویر (CTA)</label>
                 <input
                   type="text"
                   id="banner-cta-text"
@@ -1556,10 +1622,49 @@ export default function AppearancePage() {
                   maxLength={120}
                   className={`w-full bg-neutral-950 border rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 ${bannerFormErrors.ctaText ? "border-red-500" : "border-neutral-700"}`}
                 />
-                <p className="mt-1 text-xs text-neutral-500">دکمه فقط وقتی نمایش داده می‌شود که این متن و «لینک بنر» هر دو پر شده باشند.</p>
+                <p className="mt-1 text-xs text-neutral-500">دکمه فقط وقتی نمایش داده می‌شود که این متن و «مقصد دکمه» هر دو پر شده باشند.</p>
                 {bannerFormErrors.ctaText && <p className="mt-1 text-sm text-red-400">{bannerFormErrors.ctaText}</p>}
               </div>
             )}
+          </div>
+
+          {/* نوار زیر تصویر بنر (Below-image bar) — همیشه قابل مشاهده، روی تصویر سایه نمی‌افکند */}
+          <div className="rounded-xl border border-neutral-800 bg-neutral-950/60 p-3 space-y-3">
+            <h4 className="text-sm font-medium text-neutral-300 flex items-center gap-2">
+              <span className="w-1.5 h-5 bg-yellow-400 rounded-full" />
+              نوار زیر تصویر (Caption & CTA)
+            </h4>
+            <p className="text-xs text-neutral-500 leading-5">
+              این بخش زیر بنر نمایش داده می‌شود و هرگز روی تصویر سایه نمی‌افکند.
+              متن بنر (Caption) و متن دکمه (Button Text) اختیاری هستند.
+            </p>
+            <div>
+              <label htmlFor="banner-caption" className="block text-sm text-neutral-400 mb-2">متن بنر (Caption) — اختیاری</label>
+              <input
+                type="text"
+                id="banner-caption"
+                value={bannerForm.caption}
+                onChange={(e) => setBannerForm((p) => ({ ...p, caption: e.target.value }))}
+                placeholder="مثال: خرید اقساطی تا ۲۴ ماهه"
+                maxLength={300}
+                className={`w-full bg-neutral-950 border rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 ${bannerFormErrors.caption ? "border-red-500" : "border-neutral-700"}`}
+              />
+              {bannerFormErrors.caption && <p className="mt-1 text-sm text-red-400">{bannerFormErrors.caption}</p>}
+            </div>
+            <div>
+              <label htmlFor="banner-button-text" className="block text-sm text-neutral-400 mb-2">متن دکمه زیر بنر — اختیاری</label>
+              <input
+                type="text"
+                id="banner-button-text"
+                value={bannerForm.buttonText}
+                onChange={(e) => setBannerForm((p) => ({ ...p, buttonText: e.target.value }))}
+                placeholder="مثال: شرایط خرید اقساطی"
+                maxLength={120}
+                className={`w-full bg-neutral-950 border rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 ${bannerFormErrors.buttonText ? "border-red-500" : "border-neutral-700"}`}
+              />
+              <p className="mt-1 text-xs text-neutral-500">دکمه فقط وقتی نمایش داده می‌شود که این متن و «مقصد دکمه» هر دو پر شده باشند.</p>
+              {bannerFormErrors.buttonText && <p className="mt-1 text-sm text-red-400">{bannerFormErrors.buttonText}</p>}
+            </div>
           </div>
 
           {/* بازه زمانی (startsAt/endsAt) حذف شد: نمایش بنر فقط با کلید «فعال» (isActive) کنترل می‌شود */}

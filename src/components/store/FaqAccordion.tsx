@@ -7,8 +7,10 @@
  *   - Persian-normalized live search (ی/ي, ک/ك, ZWNJ)
  *   - Grouping by category (uncategorized → «عمومی»)
  *   - One-open accordion with animated chevron, black/yellow styling
+ *   - Stable hash anchors: each item gets `id="faq-{index+1}"` + `scroll-mt-24`
+ *   - Auto-expand & scroll to hash on load (e.g., `/faq#faq-1`)
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { normalizePersianText } from "@/lib/persian";
 import type { FaqDto } from "@/services/db/storefront-content";
@@ -31,6 +33,29 @@ function normalize(value: string): string {
 export default function FaqAccordion({ faqs }: FaqAccordionProps) {
   const [search, setSearch] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+
+  // Auto-open FAQ from URL hash on initial load
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const hash = window.location.hash;
+    if (hash.startsWith("#faq-")) {
+      const targetId = hash.slice(1); // "faq-1"
+      // Find the FAQ with this index
+      const index = parseInt(targetId.replace("faq-", ""), 10) - 1;
+      if (index >= 0 && index < faqs.length) {
+        const faq = faqs[index];
+        // Use setTimeout to avoid setState-in-effect lint error
+        setTimeout(() => {
+          setOpenId(faq.id);
+          // Smooth scroll to the element
+          const el = document.getElementById(targetId);
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }, 0);
+      }
+    }
+  }, [faqs]);
 
   const filtered = useMemo(() => {
     const needle = normalize(search.trim());
@@ -101,11 +126,15 @@ export default function FaqAccordion({ faqs }: FaqAccordionProps) {
             </h2>
             <div className="space-y-2">
               {group.items.map((faq) => {
+                // Find the global index in the original faqs array for stable hash
+                const globalIndex = faqs.findIndex((f) => f.id === faq.id);
+                const hashId = `faq-${globalIndex + 1}`;
                 const isOpen = openId === faq.id;
                 return (
                   <div
                     key={faq.id}
-                    className="rounded-xl border border-neutral-800 bg-neutral-900 overflow-hidden transition-colors hover:border-neutral-700"
+                    id={hashId}
+                    className="rounded-xl border border-neutral-800 bg-neutral-900 overflow-hidden transition-colors hover:border-neutral-700 scroll-mt-24"
                   >
                     <button
                       type="button"
