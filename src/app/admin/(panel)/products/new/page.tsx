@@ -107,6 +107,29 @@ const TABS = [
 
 type TabId = typeof TABS[number]["id"];
 
+/**
+ * Parses a numeric form value that may contain Persian/Arabic digits or
+ * thousand separators (`,`, `،`, `٬`) into a real integer — never `NaN`.
+ * Returns `null` for an empty/unparseable value so Prisma receives
+ * `null`/`0` instead of `NaN`.
+ */
+function parseNumericInput(value: string): number | null {
+  const digits = toEnglishDigits(value).replace(/[\s,\u066C\u060C\u00A0]/g, "");
+  if (!digits) return null;
+  const parsed = Number(digits);
+  return Number.isFinite(parsed) ? Math.trunc(parsed) : null;
+}
+
+/** Shape of the error body returned by `POST /api/admin/products`. */
+interface ProductCreateErrorResponse {
+  ok?: boolean;
+  item?: { id: string };
+  error?: string;
+  fieldErrors?: Record<string, string | string[]>;
+  details?: Array<{ field?: string; message?: string }>;
+  code?: string;
+}
+
 export default function NewProductPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabId>("basic");
@@ -243,7 +266,9 @@ export default function NewProductPage() {
   }
 
   function addTag(tag: string) {
-    const trimmed = tag.trim();
+    // Tags are limited to 40 chars each (API/DB validation) — slice instead of
+    // letting an over-long tag fail the whole create with a 400.
+    const trimmed = tag.trim().slice(0, 40);
     if (!trimmed) return;
     setFormData((prev) => {
       if (prev.tags.includes(trimmed)) return prev;
@@ -321,15 +346,46 @@ export default function NewProductPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error ?? "ایجاد محصول ناموفق بود");
+      const data = (await response
+        .json()
+        .catch(() => null)) as ProductCreateErrorResponse | null;
+
+      if (!response.ok) {
+        // Surface the EXACT error the API returned (field validation,
+        // duplicate SKU/slug, invalid category/brand, ...) instead of a blind
+        // generic message.
+        const lines: string[] = [];
+        if (data?.error) lines.push(data.error);
+        if (data?.fieldErrors) {
+          for (const messages of Object.values(data.fieldErrors)) {
+            for (const message of Array.isArray(messages) ? messages : [messages]) {
+              if (message && !lines.includes(message)) lines.push(message);
+            }
+          }
+        }
+        if (data?.details) {
+          for (const detail of data.details) {
+            const message = detail?.message;
+            if (message && !lines.includes(message)) lines.push(message);
+          }
+        }
+        if (lines.length === 0) {
+          lines.push(`ایجاد محصول ناموفق بود (کد ${response.status})`);
+        }
+        throw new Error(lines.join("\n"));
+      }
+
+      if (!data?.item?.id) {
+        throw new Error("پاسخ نامعتبری از سرور دریافت شد؛ محصول ممکن است ایجاد شده باشد");
+      }
+      const productId = data.item.id;
 
       setSaveSuccess(true);
       // Force a fresh router/server render so the admin list (and storefront)
       // show the newly created product as soon as we navigate back.
       router.refresh();
       setTimeout(() => {
-        router.push(`/admin/products/${data.item.id}/edit`);
+        router.push(`/admin/products/${productId}/edit`);
       }, 1500);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "ایجاد محصول ناموفق بود");
@@ -362,7 +418,10 @@ export default function NewProductPage() {
       )}
 
       {saveError && (
-        <div className="p-3 rounded-lg bg-red-900/20 border border-red-800 text-red-400 text-sm">
+        <div
+          role="alert"
+          className="p-3 rounded-lg bg-red-900/20 border border-red-800 text-red-400 text-sm whitespace-pre-line"
+        >
           {saveError}
         </div>
       )}
@@ -545,24 +604,22 @@ export default function NewProductPage() {
                   <label htmlFor="product-price" className="block text-sm font-medium text-neutral-300 mb-1">قیمت (تومان)</label>
                   <input
                     id="product-price"
-                    type="number"
-                    min="0"
-                    step="1000"
+                    type="text"
+                    inputMode="numeric"
                     value={formData.price ?? ""}
-                    onChange={(e) => updateField("price", e.target.value ? parseInt(toEnglishDigits(e.target.value), 10) : null)}
+                    onChange={(e) => updateField("price", parseNumericInput(e.target.value))}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-yellow-400"
-                    placeholder="مثال: ۲۵۰۰۰۰۰۰"
+                    placeholder="مثال: ۲۵٬۰۰۰٬۰۰۰"
                   />
                 </div>
                 <div>
                   <label htmlFor="product-compare-at-price" className="block text-sm font-medium text-neutral-300 mb-1">قیمت مقایسه (تومان)</label>
                   <input
                     id="product-compare-at-price"
-                    type="number"
-                    min="0"
-                    step="1000"
+                    type="text"
+                    inputMode="numeric"
                     value={formData.compareAtPrice ?? ""}
-                    onChange={(e) => updateField("compareAtPrice", e.target.value ? parseInt(toEnglishDigits(e.target.value), 10) : null)}
+                    onChange={(e) => updateField("compareAtPrice", parseNumericInput(e.target.value))}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-yellow-400"
                     placeholder="قیمت قبل از تخفیف"
                   />
@@ -593,10 +650,10 @@ export default function NewProductPage() {
                   <label htmlFor="product-stock" className="block text-sm font-medium text-neutral-300 mb-1">موجودی انبار</label>
                   <input
                     id="product-stock"
-                    type="number"
-                    min="0"
+                    type="text"
+                    inputMode="numeric"
                     value={formData.stock}
-                    onChange={(e) => updateField("stock", parseInt(e.target.value, 10) || 0)}
+                    onChange={(e) => updateField("stock", parseNumericInput(e.target.value) ?? 0)}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-neutral-100 focus:outline-none focus:border-yellow-400"
                   />
                 </div>
@@ -604,10 +661,10 @@ export default function NewProductPage() {
                   <label htmlFor="product-low-stock-threshold" className="block text-sm font-medium text-neutral-300 mb-1">آستانه موجودی کم</label>
                   <input
                     id="product-low-stock-threshold"
-                    type="number"
-                    min="0"
+                    type="text"
+                    inputMode="numeric"
                     value={formData.lowStockThreshold}
-                    onChange={(e) => updateField("lowStockThreshold", parseInt(e.target.value, 10) || 5)}
+                    onChange={(e) => updateField("lowStockThreshold", parseNumericInput(e.target.value) ?? 5)}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-neutral-100 focus:outline-none focus:border-yellow-400"
                   />
                 </div>
@@ -901,10 +958,10 @@ export default function NewProductPage() {
                   <label htmlFor="product-sort-order" className="block text-sm font-medium text-neutral-300 mb-1">ترتیب نمایش</label>
                   <input
                     id="product-sort-order"
-                    type="number"
-                    min="0"
+                    type="text"
+                    inputMode="numeric"
                     value={formData.sortOrder}
-                    onChange={(e) => updateField("sortOrder", parseInt(e.target.value, 10) || 0)}
+                    onChange={(e) => updateField("sortOrder", parseNumericInput(e.target.value) ?? 0)}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-neutral-100 focus:outline-none focus:border-yellow-400"
                   />
                 </div>

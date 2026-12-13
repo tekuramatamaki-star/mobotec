@@ -77,64 +77,87 @@ export async function GET(request: NextRequest) {
  * - ProductHistory audit trail for price/stock/descriptions
  * - ActivityLog entry
  */
-import { z } from "zod";
-import { createProduct } from "@/services/db/products";
+import { ServiceError } from "@/services/db/types";
+import {
+  createProduct,
+  describeZodIssue,
+  productInputSchema,
+} from "@/services/db/products";
 
-const productImageInputSchema = z.object({
-  fileId: z.string().trim().min(1, "شناسه تصویر نامعتبر است").max(256),
-  storageProvider: z.string().trim().max(32).optional(),
-  altText: z.string().trim().max(255).nullable().optional(),
-  isPrimary: z.boolean().optional(),
-});
+/**
+ * Translates Prisma known-request errors (P2002 unique, P2003 FK, P2025
+ * missing row) into actionable Persian messages, or `null` for other errors.
+ */
+function prismaErrorInfo(
+  error: unknown,
+): { message: string; status: number; code: string } | null {
+  if (typeof error !== "object" || error === null) return null;
+  const candidate = error as { code?: unknown; meta?: { target?: unknown } };
+  if (typeof candidate.code !== "string") return null;
+  switch (candidate.code) {
+    case "P2002": {
+      const target = candidate.meta?.target;
+      const columns =
+        typeof target === "string" ? [target] : Array.isArray(target) ? target : [];
+      if (columns.includes("sku")) {
+        return {
+          message: "کد کالا (SKU) واردشده قبلاً ثبت شده است؛ کد دیگری استفاده کنید",
+          status: 409,
+          code: "P2002",
+        };
+      }
+      if (columns.includes("slug")) {
+        return {
+          message: "اسلاگ واردشده قبلاً ثبت شده است؛ اسلاگ دیگری استفاده کنید",
+          status: 409,
+          code: "P2002",
+        };
+      }
+      return {
+        message: "اطلاعات واردشده تکراری است؛ مقادیر قبلاً ثبت شده‌اند",
+        status: 409,
+        code: "P2002",
+      };
+    }
+    case "P2003":
+      return {
+        message: "دسته‌بندی یا برند انتخاب‌شده معتبر نیست",
+        status: 400,
+        code: "P2003",
+      };
+    case "P2025":
+      return { message: "رکورد مورد نظر یافت نشد", status: 404, code: "P2025" };
+    default:
+      return null;
+  }
+}
 
-const contactSettingsSchema = z.object({
-  customInquiry: z.boolean().default(false),
-  defaultMessage: z.string().trim().max(2000).default(""),
-});
-
-const createProductSchema = z.object({
-  name: z.string().trim().min(1, "نام محصول الزامی است").max(200),
-  slug: z.string().trim().max(200).optional(),
-  sku: z.string().trim().min(1, "کد کالا (SKU) الزامی است").max(64),
-  categoryId: z.string().trim().min(1, "دسته‌بندی الزامی است"),
-  brandId: z.string().trim().min(1).nullable().optional(),
-  shortDescription: z.string().trim().max(500).nullable().optional(),
-  fullDescription: z.string().trim().max(20000).nullable().optional(),
-  tags: z.array(z.string().trim().min(1).max(40)).max(30).optional(),
-  status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional(),
-  price: z.number().int().min(0).nullable().optional(),
-  compareAtPrice: z.number().int().min(0).nullable().optional(),
-  showPrice: z.boolean().optional(),
-  pricingStatus: z.enum(["REGULAR", "SALE", "CALL_FOR_PRICE", "HIDDEN"]).optional(),
-  stock: z.number().int().min(0).optional(),
-  lowStockThreshold: z.number().int().min(0).optional(),
-  isAvailable: z.boolean().optional(),
-  specs: z
-    .array(
-      z.object({
-        key: z.string().trim().min(1).max(64),
-        label: z.string().trim().min(1).max(120),
-        value: z.string().trim().max(500),
-        unit: z.string().trim().max(32).optional().or(z.literal("")),
-      })
-    )
-    .max(60)
-    .optional(),
-  images: z.array(productImageInputSchema).max(12).optional(),
-  isFeatured: z.boolean().optional(),
-  isNew: z.boolean().optional(),
-  showOnHome: z.boolean().optional(),
-  isRecommended: z.boolean().optional(),
-  customBadge: z.string().trim().max(60).nullable().optional(),
-  sortOrder: z.number().int().min(0).optional(),
-  contactSettings: contactSettingsSchema.optional(),
-  seo: z
-    .object({
-      title: z.string().trim().max(200).optional().or(z.literal("")),
-      description: z.string().trim().max(320).optional().or(z.literal("")),
-    })
-    .optional(),
-});
+/** Full error mapping: business (ServiceError) -> Prisma -> generic fallback. */
+function mapCreateError(
+  error: unknown,
+): { message: string; status: number; code?: string } {
+  if (error instanceof ServiceError) {
+    const status =
+      error.code === "VALIDATION"
+        ? 400
+        : error.code === "CATEGORY_NOT_FOUND" || error.code === "BRAND_NOT_FOUND"
+          ? 404
+          : error.code === "SKU_TAKEN" ||
+              error.code === "SLUG_TAKEN" ||
+              error.code === "SLUG_INVALID"
+            ? 409
+            : 500;
+    return { message: error.message, status, code: error.code };
+  }
+  const prismaInfo = prismaErrorInfo(error);
+  if (prismaInfo) return prismaInfo;
+  return {
+    message:
+      "ایجاد محصول ناموفق بود؛ خطای غیرمنتظره‌ای رخ داد (جزئیات در لاگ سرور ثبت شد)",
+    status: 500,
+    code: "INTERNAL",
+  };
+}
 
 export async function POST(request: NextRequest) {
   const auth = await requireAdminApi(["PRODUCT_MANAGER", "products:manage"]);
@@ -147,10 +170,29 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "درخواست نامعتبر است" }, { status: 400 });
   }
 
-  const parsed = createProductSchema.safeParse(body);
+  // Same schema as the service layer (single source of truth): empty strings
+  // are coerced to null/undefined and Persian digits/separators are normalized
+  // before any validation runs.
+  const parsed = productInputSchema.safeParse(body);
   if (!parsed.success) {
+    const details = parsed.error.issues.map((issue) => ({
+      field: issue.path.length > 0 ? issue.path.join(".") : "-",
+      message: describeZodIssue(issue),
+    }));
+    const fieldErrors: Record<string, string[]> = {};
+    for (const detail of details) {
+      (fieldErrors[detail.field] ??= []).push(detail.message);
+    }
+    console.warn(
+      "[POST /api/admin/products] validation failed:",
+      JSON.stringify(details),
+    );
     return NextResponse.json(
-      { error: "داده‌های ورودی نامعتبر است", fieldErrors: parsed.error.flatten().fieldErrors },
+      {
+        error: details[0]?.message ?? "داده‌های ورودی نامعتبر است",
+        fieldErrors,
+        details,
+      },
       { status: 400 },
     );
   }
@@ -160,22 +202,31 @@ export async function POST(request: NextRequest) {
       adminId: auth.session.id,
       ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
     });
-    // `/` is statically prerendered — without this, a new product would only
-    // show up on the homepage/list after the next `next build`.
-    revalidatePath("/");
-    revalidatePath("/products");
-    revalidatePath(`/products/${product.slug}`);
-    revalidatePath("/admin/products");
-    revalidatePath("/category/[slug]", "page");
+    // Revalidation runs AFTER the row is committed and must never turn a
+    // successful create into an error response for the admin.
+    try {
+      // `/` is statically prerendered — without this, a new product would only
+      // show up on the homepage/list after the next `next build`.
+      revalidatePath("/");
+      revalidatePath("/products");
+      revalidatePath(`/products/${product.slug}`);
+      revalidatePath("/admin/products");
+      revalidatePath("/category/[slug]", "page");
+    } catch (revalidateError) {
+      console.error(
+        "[POST /api/admin/products] revalidatePath failed:",
+        revalidateError,
+      );
+    }
     return NextResponse.json({ ok: true, item: product }, { status: 201 });
   } catch (error) {
-    const message =
-      error instanceof Error && error.message.includes("یافت نشد")
-        ? error.message
-        : "ایجاد محصول ناموفق بود";
-    let status = 500;
-    if (message.includes("یافت نشد")) status = 404;
-    else if (message.includes("کد کالا") || message.includes("اسلاگ")) status = 409;
-    return NextResponse.json({ error: message }, { status });
+    // Never swallow the real cause: log it fully server-side, then return a
+    // precise, actionable Persian message (validation / duplicate / FK / ...).
+    console.error("[POST /api/admin/products] create failed:", error);
+    const { message, status, code } = mapCreateError(error);
+    return NextResponse.json(
+      { error: message, ...(code ? { code } : {}) },
+      { status },
+    );
   }
 }

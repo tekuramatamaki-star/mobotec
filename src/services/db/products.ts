@@ -17,14 +17,12 @@
 import { z } from "zod";
 
 import { getPrisma } from "@/lib/prisma";
-import { normalizePersianText, toEnglishDigits } from "@/lib/persian";
+import { normalizePersianText, toEnglishDigits, toPersianDigits } from "@/lib/persian";
 
 import { logActivity } from "./activity";
 import { ensureUniqueSlug, isValidSlug, slugify } from "./slug";
 import {
   ServiceError,
-  intSchema,
-  nullableIntSchema,
   paginate,
   parseSeo,
   seoSchema,
@@ -163,22 +161,199 @@ const contactSettingsSchema = z.object({
   defaultMessage: z.string().trim().max(2000).default(""),
 });
 
-const productInputSchema = z.object({
-  name: z.string().trim().min(1, "نام محصول الزامی است").max(200),
-  slug: z.string().trim().max(200).optional(),
-  sku: z.string().trim().min(1, "کد کالا (SKU) الزامی است").max(64),
+// ---------------------------------------------------------------------------
+// Input normalization (empty strings, Persian digits, thousand separators)
+// ---------------------------------------------------------------------------
+//
+// The admin form / API clients may send `""` for "not set". Prisma must never
+// receive `""` for nullable text columns or foreign keys (`brandId`), and the
+// unique `sku` constraint treats `""` as a real value — so every optional
+// string is coerced to `null` / `undefined` BEFORE validation.
+
+/** `""` / whitespace-only -> `undefined` (field omitted instead of sent as `""`). */
+function emptyToUndefined(value: unknown): unknown {
+  return typeof value === "string" && value.trim() === "" ? undefined : value;
+}
+
+/** `""` / whitespace-only -> `null` (nullable columns/FKs must never get `""`). */
+function emptyToNull(value: unknown): unknown {
+  return typeof value === "string" && value.trim() === "" ? null : value;
+}
+
+/**
+ * Accepts numbers and numeric strings written with Persian/Arabic digits
+ * (`۰-۹`, `٠-٩`) or thousand separators (`,` `،` `٬` NBSP) and returns a real
+ * number, so `NaN` can never reach Prisma. Unparseable non-empty input is
+ * passed through untouched so zod rejects it with a field-specific message
+ * instead of silently coercing garbage to `null`.
+ */
+function normalizeNumericInput(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  const digitsOnly = toEnglishDigits(value).replace(/[\s,\u066C\u060C\u00A0]/g, "");
+  if (digitsOnly === "") return null;
+  const parsed = Number(digitsOnly);
+  return Number.isNaN(parsed) ? value : parsed;
+}
+
+/** Drops empty/whitespace tags instead of failing the whole payload. */
+function dropEmptyTags(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  return value.filter((tag) => typeof tag === "string" && tag.trim() !== "");
+}
+
+/**
+ * For NON-nullable ints (`stock`, `lowStockThreshold`, `sortOrder`): an empty
+ * string means "not provided" -> `undefined`, so the Prisma default (or the
+ * stored value on PATCH) applies instead of failing validation.
+ */
+function normalizeOptionalInt(value: unknown): unknown {
+  const normalized = normalizeNumericInput(value);
+  return normalized === null ? undefined : normalized;
+}
+
+// ---------------------------------------------------------------------------
+// Persian issue messages (shared with POST /api/admin/products)
+// ---------------------------------------------------------------------------
+
+/** Structural view of a zod issue (zod v4 issue shape). */
+export interface ZodIssueLike {
+  code?: string;
+  path: readonly PropertyKey[];
+  message: string;
+  expected?: string;
+  minimum?: number | bigint;
+  maximum?: number | bigint;
+  origin?: string;
+}
+
+const FIELD_LABELS: Record<string, string> = {
+  name: "نام محصول",
+  slug: "اسلاگ",
+  sku: "کد کالا (SKU)",
+  categoryId: "دسته‌بندی",
+  brandId: "برند",
+  shortDescription: "توضیح کوتاه",
+  fullDescription: "توضیح کامل",
+  tags: "برچسب‌ها",
+  status: "وضعیت",
+  price: "قیمت",
+  compareAtPrice: "قیمت مقایسه",
+  showPrice: "نمایش قیمت",
+  pricingStatus: "وضعیت قیمت‌گذاری",
+  stock: "موجودی انبار",
+  lowStockThreshold: "آستانه موجودی کم",
+  isAvailable: "قابل خرید",
+  specs: "مشخصات فنی",
+  images: "تصاویر",
+  isFeatured: "محصول ویژه",
+  isNew: "محصول جدید",
+  showOnHome: "نمایش در صفحه اصلی",
+  isRecommended: "پیشنهاد شده",
+  customBadge: "برچسب سفارشی",
+  sortOrder: "ترتیب نمایش",
+  contactSettings: "تنظیمات تماس",
+  seo: "سئو",
+};
+
+function issueLabel(issue: ZodIssueLike): string {
+  const [head, ...rest] = issue.path;
+  const key = typeof head === "string" ? head : undefined;
+  const label = (key && FIELD_LABELS[key]) || key || "اطلاعات واردشده";
+  const index = rest.find((part) => typeof part === "number");
+  return typeof index === "number"
+    ? `${label} (ردیف ${toPersianDigits(index + 1)})`
+    : label;
+}
+
+/**
+ * Turns a zod issue into an actionable Persian message naming the field.
+ *
+ * Custom messages defined in this codebase are already Persian and are kept
+ * verbatim; zod's default English messages are translated from the field
+ * label. Shared by `parseInput` (service) and `POST /api/admin/products`.
+ */
+export function describeZodIssue(issue: ZodIssueLike): string {
+  if (/[\u0600-\u06FF]/.test(issue.message)) return issue.message;
+
+  const label = issueLabel(issue);
+  switch (issue.code) {
+    case "too_small":
+      if (issue.origin === "string" && Number(issue.minimum) === 1) {
+        return `«${label}» الزامی است`;
+      }
+      if (issue.origin === "string") {
+        return `«${label}» باید حداقل ${toPersianDigits(Number(issue.minimum ?? 1))} کاراکتر باشد`;
+      }
+      return `«${label}» باید حداقل ${toPersianDigits(Number(issue.minimum ?? 0))} باشد`;
+    case "too_big":
+      if (issue.origin === "string") {
+        return `«${label}» باید حداکثر ${toPersianDigits(Number(issue.maximum ?? 0))} کاراکتر باشد`;
+      }
+      return `«${label}» باید حداکثر ${toPersianDigits(Number(issue.maximum ?? 0))} باشد`;
+    case "invalid_type":
+      return issue.message.includes("undefined") || issue.message.includes("null")
+        ? `«${label}» الزامی است`
+        : `«${label}» نامعتبر است`;
+    case "invalid_value":
+      return `مقدار انتخاب‌شده برای «${label}» نامعتبر است`;
+    case "invalid_format":
+      return `قالب «${label}» نامعتبر است`;
+    default:
+      return `«${label}» نامعتبر است`;
+  }
+}
+
+export const productInputSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "نام محصول الزامی است")
+    .max(200, "نام محصول نباید بیش از ۲۰۰ کاراکتر باشد"),
+  slug: z.preprocess(
+    emptyToUndefined,
+    z.string().trim().max(200, "اسلاگ نباید بیش از ۲۰۰ کاراکتر باشد").optional(),
+  ),
+  sku: z
+    .string()
+    .trim()
+    .min(1, "کد کالا (SKU) الزامی است")
+    .max(64, "کد کالا (SKU) نباید بیش از ۶۴ کاراکتر باشد"),
   categoryId: z.string().trim().min(1, "دسته‌بندی الزامی است"),
-  brandId: z.string().trim().min(1).nullable().optional(),
-  shortDescription: z.string().trim().max(500).nullable().optional(),
-  fullDescription: z.string().trim().max(20000).nullable().optional(),
-  tags: z.array(z.string().trim().min(1).max(40)).max(30).optional(),
+  brandId: z.preprocess(
+    emptyToNull,
+    z.string().trim().min(1, "برند انتخاب‌شده نامعتبر است").nullable().optional(),
+  ),
+  shortDescription: z.preprocess(
+    emptyToNull,
+    z.string().trim().max(500, "توضیح کوتاه نباید بیش از ۵۰۰ کاراکتر باشد").nullable().optional(),
+  ),
+  fullDescription: z.preprocess(
+    emptyToNull,
+    z.string().trim().max(20000, "توضیح کامل نباید بیش از ۲۰۰۰۰ کاراکتر باشد").nullable().optional(),
+  ),
+  tags: z.preprocess(
+    dropEmptyTags,
+    z.array(z.string().trim().min(1).max(40, "هر برچسب حداکثر ۴۰ کاراکتر است")).max(30).optional(),
+  ),
   status: statusSchema.optional(),
-  price: nullableIntSchema.optional(),
-  compareAtPrice: nullableIntSchema.optional(),
+  price: z.preprocess(
+    normalizeNumericInput,
+    z.number().int().min(0, "قیمت نمی‌تواند منفی باشد").nullable().optional(),
+  ),
+  compareAtPrice: z.preprocess(
+    normalizeNumericInput,
+    z.number().int().min(0, "قیمت مقایسه نمی‌تواند منفی باشد").nullable().optional(),
+  ),
   showPrice: z.boolean().optional(),
   pricingStatus: pricingStatusSchema.optional(),
-  stock: intSchema.optional(),
-  lowStockThreshold: intSchema.optional(),
+  stock: z.preprocess(
+    normalizeOptionalInt,
+    z.number().int().min(0, "موجودی انبار نمی‌تواند منفی باشد").optional(),
+  ),
+  lowStockThreshold: z.preprocess(
+    normalizeOptionalInt,
+    z.number().int().min(0, "آستانه موجودی کم نمی‌تواند منفی باشد").optional(),
+  ),
   isAvailable: z.boolean().optional(),
   specs: z.array(specValueSchema).max(60).optional(),
   images: z.array(imageInputSchema).max(12).optional(),
@@ -186,8 +361,14 @@ const productInputSchema = z.object({
   isNew: z.boolean().optional(),
   showOnHome: z.boolean().optional(),
   isRecommended: z.boolean().optional(),
-  customBadge: z.string().trim().max(60).nullable().optional(),
-  sortOrder: intSchema.optional(),
+  customBadge: z.preprocess(
+    emptyToNull,
+    z.string().trim().max(60, "برچسب سفارشی نباید بیش از ۶۰ کاراکتر باشد").nullable().optional(),
+  ),
+  sortOrder: z.preprocess(
+    normalizeOptionalInt,
+    z.number().int().min(0, "ترتیب نمایش نمی‌تواند منفی باشد").optional(),
+  ),
   contactSettings: contactSettingsSchema.optional(),
   seo: seoSchema.optional(),
 });
@@ -197,8 +378,11 @@ export type ParsedProductInput = z.infer<typeof productInputSchema>;
 function parseInput(input: ProductInput): ParsedProductInput {
   const result = productInputSchema.safeParse(input);
   if (!result.success) {
-    const first = result.error.issues[0];
-    throw new ServiceError(first?.message ?? "اطلاعات واردشده نامعتبر است", "VALIDATION");
+    const issue = result.error.issues[0];
+    throw new ServiceError(
+      issue ? describeZodIssue(issue) : "اطلاعات واردشده نامعتبر است",
+      "VALIDATION",
+    );
   }
   return result.data;
 }
@@ -567,28 +751,21 @@ async function assertSkuFree(sku: string, excludeId?: string): Promise<void> {
   }
 }
 
+/**
+ * Resolves the slug for a create/update.
+ *
+ * CREATE (`excludeId === undefined`) never fails because of the slug:
+ *  - an empty/invalid (e.g. Persian, uppercase, spaced) slug is slugified and
+ *    falls back to the product name, then made unique (`-2`, `-3`, ...);
+ *  - a colliding slug (including soft-deleted rows — the `@unique` constraint
+ *    applies to them too) gets a unique suffix instead of throwing.
+ *
+ * UPDATE (`excludeId` set) keeps the strict behaviour: a caller that
+ * explicitly sends a slug taken by ANOTHER product (or an invalid one) gets a
+ * clear Persian error instead of being silently redirected to a different URL.
+ */
 async function resolveSlug(name: string, provided: string | undefined, excludeId?: string): Promise<string> {
-  if (provided && provided.trim().length > 0) {
-    const slug = provided.trim();
-    if (!isValidSlug(slug)) {
-      throw new ServiceError(
-        "اسلاگ فقط باید شامل حروف کوچک انگلیسی، اعداد و خط تیره باشد",
-        "SLUG_INVALID",
-      );
-    }
-    const clash = await getPrisma().product.findFirst({
-      where: { slug, ...(excludeId ? { id: { not: excludeId } } : {}) },
-      select: { id: true },
-    });
-    if (clash) {
-      throw new ServiceError(`اسلاگ «${slug}» قبلاً استفاده شده است`, "SLUG_TAKEN");
-    }
-    return slug;
-  }
-  // Regenerate from the name — `excludeId` MUST be honoured here too, otherwise
-  // a PATCH that omits `slug` would "clash" with the product's own row and
-  // silently rename the URL (breaking every shared link to it).
-  return ensureUniqueSlug(slugify(name), "product", async (candidate) =>
+  const isTaken = async (candidate: string): Promise<boolean> =>
     Boolean(
       await getPrisma().product.findFirst({
         where: {
@@ -597,8 +774,33 @@ async function resolveSlug(name: string, provided: string | undefined, excludeId
         },
         select: { id: true },
       }),
-    ),
-  );
+    );
+
+  const preferred = provided?.trim();
+  if (preferred) {
+    if (isValidSlug(preferred)) {
+      if (!(await isTaken(preferred))) return preferred;
+      if (excludeId !== undefined) {
+        throw new ServiceError(`اسلاگ «${preferred}» قبلاً استفاده شده است`, "SLUG_TAKEN");
+      }
+      // Create: derive `preferred-2`, `preferred-3`, ... instead of failing.
+      return ensureUniqueSlug(preferred, "product", isTaken);
+    }
+    if (excludeId !== undefined) {
+      throw new ServiceError(
+        "اسلاگ فقط باید شامل حروف کوچک انگلیسی، اعداد و خط تیره باشد",
+        "SLUG_INVALID",
+      );
+    }
+    // Create with an invalid slug (Persian, uppercase, spaces, ...): derive a
+    // clean slug from it; when nothing latin survives, fall back to the name.
+    const derived = slugify(preferred);
+    if (derived) return ensureUniqueSlug(derived, "product", isTaken);
+  }
+  // Regenerate from the name — `excludeId` MUST be honoured here too, otherwise
+  // a PATCH that omits `slug` would "clash" with the product's own row and
+  // silently rename the URL (breaking every shared link to it).
+  return ensureUniqueSlug(slugify(name), "product", isTaken);
 }
 
 interface NormalizedImage {
@@ -658,6 +860,24 @@ function productSnapshot(row: {
 // Create
 // ---------------------------------------------------------------------------
 
+/**
+ * Extracts the column names of a `P2002` unique-constraint violation, or
+ * `null` when the error is not a unique violation. Used to turn a race
+ * condition into a clear Persian message (or a one-shot slug retry) instead
+ * of a raw driver error.
+ */
+function uniqueViolationTarget(error: unknown): string[] | null {
+  if (typeof error !== "object" || error === null) return null;
+  const candidate = error as { code?: unknown; meta?: { target?: unknown } };
+  if (candidate.code !== "P2002") return null;
+  const target = candidate.meta?.target;
+  if (typeof target === "string") return [target];
+  if (Array.isArray(target)) {
+    return target.filter((entry): entry is string => typeof entry === "string");
+  }
+  return []; // P2002 with unknown target — treat as a slug collision.
+}
+
 export async function createProduct(
   input: ProductInput,
   ctx: { adminId: string; ip?: string },
@@ -669,49 +889,75 @@ export async function createProduct(
   const slug = await resolveSlug(data.name, data.slug);
   const images = normalizeImages(data.images ?? []);
 
-  const created = await getPrisma().product.create({
-    data: {
-      name: data.name,
-      slug,
-      sku: data.sku,
-      shortDescription: data.shortDescription || null,
-      fullDescription: data.fullDescription || null,
-      price: data.price ?? null,
-      compareAtPrice: data.compareAtPrice ?? null,
-      showPrice: data.showPrice ?? true,
-      isAvailable: data.isAvailable ?? true,
-      pricingStatus: data.pricingStatus ?? "REGULAR",
-      stock: data.stock ?? 0,
-      lowStockThreshold: data.lowStockThreshold ?? 5,
-      specs: (data.specs ?? []) as Prisma.InputJsonValue,
-      tags: data.tags ?? [],
-      // New products default to PUBLISHED so they show up immediately in the
-      // storefront and admin list; DRAFT only when explicitly selected.
-      status: data.status ?? "PUBLISHED",
-      isFeatured: data.isFeatured ?? false,
-      isNew: data.isNew ?? false,
-      showOnHome: data.showOnHome ?? false,
-      isRecommended: data.isRecommended ?? false,
-      customBadge: data.customBadge || null,
-      sortOrder: data.sortOrder ?? 0,
-      contactSettings: (data.contactSettings ?? {
-        customInquiry: false,
-        defaultMessage: "",
-      }) as Prisma.InputJsonValue,
-      seo: (data.seo ?? {}) as Prisma.InputJsonValue,
-      categoryId: data.categoryId,
-      brandId: data.brandId ?? null,
-      images: {
-        create: images.map((image) => ({
-          storageProvider: image.storageProvider,
-          fileId: image.fileId,
-          altText: image.altText,
-          sortOrder: image.sortOrder,
-          isPrimary: image.isPrimary,
-        })),
+  const runCreate = (finalSlug: string) =>
+    getPrisma().product.create({
+      data: {
+        name: data.name,
+        slug: finalSlug,
+        sku: data.sku,
+        shortDescription: data.shortDescription || null,
+        fullDescription: data.fullDescription || null,
+        price: data.price ?? null,
+        compareAtPrice: data.compareAtPrice ?? null,
+        showPrice: data.showPrice ?? true,
+        isAvailable: data.isAvailable ?? true,
+        pricingStatus: data.pricingStatus ?? "REGULAR",
+        stock: data.stock ?? 0,
+        lowStockThreshold: data.lowStockThreshold ?? 5,
+        specs: (data.specs ?? []) as Prisma.InputJsonValue,
+        tags: data.tags ?? [],
+        // New products default to PUBLISHED so they show up immediately in the
+        // storefront and admin list; DRAFT only when explicitly selected.
+        status: data.status ?? "PUBLISHED",
+        isFeatured: data.isFeatured ?? false,
+        isNew: data.isNew ?? false,
+        showOnHome: data.showOnHome ?? false,
+        isRecommended: data.isRecommended ?? false,
+        customBadge: data.customBadge || null,
+        sortOrder: data.sortOrder ?? 0,
+        contactSettings: (data.contactSettings ?? {
+          customInquiry: false,
+          defaultMessage: "",
+        }) as Prisma.InputJsonValue,
+        seo: (data.seo ?? {}) as Prisma.InputJsonValue,
+        categoryId: data.categoryId,
+        brandId: data.brandId ?? null,
+        images: {
+          create: images.map((image) => ({
+            storageProvider: image.storageProvider,
+            fileId: image.fileId,
+            altText: image.altText,
+            sortOrder: image.sortOrder,
+            isPrimary: image.isPrimary,
+          })),
+        },
       },
-    },
-  });
+    });
+
+  let created: Awaited<ReturnType<typeof runCreate>>;
+  try {
+    created = await runCreate(slug);
+  } catch (error) {
+    const target = uniqueViolationTarget(error);
+    if (target && target.includes("sku")) {
+      // Lost a race against a concurrent create — same clear message as
+      // `assertSkuFree`, never a raw P2002.
+      throw new ServiceError(`کد کالا (SKU) «${data.sku}» قبلاً استفاده شده است`, "SKU_TAKEN");
+    }
+    if (!target) throw error;
+    // Slug collision (e.g. a concurrent create won the race, or a soft-deleted
+    // row slipped between the pre-check and the INSERT): derive a fresh unique
+    // slug and retry exactly once — a duplicate slug must never fail a create.
+    const fallbackSlug = await ensureUniqueSlug(slug, "product", async (candidate) =>
+      Boolean(
+        await getPrisma().product.findFirst({
+          where: { slug: candidate },
+          select: { id: true },
+        }),
+      ),
+    );
+    created = await runCreate(fallbackSlug);
+  }
 
   await logActivity({
     adminId: ctx.adminId,
