@@ -25,6 +25,7 @@ import {
 } from "@/services/db/storefront";
 import { formatToman, toPersianDigits } from "@/lib/persian";
 import ProductCard from "@/components/store/ProductCard";
+import BackButton from "@/components/store/BackButton";
 import Link from "next/link";
 
 // Fresh data on every request: newly published products must appear on the
@@ -93,11 +94,14 @@ export default async function ProductsPage({
   return (
     <div className="flex flex-col h-full bg-[#0A0A0A] text-neutral-50">
       <header className="sticky top-0 z-40 border-b border-neutral-800 bg-[#0A0A0A]/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <h1 className="text-2xl font-bold text-neutral-50">کالاها و محصولات</h1>
-          <p className="text-sm text-neutral-400 mt-1">
-            جستجو و فیلتر‌سازی میان محصولات منتشرشده و موجود در انبار
-          </p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold text-neutral-50">کالاها و محصولات</h1>
+            <p className="text-sm text-neutral-400 mt-1">
+              جستجو و فیلتر‌سازی میان محصولات منتشرشده و موجود در انبار
+            </p>
+          </div>
+          <BackButton />
         </div>
       </header>
 

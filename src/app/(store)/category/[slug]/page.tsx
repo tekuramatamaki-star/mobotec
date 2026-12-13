@@ -12,6 +12,7 @@ import {
 } from "@/services/db/storefront-catalog";
 import { notFound } from "next/navigation";
 import ProductCard from "@/components/store/ProductCard";
+import BackButton from "@/components/store/BackButton";
 import Link from "next/link";
 
 interface CategoryPageProps {
@@ -38,30 +39,33 @@ export default async function CategoryPage({
   return (
     <div className="flex flex-col h-full bg-[#0A0A0A] text-neutral-50">
       <header className="sticky top-0 z-40 border-b border-neutral-800 bg-[#0A0A0A]/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <nav className="flex items-center gap-1 mb-4 text-sm text-neutral-500">
-            <Link
-              href="/"
-              className="text-neutral-400 hover:text-yellow-400 transition-colors"
-            >
-              خانه
-            </Link>
-            <span className="text-neutral-700">/</span>
-            <Link
-              href="/products"
-              className="text-neutral-400 hover:text-yellow-400 transition-colors"
-            >
-              محصولات
-            </Link>
-            <span className="text-neutral-700">/</span>
-            <span className="text-neutral-100 font-medium">{category.name}</span>
-          </nav>
-          <h1 className="text-2xl font-bold text-neutral-50">{category.name}</h1>
-          {category.description && (
-            <p className="text-sm text-neutral-400 mt-1">
-              {category.description}
-            </p>
-          )}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <nav className="flex items-center gap-1 mb-4 text-sm text-neutral-500">
+              <Link
+                href="/"
+                className="text-neutral-400 hover:text-yellow-400 transition-colors"
+              >
+                خانه
+              </Link>
+              <span className="text-neutral-700">/</span>
+              <Link
+                href="/products"
+                className="text-neutral-400 hover:text-yellow-400 transition-colors"
+              >
+                محصولات
+              </Link>
+              <span className="text-neutral-700">/</span>
+              <span className="text-neutral-100 font-medium">{category.name}</span>
+            </nav>
+            <h1 className="text-2xl font-bold text-neutral-50">{category.name}</h1>
+            {category.description && (
+              <p className="text-sm text-neutral-400 mt-1">
+                {category.description}
+              </p>
+            )}
+          </div>
+          <BackButton />
         </div>
       </header>
 

@@ -12,6 +12,7 @@ import {
 } from "@/services/db/storefront-content";
 import { formatJalaliDate, toPersianDigits } from "@/lib/persian";
 import Link from "next/link";
+import BackButton from "@/components/store/BackButton";
 
 export const metadata = {
   title: "مقالات وبلاگ | موبوتک",
@@ -48,18 +49,21 @@ export default async function BlogPage({
   return (
     <div className="flex flex-col h-full bg-[#0A0A0A] text-neutral-50">
       <header className="sticky top-0 z-40 border-b border-neutral-800 bg-[#0A0A0A]/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <nav className="flex items-center gap-1 mb-4 text-sm text-neutral-500">
-            <Link
-              href="/"
-              className="text-neutral-400 hover:text-yellow-400 transition-colors"
-            >
-              خانه
-            </Link>
-            <span className="text-neutral-700">/</span>
-            <span className="text-neutral-100 font-bold">مقالات وبلاگ</span>
-          </nav>
-          <h1 className="text-2xl font-bold text-neutral-50">مقالات وبلاگ</h1>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <nav className="flex items-center gap-1 mb-4 text-sm text-neutral-500">
+              <Link
+                href="/"
+                className="text-neutral-400 hover:text-yellow-400 transition-colors"
+              >
+                خانه
+              </Link>
+              <span className="text-neutral-700">/</span>
+              <span className="text-neutral-100 font-bold">مقالات وبلاگ</span>
+            </nav>
+            <h1 className="text-2xl font-bold text-neutral-50">مقالات وبلاگ</h1>
+          </div>
+          <BackButton />
         </div>
       </header>
 

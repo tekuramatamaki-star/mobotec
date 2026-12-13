@@ -3,7 +3,8 @@
 /**
  * StoreHeader — Sticky header matching the reference two-row layout:
  *   Top row: mobile drawer trigger, Mobotech logo, central rounded search bar,
- *            quick contact button(s) from header ContactChannels.
+ *            quick contact button(s) from header ContactChannels, BackButton
+ *            at the far physical left (end side in RTL; self-hidden on `/`).
  *   Bottom nav row (desktop): «دسته‌بندی کالاها» dropdown + links
  *   (پیشنهادهای ویژه, محصولات, وبلاگ, سوالات متداول, تماس با ما).
  *
@@ -14,6 +15,8 @@ import { createPortal } from "react-dom";
 import { Search, Menu, X, Phone, ArrowRight, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+
+import BackButton from "@/components/store/BackButton";
 
 /** Shared row style for the links inside the mobile drawer. */
 const DRAWER_LINK_CLASS =
@@ -207,6 +210,10 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
             <Phone size={16} /> {shell.headerContactButtonText}
           </button>
         )}
+
+        {/* Back arrow — far physical left (end side in RTL) of the top bar.
+            Returns null on `/`, so the homepage never shows it. */}
+        <BackButton />
       </div>
 
       {/* Bottom nav row (desktop) */}

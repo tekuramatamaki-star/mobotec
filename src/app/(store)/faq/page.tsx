@@ -9,6 +9,7 @@ import Link from "next/link";
 
 import FaqAccordion from "@/components/store/FaqAccordion";
 import JsonLd from "@/components/store/JsonLd";
+import BackButton from "@/components/store/BackButton";
 import { getPublicFaqs } from "@/services/db/storefront-content";
 
 // FAQ content is edited in Admin — always render fresh from the DB.
@@ -33,21 +34,24 @@ export default async function FaqPage() {
       />
 
       <header className="sticky top-0 z-40 border-b border-neutral-800 bg-[#0A0A0A]/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <nav className="flex items-center gap-1 mb-4 text-sm text-neutral-500">
-            <Link
-              href="/"
-              className="text-neutral-400 hover:text-yellow-400 transition-colors"
-            >
-              خانه
-            </Link>
-            <span className="text-neutral-700">/</span>
-            <span className="text-neutral-100 font-bold">سوالات متداول</span>
-          </nav>
-          <h1 className="text-2xl font-bold text-neutral-50">سوالات متداول</h1>
-          <p className="text-sm text-neutral-400 mt-1">
-            پاسخ به سوالات رایج مشتریان موبوتک
-          </p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <nav className="flex items-center gap-1 mb-4 text-sm text-neutral-500">
+              <Link
+                href="/"
+                className="text-neutral-400 hover:text-yellow-400 transition-colors"
+              >
+                خانه
+              </Link>
+              <span className="text-neutral-700">/</span>
+              <span className="text-neutral-100 font-bold">سوالات متداول</span>
+            </nav>
+            <h1 className="text-2xl font-bold text-neutral-50">سوالات متداول</h1>
+            <p className="text-sm text-neutral-400 mt-1">
+              پاسخ به سوالات رایج مشتریان موبوتک
+            </p>
+          </div>
+          <BackButton />
         </div>
       </header>
 

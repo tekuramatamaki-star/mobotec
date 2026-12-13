@@ -30,6 +30,7 @@ import ProductGallery from "@/components/store/product/ProductGallery";
 import ProductContactActions from "@/components/store/product/ProductContactActions";
 import ProductInquiryForm from "@/components/store/product/ProductInquiryForm";
 import JsonLd from "@/components/store/JsonLd";
+import BackButton from "@/components/store/BackButton";
 import { ProductViewTracker } from "@/components/store/AnalyticsTracker";
 
 interface ProductDetailPageProps {
@@ -123,20 +124,23 @@ export default async function ProductDetailPage({
       <ProductViewTracker productId={product.id} />
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-1 mb-6 text-sm text-neutral-500">
-          {breadcrumbPath.map((item, idx) => (
-            <>
-              {idx > 0 && <span className="text-neutral-700">/</span>}
-              <Link
-                href={item.href}
-                className="text-neutral-400 hover:text-yellow-400 transition-colors"
-              >
-                {item.name}
-              </Link>
-            </>
-          ))}
-        </nav>
+        {/* Breadcrumb + back arrow at the far physical left (end side in RTL) */}
+        <div className="flex items-center justify-between gap-3 mb-6">
+          <nav className="flex items-center gap-1 text-sm text-neutral-500 min-w-0">
+            {breadcrumbPath.map((item, idx) => (
+              <span key={item.href} className="flex items-center gap-1">
+                {idx > 0 && <span className="text-neutral-700">/</span>}
+                <Link
+                  href={item.href}
+                  className="text-neutral-400 hover:text-yellow-400 transition-colors"
+                >
+                  {item.name}
+                </Link>
+              </span>
+            ))}
+          </nav>
+          <BackButton />
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Left: Image Gallery */}
