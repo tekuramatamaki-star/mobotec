@@ -64,6 +64,10 @@ export default function ProductContactActions({
   product,
   contactChannels,
 }: ProductContactActionsProps) {
+  // Empty-state removed: when no channel is configured this box disappears
+  // entirely — the yellow CTA below opens the configured social channels.
+  if (contactChannels.length === 0) return null;
+
   const productUrl = `https://mobotec.ir/products/${product.slug}`;
   const priceText = product.showPrice && product.price != null ? formatToman(product.price) : "استعلام قیمت";
 
@@ -79,48 +83,42 @@ export default function ProductContactActions({
     <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-5">
       <h3 className="text-sm font-bold text-neutral-300 mb-4">تماس و مشاوره خرید</h3>
       <div className="flex flex-wrap gap-3">
-        {contactChannels.length > 0 ? (
-          contactChannels.map((channel) => {
-            const link = buildContactLink(
-              {
-                type: channel.type,
-                link: channel.link,
-                phoneNumber: channel.phoneNumber,
-                identifier: channel.identifier,
-              },
-              renderContactMessage(
-                channel.messageTemplate ?? DEFAULT_PRODUCT_INQUIRY_TEMPLATE,
-                messageVars,
-              ),
-            );
+        {contactChannels.map((channel) => {
+          const link = buildContactLink(
+            {
+              type: channel.type,
+              link: channel.link,
+              phoneNumber: channel.phoneNumber,
+              identifier: channel.identifier,
+            },
+            renderContactMessage(
+              channel.messageTemplate ?? DEFAULT_PRODUCT_INQUIRY_TEMPLATE,
+              messageVars,
+            ),
+          );
 
-            const Icon = ICON_BY_TYPE[channel.type] ?? Headset;
-            const displayText =
-              channel.name ||
-              channel.phoneNumber ||
-              channel.identifier ||
-              channel.type;
+          const Icon = ICON_BY_TYPE[channel.type] ?? Headset;
+          const displayText =
+            channel.name ||
+            channel.phoneNumber ||
+            channel.identifier ||
+            channel.type;
 
-            return (
-              <a
-                key={channel.id}
-                href={link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 px-3 py-2 rounded-lg bg-neutral-800 border border-neutral-700 text-neutral-100 hover:bg-yellow-400 hover:border-yellow-400 hover:text-neutral-950 text-sm font-medium transition-colors"
-                aria-label={`تماس از طریق ${channel.name}`}
-                onClick={() => trackContactClick(channel.id, product.id)}
-              >
-                <Icon size={18} />
-                {displayText}
-              </a>
-            );
-          })
-        ) : (
-          <p className="text-sm text-neutral-500">
-            هیچ کانال تماسی برای این محصول تعریف نشده است.
-          </p>
-        )}
+          return (
+            <a
+              key={channel.id}
+              href={link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-neutral-800 border border-neutral-700 text-neutral-100 hover:bg-yellow-400 hover:border-yellow-400 hover:text-neutral-950 text-sm font-medium transition-colors"
+              aria-label={`تماس از طریق ${channel.name}`}
+              onClick={() => trackContactClick(channel.id, product.id)}
+            >
+              <Icon size={18} />
+              {displayText}
+            </a>
+          );
+        })}
       </div>
     </div>
   );

@@ -34,7 +34,8 @@ interface StoreFooterProps {
   }[];
 }
 
-const ICON_MAP: Record<string, React.ElementType> = {
+/** 24×24 `currentColor` glyphs shared with the product page contact box. */
+export const ICON_MAP: Record<string, React.ElementType> = {
   // Fallback for any social key the admin can save but this map has no glyph
   // for (e.g. a future network). Rendering `<undefined />` crashes the whole
   // homepage with "Element type is invalid", so a generic link icon is used

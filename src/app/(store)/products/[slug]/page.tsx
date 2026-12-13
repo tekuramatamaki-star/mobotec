@@ -9,13 +9,18 @@
  *     «تماس برای استعلام قیمت» when showPrice is false / price is null)
  *   - Smart Contact Buttons (ProductContactActions) — WhatsApp, Telegram,
  *     Phone, Eitaa, etc. using renderContactMessage + buildContactLink
- *   - Public Inquiry Form (ProductInquiryForm) — POST /api/inquiries
+ *     (hidden entirely when no product-page channel is configured)
+ *   - Yellow CTA (ProductInquiryForm) opening the dynamic social channels
+ *     box with a pre-filled inquiry message (wa.me / t.me deep links,
+ *     clipboard copy for Instagram/Eitaa/Bale/Rubika)
  *   - Dynamic Technical Specifications Table + description + related products
  *   - Dynamic SEO Metadata via generateMetadata
  *
  * All DB queries via src/services/db/storefront-catalog.ts.
  */
 import { getPublicProductBySlug } from "@/services/db/storefront-catalog";
+import { getPublicSocialSettings } from "@/services/db/storefront";
+import { collectSocialChannels } from "@/lib/contact-template";
 import { notFound } from "next/navigation";
 import { formatToman } from "@/lib/persian";
 import Link from "next/link";
@@ -65,11 +70,25 @@ export default async function ProductDetailPage({
   params,
 }: ProductDetailPageProps) {
   const { slug } = await params;
-  const product = await getPublicProductBySlug(slug);
+  const [product, socialSettings] = await Promise.all([
+    getPublicProductBySlug(slug),
+    getPublicSocialSettings(),
+  ]);
 
   if (!product) {
     return notFound();
   }
+
+  // Only admin-configured (non-empty) social channels are passed to the CTA;
+  // unconfigured platforms are never rendered. `origin` feeds {product_url}.
+  const socialChannels = collectSocialChannels(
+    socialSettings.socialLinks,
+    product.contactChannels,
+  );
+  const origin = /^https?:\/\//i.test(socialSettings.domain)
+    ? socialSettings.domain.replace(/\/+$/, "")
+    : `https://${socialSettings.domain.replace(/^\/+|\/+$/g, "")}`;
+  const productUrl = `${origin}/products/${product.slug}`;
 
   const showPrice = product.showPrice && product.price != null && product.isAvailable;
   const productPrice = product.price;
@@ -185,8 +204,13 @@ export default async function ProductDetailPage({
               contactChannels={product.contactChannels}
             />
 
-            {/* Inquiry form */}
-            <ProductInquiryForm product={product} />
+            {/* Inquiry CTA → configured social channels + pre-filled message */}
+            <ProductInquiryForm
+              product={product}
+              socialChannels={socialChannels}
+              productUrl={productUrl}
+              shopName={socialSettings.shopName}
+            />
 
             {/* Specifications table */}
             {(product.specs.length > 0 ||
@@ -206,9 +230,6 @@ export default async function ProductDetailPage({
                         <th className="text-right p-3 text-neutral-300">
                           مقدار
                         </th>
-                        <th className="text-right p-3 text-neutral-300">
-                          واحد
-                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-neutral-800/50">
@@ -220,11 +241,16 @@ export default async function ProductDetailPage({
                           <td className="p-3 text-neutral-400">
                             {spec.label}
                           </td>
-                          <td className="p-3 text-neutral-100 dir-ltr">
-                            {spec.value}
-                          </td>
-                          <td className="p-3 text-neutral-500 text-xs dir-ltr">
-                            {spec.unit}
+                          <td className="p-3 text-neutral-100">
+                            <span className="dir-ltr inline-block">
+                              {spec.value}
+                            </span>
+                            {spec.unit && spec.unit.trim() && (
+                              <span className="text-neutral-500 text-xs">
+                                {" "}
+                                ({spec.unit})
+                              </span>
+                            )}
                           </td>
                         </tr>
                       ))}

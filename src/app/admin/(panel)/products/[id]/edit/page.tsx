@@ -332,7 +332,17 @@ export default function EditProductPage({ params }: ProductIdParams) {
   function addSpec() {
     setFormData((prev) => ({
       ...prev,
-      specs: [...prev.specs, { key: "", label: "", value: "", unit: "" }],
+      specs: [
+        ...prev.specs,
+        // The technical `key` input was removed from the UI: generate a
+        // unique, stable key per row (never collides with `__template_`).
+        {
+          key: `spec_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+          label: "",
+          value: "",
+          unit: "",
+        },
+      ],
     }));
   }
 
@@ -890,34 +900,18 @@ export default function EditProductPage({ params }: ProductIdParams) {
               {formData.specs.filter((s) => !s.key.startsWith("__template_")).length === 0 ? (
                 <EmptyState
                   title="مشخصه سفارشی اضافه نشده است"
-                  hint="برای افزودن کلید/مقدار دلخواه، دکمه «افزودن فیلد» را بزنید"
+                  hint="برای افزودن ویژگی و مقدار دلخواه، دکمه «افزودن فیلد» را بزنید"
                 />
               ) : (
                 <div className="space-y-3">
                   {formData.specs
                     .filter((s) => !s.key.startsWith("__template_"))
                     .map((spec, index) => (
-                      <div key={index} className="bg-neutral-900 border border-neutral-800 rounded-lg p-3 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
+                      <div key={index} className="bg-neutral-900 border border-neutral-800 rounded-lg p-3 grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
                         <input
-                          aria-label={`کلید مشخصه ${index + 1}`}
+                          aria-label={`ویژگی مشخصه ${index + 1}`}
                           type="text"
-                          placeholder="کلید (مثال: weight)"
-                          value={spec.key}
-                          onChange={(e) =>
-                            setFormData((prev) => ({
-                              ...prev,
-                              specs: prev.specs.map((s, i) =>
-                                i === index ? { ...s, key: e.target.value } : s
-                              ),
-                            }))
-                          }
-                          className="bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-yellow-400"
-                          maxLength={64}
-                        />
-                        <input
-                          aria-label={`برچسب مشخصه ${index + 1}`}
-                          type="text"
-                          placeholder="برچسب (مثال: وزن)"
+                          placeholder="ویژگی (مثال: وزن)"
                           value={spec.label}
                           onChange={(e) =>
                             setFormData((prev) => ({
@@ -945,22 +939,6 @@ export default function EditProductPage({ params }: ProductIdParams) {
                           }
                           className="bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-yellow-400"
                           maxLength={500}
-                        />
-                        <input
-                          aria-label={`واحد مشخصه ${index + 1}`}
-                          type="text"
-                          placeholder="واحد (اختیاری)"
-                          value={spec.unit}
-                          onChange={(e) =>
-                            setFormData((prev) => ({
-                              ...prev,
-                              specs: prev.specs.map((s, i) =>
-                                i === index ? { ...s, unit: e.target.value } : s
-                              ),
-                            }))
-                          }
-                          className="bg-neutral-950 border border-neutral-700 rounded px-3 py-2 text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-yellow-400"
-                          maxLength={32}
                         />
                         <button
                           type="button"

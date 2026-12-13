@@ -113,6 +113,9 @@ export interface PublicProductDetail {
   pricingStatus: string;
   tags: string[];
   specs: Array<{ key: string; label: string; value: string; unit: string | null }>;
+  /// Product inquiry settings: `customInquiry` toggle + `defaultMessage`
+  /// (may contain {placeholders} resolved by `contact-template.ts`).
+  contactSettings: { customInquiry: boolean; defaultMessage: string };
   customBadge: string | null;
   sortOrder: number;
   viewCount: number;
@@ -172,6 +175,18 @@ function parseSpecValues(value: unknown): PublicProductDetail["specs"] {
       },
     ];
   });
+}
+
+/** Safely reads the `contactSettings Json` column on Product. */
+function parseContactSettings(value: unknown): PublicProductDetail["contactSettings"] {
+  const record =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
+  return {
+    customInquiry: typeof record.customInquiry === "boolean" ? record.customInquiry : false,
+    defaultMessage: typeof record.defaultMessage === "string" ? record.defaultMessage : "",
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -472,6 +487,7 @@ export async function getPublicProductBySlug(
       status: true,
       tags: true,
       specs: true,
+      contactSettings: true,
       customBadge: true,
       sortOrder: true,
       viewCount: true,
@@ -685,6 +701,7 @@ export async function getPublicProductBySlug(
     pricingStatus: row.pricingStatus,
     tags: row.tags,
     specs: parseSpecValues(row.specs),
+    contactSettings: parseContactSettings(row.contactSettings),
     customBadge: row.customBadge ?? null,
     sortOrder: row.sortOrder,
     viewCount: row.viewCount,

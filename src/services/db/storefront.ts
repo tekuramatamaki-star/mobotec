@@ -236,6 +236,55 @@ export async function getStorefrontShellData(): Promise<SiteSettingShell> {
 }
 
 // ---------------------------------------------------------------------------
+// Admin-configured social links (Appearance → Footer) for the product page
+// ---------------------------------------------------------------------------
+
+export interface PublicSocialSettings {
+  /** Non-empty social links only, e.g. `{ whatsapp: "0912…", telegram: "@mobotec" }`. */
+  socialLinks: Record<string, string>;
+  domain: string;
+  shopName: string;
+}
+
+/**
+ * Reads the admin-configured social links (Appearance → Footer `socialLinks`)
+ * plus the site origin needed to build absolute product URLs for pre-filled
+ * inquiry messages. Empty strings are dropped so callers can render only the
+ * platforms the admin actually filled in.
+ */
+export async function getPublicSocialSettings(): Promise<PublicSocialSettings> {
+  const prisma = getPrisma();
+
+  const [systemGeneral, appearanceFooter] = await Promise.all([
+    prisma.siteSetting.findUnique({
+      where: { key: SETTING_GENERAL },
+      select: { publishedValue: true },
+    }),
+    prisma.siteSetting.findUnique({
+      where: { key: SETTING_APPEARANCE_FOOTER },
+      select: { publishedValue: true },
+    }),
+  ]);
+
+  const sysGen = toJsonObject(systemGeneral?.publishedValue);
+  const appFooter = toJsonObject(appearanceFooter?.publishedValue);
+
+  const raw = toJsonObject(appFooter.socialLinks);
+  const socialLinks: Record<string, string> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value === "string" && value.trim().length > 0) {
+      socialLinks[key] = value.trim();
+    }
+  }
+
+  return {
+    socialLinks,
+    domain: toString(sysGen.domain, "mobotec.ir"),
+    shopName: toString(sysGen.shopName, "موبوتک"),
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Contact channels grouped by display location
 // ---------------------------------------------------------------------------
 

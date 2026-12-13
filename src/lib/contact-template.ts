@@ -107,3 +107,202 @@ export function buildContactLink(
  */
 export const DEFAULT_PRODUCT_INQUIRY_TEMPLATE =
   "سلام، می‌خواستم در مورد محصول «{product_name}» (کد: {sku}) استعلام بگیرم. قیمت: {price}. لینک: {product_url}";
+
+// ---------------------------------------------------------------------------
+// Social channels (admin-configured) — normalization & pre-filled deep links
+// ---------------------------------------------------------------------------
+
+/** Canonical order of the social platforms shown on the product page. */
+export const SOCIAL_PLATFORMS = [
+  "WHATSAPP",
+  "TELEGRAM",
+  "INSTAGRAM",
+  "EITAA",
+  "BALE",
+  "RUBIKA",
+] as const;
+
+export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number];
+
+export const SOCIAL_LABELS: Record<SocialPlatform, string> = {
+  WHATSAPP: "واتس‌اپ",
+  TELEGRAM: "تلگرام",
+  INSTAGRAM: "اینستاگرام",
+  EITAA: "ایتا",
+  BALE: "بله",
+  RUBIKA: "روبیکا",
+};
+
+/** A social channel the admin actually configured (never an empty platform). */
+export interface SocialChannel {
+  platform: SocialPlatform;
+  /** Raw admin value: phone number, `@handle` or a full profile URL. */
+  value: string;
+  label: string;
+  /** Set when the channel comes from a `ContactChannel` row (for analytics). */
+  channelId?: string;
+}
+
+interface SocialChannelSource {
+  id?: string;
+  type: string;
+  link?: string | null;
+  phoneNumber?: string | null;
+  identifier?: string | null;
+}
+
+/** Only WhatsApp & Telegram can carry a pre-filled `?text=` message. */
+export function socialSupportsMessage(platform: string): boolean {
+  return platform === "WHATSAPP" || platform === "TELEGRAM";
+}
+
+/** Extracts wa.me-ready digits from a raw admin value (phone or URL). */
+function extractWhatsAppDigits(value: string): string {
+  const text = value.trim();
+  let candidate = text;
+  const phoneParam = /[?&]phone=([^&#]+)/i.exec(text);
+  const waMe = /wa\.me\/+([^/?#]+)/i.exec(text);
+  if (phoneParam) candidate = phoneParam[1];
+  else if (waMe) candidate = waMe[1];
+  else if (/^tel:/i.test(text)) candidate = text.slice(4);
+
+  let digits = candidate.replace(/\D/g, "");
+  // Iranian local format 09xxxxxxxxx → international 989xxxxxxxxx for wa.me.
+  if (digits.length === 11 && digits.startsWith("09")) {
+    digits = `98${digits.slice(1)}`;
+  }
+  return digits;
+}
+
+/** Extracts a `t.me` username from `@user`, `user`, `t.me/user`, full URLs. */
+function extractTelegramUsername(value: string): string {
+  const text = value.trim();
+  const tMe = /(?:^|\/\/)(?:www\.)?t\.me\/+([^/?#\s]+)/i.exec(text);
+  const candidate = tMe ? tMe[1] : text;
+  return candidate.replace(/^@+/, "").replace(/[^A-Za-z0-9_]/g, "");
+}
+
+/** Full profile URL from a raw handle or an already-complete URL. */
+function normalizeProfileUrl(base: string, value: string): string {
+  const text = value.trim();
+  if (/^https?:\/\//i.test(text)) return text;
+  const handle = text.replace(/^@+/, "").replace(/\/+$/, "");
+  return handle ? `${base}${handle}` : base;
+}
+
+/**
+ * Builds the deep link for a configured social channel, with the inquiry
+ * message pre-filled where the platform supports it:
+ *   - WHATSAPP → `https://wa.me/<digits>?text=<message>`
+ *   - TELEGRAM → `https://t.me/<username>?text=<message>`
+ *   - INSTAGRAM / EITAA / BALE / RUBIKA → profile URL (message is copied
+ *     to the clipboard by the caller instead).
+ */
+export function buildSocialLink(
+  platform: SocialPlatform | string,
+  value: string,
+  message?: string,
+): string {
+  const text = value.trim();
+  const encoded = message ? encodeURIComponent(message) : "";
+
+  switch (platform) {
+    case "WHATSAPP": {
+      const digits = extractWhatsAppDigits(text);
+      if (!digits) return /^https?:\/\//i.test(text) ? text : "https://wa.me/";
+      const base = `https://wa.me/${digits}`;
+      return encoded ? `${base}?text=${encoded}` : base;
+    }
+    case "TELEGRAM": {
+      const username = extractTelegramUsername(text);
+      if (!username) return /^https?:\/\//i.test(text) ? text : "https://t.me/";
+      const base = `https://t.me/${username}`;
+      return encoded ? `${base}?text=${encoded}` : base;
+    }
+    case "INSTAGRAM":
+      return normalizeProfileUrl("https://instagram.com/", text);
+    case "EITAA":
+      return normalizeProfileUrl("https://eitaa.com/", text);
+    case "BALE":
+      return normalizeProfileUrl("https://ble.ir/", text);
+    case "RUBIKA":
+      return normalizeProfileUrl("https://rubika.ir/", text);
+    default:
+      return text || "#";
+  }
+}
+
+/**
+ * Collects ONLY the social channels the admin actually configured (non-empty):
+ *  1. Appearance → Footer `socialLinks` (whatsapp/instagram/telegram/eitaa/
+ *     bale/rubika), then
+ *  2. active social-type ContactChannels (e.g. enabled for `product_page`)
+ *     for platforms not covered yet.
+ * Unconfigured platforms are never included; duplicates collapse per platform.
+ */
+export function collectSocialChannels(
+  socialLinks: Record<string, string | null | undefined> | null | undefined,
+  extraChannels: SocialChannelSource[] = [],
+): SocialChannel[] {
+  const channels: SocialChannel[] = [];
+  const covered = new Set<string>();
+
+  for (const platform of SOCIAL_PLATFORMS) {
+    const raw = socialLinks?.[platform.toLowerCase()];
+    const value = typeof raw === "string" ? raw.trim() : "";
+    if (!value) continue;
+    channels.push({ platform, value, label: SOCIAL_LABELS[platform] });
+    covered.add(platform);
+  }
+
+  for (const channel of extraChannels) {
+    const platform = channel.type as SocialPlatform;
+    if (!(SOCIAL_PLATFORMS as readonly string[]).includes(platform) || covered.has(platform)) {
+      continue;
+    }
+    const value =
+      platform === "WHATSAPP"
+        ? channel.phoneNumber || channel.link || channel.identifier || ""
+        : channel.identifier || channel.link || channel.phoneNumber || "";
+    if (!value.trim()) continue;
+    channels.push({
+      platform,
+      value: value.trim(),
+      label: SOCIAL_LABELS[platform],
+      channelId: channel.id,
+    });
+    covered.add(platform);
+  }
+
+  return channels;
+}
+
+export interface InquiryMessageInput {
+  /** Product `contactSettings.defaultMessage` — may contain {placeholders}. */
+  template?: string | null;
+  productName: string;
+  sku?: string | null;
+  priceText: string;
+  productUrl: string;
+  shopName?: string;
+}
+
+/**
+ * Resolves the ready-to-send inquiry message: the product's saved default
+ * message (with `{product_name}`/`{sku}`/`{price}`/`{product_url}`/
+ * `{shop_name}` placeholders resolved via `renderContactMessage`) when set,
+ * otherwise a clean Persian default that includes the product name.
+ */
+export function buildInquiryMessage(input: InquiryMessageInput): string {
+  const template = input.template?.trim();
+  if (template) {
+    return renderContactMessage(template, {
+      product_name: input.productName,
+      sku: input.sku ?? "",
+      price: input.priceText,
+      product_url: input.productUrl,
+      shop_name: input.shopName ?? "موبوتک",
+    });
+  }
+  return `سلام، وقت بخیر. برای استعلام قیمت و موجودی محصول «${input.productName}» پیام می‌دهم.`;
+}
