@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. > Maintained per AGENTS.md §6. **Last updated:** 2026-12-14 (Free client-side Product Image Studio for product gallery uploads).
+> Maintained per AGENTS.md §6. > Maintained per AGENTS.md §6. **Last updated:** 2026-12-14 (Hero slider LTR clipping-container fix — slide 2+ no longer pushed off-screen).
 
 ## 1. Current Phase
 
@@ -733,7 +733,14 @@ Two mobile (390px) storefront issues:
 - **Verification:** `npx next typegen` ✓ · `npm run typecheck` ✓ (tsc 0) · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (60 pages); server-bundle audit: `@imgly`/`onnxruntime` only appear as lazy SSR chunk variants (0.5 MB total, never executed during build/prerender) — the module loads solely from the browser event handler.
 - Note: `src/app/admin/(panel)/products/page.tsx` has an unrelated in-progress UI edit left unstaged (not mine); `package.json`/`package-lock.json` carry the new `@imgly/background-removal@1.7.0` dependency.
 
-## 3. Pending Items
+### Hero Slider Slide 2+ Pushed Off-Screen Left (2026-12-14)
+
+- **Symptom:** Slide 1 (`activeIndex === 0`) rendered correctly, but switching to Slide 2 pushed the whole track off-screen to the left — only Slide 1's right edge peeked at the far-left margin of the viewport.
+- **Root cause (`src/components/store/HeroSlider.tsx`):** the site runs on `<html dir="rtl">` (`src/app/layout.tsx`), so the flex slide track inherited `direction: rtl` — flex items were laid out right-to-left, meaning Slide 1 already sat at `[-100%, 0]` and Slide 2 at `[-200%, -100%]` **before** any transform. The old code then applied a negative px `translateX(-activeIndex * trackWidth)` on top of that, shifting everything one full slide width further left. Compounding it, the track's immediate parent was only `relative w-full` with **no `overflow-hidden`**, so the spill was visible instead of clipped, and the px math was re-derived from `trackRef.clientWidth` on every resize/effect.
+- **Fix (LTR clipping container + clipped card architecture):** the outer rounded banner card is now `dir="ltr"` + `style={{direction:"ltr"}}` + `overflow-hidden rounded-2xl md:rounded-3xl bg-neutral-950 border border-neutral-800/80`, so Slide 0 = 0%, Slide 1 = 100%, Slide 2 = 200%; the track is `flex w-full transition-transform duration-500 ease-out` with `transform: translate3d(calc(-${activeIndex * 100}% + ${dragOffsetPx}px), 0, 0)` (percentage resolves against the clipped card width — no resize bookkeeping; the old `translateX` px state, `updateTranslate`, resize effect and dead `animationFrameRef` were removed). Every slide is `w-full min-w-full max-w-full shrink-0 grow-0 basis-full flex flex-col`; images got `draggable={false}`; the caption/CTA bar and the text overlay carry explicit `dir="rtl" style={{direction:"rtl"}}` so Persian text and the gold CTA stay right-aligned inside the LTR card; drag now uses `dragOffsetPx` (edge resistance at first/last slide, reset to `0` immediately on touch/mouse release); pagination dots moved to a static `dir="ltr"` row cleanly **below** the card (they previously overlaid the image bottom).
+- **Verification:** `npx next typegen` ✓ · `npm run typecheck` ✓ (tsc 0) · `npx eslint src/components/store/HeroSlider.tsx` → 0 errors (5 pre-existing dead-code warnings unchanged) · `npm run build` ✓ (60 pages) · prod `next start` SSR probe of `/` → HTML contains the LTR clipped card, `translate3d(calc(-0% + 0px), …)` track, 2 spec'd slides, `draggable="false"` images, RTL caption bar and the below-card dot row (old `translateX(` gone).
+
+
 
 **All three QA Fix Phases + the Final Go/No-Go findings complete.** Project is ready for Vercel production deployment.
 

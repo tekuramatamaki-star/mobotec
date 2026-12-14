@@ -254,9 +254,9 @@ export default function ProductsPage() {
       </div>
 
       {/* Filters */}
-      <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-4 space-y-4">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1 min-w-[250px]">
+      <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-4 space-y-4 w-full max-w-full overflow-hidden">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 min-w-[250px] max-w-full">
             <Search
               size={16}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500"
@@ -267,14 +267,14 @@ export default function ProductsPage() {
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
               placeholder="جستجوی نام، اسلاگ، SKU، برچسب‌ها..."
-              className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-9 pl-3 py-2 text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-yellow-400"
+              className="w-full max-w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-9 pl-3 py-2 text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-yellow-400"
             />
           </div>
           <select
             aria-label="دسته‌بندی"
             value={categoryId}
             onChange={(e) => { setCategoryId(e.target.value); setPage(1); }}
-            className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[180px]"
+            className="flex-1 min-w-[180px] max-w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
           >
             <option value="">همه دسته‌بندی‌ها</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name} ({toPersianDigits(c.productCount)})</option>)}
@@ -283,7 +283,7 @@ export default function ProductsPage() {
             aria-label="برند"
             value={brandId}
             onChange={(e) => { setBrandId(e.target.value); setPage(1); }}
-            className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[180px]"
+            className="flex-1 min-w-[180px] max-w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
           >
             <option value="">همه برندها</option>
             {brands.map((b) => <option key={b.id} value={b.id}>{b.name} ({toPersianDigits(b.productCount)})</option>)}
@@ -292,7 +292,7 @@ export default function ProductsPage() {
             aria-label="وضعیت"
             value={status}
             onChange={(e) => { setStatus(e.target.value as ProductStatusValue | ""); setPage(1); }}
-            className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[140px]"
+            className="flex-1 min-w-[140px] max-w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
           >
             <option value="">همه وضعیت‌ها</option>
             <option value="DRAFT">پیش‌نویس</option>
@@ -303,7 +303,7 @@ export default function ProductsPage() {
             aria-label="موجودی"
             value={stock}
             onChange={(e) => { setStock(e.target.value as "in" | "out" | "low" | ""); setPage(1); }}
-            className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[140px]"
+            className="flex-1 min-w-[140px] max-w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
           >
             <option value="">موجودی</option>
             <option value="in">موجود</option>
@@ -314,7 +314,7 @@ export default function ProductsPage() {
             aria-label="نمایش قیمت"
             value={String(isAvailable)}
             onChange={(e) => { setIsAvailable(e.target.value === "true" ? true : e.target.value === "false" ? false : ""); setPage(1); }}
-            className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[140px]"
+            className="flex-1 min-w-[140px] max-w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
           >
             <option value="">نمایش قیمت</option>
             <option value="true">قابل مشاهده</option>
@@ -324,7 +324,7 @@ export default function ProductsPage() {
             aria-label="مرتب‌سازی"
             value={sort}
             onChange={(e) => setSort(e.target.value as ProductSort)}
-            className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400 min-w-[140px]"
+            className="flex-1 min-w-[140px] max-w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
           >
             <option value="newest">جدیدترین</option>
             <option value="oldest">قدیمی‌ترین</option>
