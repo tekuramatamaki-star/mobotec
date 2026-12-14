@@ -53,27 +53,29 @@ export async function POST(): Promise<NextResponse> {
       sizeBytes: Buffer.byteLength(jsonContent, "utf8"),
     });
 
-    const sent = await sendBackupDocumentToTelegram(filename, jsonContent, caption);
-
-    if (!sent.ok) {
-      return NextResponse.json(
-        { ok: false, filename, error: sent.error, stats },
-        { status: 502 },
-      );
-    }
+    // sendBackupDocumentToTelegram throws on any failure — caught below.
+    const { messageId, fileId } = await sendBackupDocumentToTelegram(
+      filename,
+      jsonContent,
+      caption,
+    );
 
     return NextResponse.json({
       ok: true,
       filename,
       sentToTelegram: true,
-      messageId: sent.messageId,
-      fileId: sent.fileId,
+      messageId,
+      fileId,
       stats,
       createdAt: new Date().toISOString(),
     });
-  } catch {
+  } catch (err) {
+    console.error("[POST /api/admin/backups/telegram]", err);
     return NextResponse.json(
-      { ok: false, error: "خطا در ایجاد یا ارسال بکاپ به تلگرام" },
+      {
+        ok: false,
+        error: err instanceof Error ? err.message : "Unknown error",
+      },
       { status: 500 },
     );
   }

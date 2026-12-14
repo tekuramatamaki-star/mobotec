@@ -176,34 +176,41 @@ export const telegramStorage: StorageProvider = {
  * `TELEGRAM_CHANNEL_ID`. No DB writes occur here; this is purely a network
  * upload of an already-generated in-memory JSON payload.
  *
- * Returns `{ ok, messageId, fileId, error? }`.
+ * Throws an `Error` with the exact Telegram API description (and status code)
+ * on any failure — config, network, or Telegram API error. Returns the
+ * `messageId` and `fileId` on success.
+ *
+ * Caption is plain text only (no `parse_mode`) and is truncated to 1024
+ * characters, the Telegram `sendDocument` caption limit.
  */
+const TELEGRAM_CAPTION_MAX = 1024;
+
+function truncateCaption(caption: string): string {
+  if (caption.length <= TELEGRAM_CAPTION_MAX) return caption;
+  return caption.slice(0, TELEGRAM_CAPTION_MAX - 3) + "…";
+}
+
 export async function sendBackupDocumentToTelegram(
   filename: string,
   jsonContent: string,
   caption: string,
-): Promise<{
-  ok: boolean;
-  messageId?: number;
-  fileId?: string;
-  error?: string;
-}> {
-  const { TELEGRAM_BOT_TOKEN: token } = getEnv();
-  const chatId =
-    process.env.TELEGRAM_BACKUP_CHAT_ID ??
-    process.env.TELEGRAM_CHANNEL_ID;
+): Promise<{ messageId: number; fileId: string }> {
+  const env = getEnv();
+  const token = env.TELEGRAM_BOT_TOKEN;
+  const chatId = env.TELEGRAM_BACKUP_CHAT_ID ?? env.TELEGRAM_CHANNEL_ID;
 
   if (!chatId) {
-    return {
-      ok: false,
-      error: "No Telegram chat id configured (set TELEGRAM_BACKUP_CHAT_ID or TELEGRAM_CHANNEL_ID).",
-    };
+    throw new Error(
+      "Telegram backup: no chat id configured (set TELEGRAM_BACKUP_CHAT_ID or TELEGRAM_CHANNEL_ID).",
+    );
   }
 
   const form = new FormData();
   form.append("chat_id", chatId);
   form.append("document", new Blob([jsonContent], { type: "application/json" }), filename);
-  form.append("caption", caption);
+  // Plain-text caption only — no parse_mode, so Markdown/HTML special
+  // characters in filenames/dates never trigger a Telegram 400 error.
+  form.append("caption", truncateCaption(caption));
 
   let response: Response;
   try {
@@ -212,41 +219,46 @@ export async function sendBackupDocumentToTelegram(
       body: form,
     });
   } catch (error) {
-    return {
-      ok: false,
-      error: toSafeError("Telegram backup: network error while sending document", error, token).message,
-    };
+    throw toSafeError(
+      "Telegram backup: network error while sending document",
+      error,
+      token,
+    );
   }
 
   let payload: TelegramApiResponse<TelegramMessage>;
   try {
     payload = (await response.json()) as TelegramApiResponse<TelegramMessage>;
   } catch {
-    return {
-      ok: false,
-      error: `Telegram backup: sendDocument returned a non-JSON response (HTTP ${response.status}).`,
-    };
+    throw new Error(
+      `Telegram backup: sendDocument returned a non-JSON response (HTTP ${response.status}).`,
+    );
   }
 
   if (!payload.ok) {
     const code = payload.error_code ? ` [code ${payload.error_code}]` : "";
     const description = payload.description ?? "unknown Telegram error";
-    return {
-      ok: false,
-      error: redactSecrets(
-        `Telegram backup: sendDocument failed${code}: ${description}`,
+    throw new Error(
+      redactSecrets(
+        `Telegram backup: sendDocument failed (HTTP ${response.status})${code}: ${description}`,
         token,
       ),
-    };
+    );
   }
 
   const fileId =
     payload.result?.document?.file_id ?? payload.result?.sticker?.file_id;
+  if (!fileId) {
+    throw new Error(
+      "Telegram backup: sendDocument succeeded but Telegram returned no media file_id (neither document nor sticker).",
+    );
+  }
+
   const rawMessageId = payload.result?.message_id;
   const messageId =
     typeof rawMessageId === "number" && Number.isSafeInteger(rawMessageId)
       ? rawMessageId
-      : undefined;
+      : 0;
 
-  return { ok: true, messageId, fileId };
+  return { messageId, fileId };
 }

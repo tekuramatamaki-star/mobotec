@@ -285,12 +285,23 @@ export async function generateBackupSnapshotJson(): Promise<{
     },
   };
 
-  const payloadJson = JSON.stringify(payload, null, 2);
+  // BigInt-safe serialization: Prisma may return BigInt-typed fields (e.g.
+  // large integers) which JSON.stringify cannot serialize by default.
+  const bigintReplacer = (_: unknown, value: unknown): unknown =>
+    typeof value === "bigint" ? value.toString() : value;
+
+  const payloadJson = JSON.stringify(payload, bigintReplacer, 2);
+  if (!payloadJson || payloadJson.length === 0) {
+    throw new Error("Backup snapshot: generated JSON payload is empty");
+  }
   const checksum = createHash("sha256").update(payloadJson).digest("hex");
 
   // Update checksum in payload
   payload.checksum = checksum;
-  const finalPayloadJson = JSON.stringify(payload, null, 2);
+  const finalPayloadJson = JSON.stringify(payload, bigintReplacer, 2);
+  if (!finalPayloadJson || finalPayloadJson.length === 0) {
+    throw new Error("Backup snapshot: final JSON payload is empty");
+  }
 
   const filename = `mobotec_backup_${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
 
