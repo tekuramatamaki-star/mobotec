@@ -19,7 +19,6 @@ import {
   Badge,
   ConfirmDialog,
   EmptyState,
-  Modal,
   Pagination,
 } from "@/components/admin/ui";
 import { formatJalaliDate, toPersianDigits } from "@/lib/persian";
@@ -592,9 +591,12 @@ export default function BackupsPage() {
         )}
       </section>
 
-      {/* ========== Restore Multi-Step Flow ========== */}
-      <Modal
-        open={restoreStep !== "upload"}
+      {/* ========== Restore from Backup (JSON) ========== */}
+      <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6 mb-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold text-neutral-100">بازیابی از فایل بکاپ (JSON)</h2>
+          <p className="text-xs text-neutral-500">فایل JSON صادر از سیستم</p>
+        </div>
         onClose={resetRestore}
         title={
           restoreStep === "preview"

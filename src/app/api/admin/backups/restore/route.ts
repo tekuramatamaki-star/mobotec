@@ -1,6 +1,13 @@
 /**
  * POST /api/admin/backups/restore — restore backup snapshot
- * Body: JSON string of the backup payload
+ *
+ * Accepts either:
+ *   - `multipart/form-data` with a `file` field (`.json` backup file)
+ *   - A raw JSON body containing the parsed backup payload
+ *
+ * Protected by `requireAdminApi(["SUPER_ADMIN"])`.
+ * Validates the uploaded JSON structure strictly before touching the database.
+ * Executes the restore inside a safe Prisma transaction.
  */
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -14,7 +21,29 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   try {
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-    const rawPayload = await request.text();
+    const contentType = request.headers.get("content-type") ?? "";
+
+    let rawPayload: string;
+
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await request.formData();
+      const file = formData.get("file");
+      if (!(file instanceof File)) {
+        return NextResponse.json(
+          { error: "فایل بکاپ ارسال نشد" },
+          { status: 400 },
+        );
+      }
+      if (!file.name.toLowerCase().endsWith(".json")) {
+        return NextResponse.json(
+          { error: "فایل بکاپ باید نوع JSON باشد (.json)" },
+          { status: 400 },
+        );
+      }
+      rawPayload = await file.text();
+    } else {
+      rawPayload = await request.text();
+    }
 
     const result = await restoreBackupSnapshot(rawPayload, {
       adminId: auth.session.id,
