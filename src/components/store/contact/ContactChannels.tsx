@@ -33,13 +33,7 @@ const ICON_BY_TYPE: Record<string, React.ElementType> = {
 };
 
 export default function ContactChannels({ channels }: ContactChannelsProps) {
-  if (channels.length === 0) {
-    return (
-      <div className="text-center py-10 text-neutral-500 border border-neutral-800 rounded-xl bg-neutral-900">
-        هیچ کانال تماسی در حال حاضر تعریف نشده است.
-      </div>
-    );
-  }
+  if (channels.length === 0) return null;
 
   return (
     <div className="space-y-3">

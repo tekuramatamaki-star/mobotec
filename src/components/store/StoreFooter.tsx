@@ -188,7 +188,7 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
           {/* Contact column */}
           <div>
             <h3 className="text-sm font-semibold text-neutral-200 mb-4">ارتباط با ما</h3>
-            {contactChannels.length > 0 ? (
+            {contactChannels.length > 0 && (
               <ul className="space-y-3">
                 {contactChannels.map((channel) => {
                   const link = buildContactLink(channel);
@@ -203,8 +203,6 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
                   );
                 })}
               </ul>
-            ) : (
-              <p className="text-sm text-neutral-500">نحوه تماس در تنظیمات سایت تعریف نشده است.</p>
             )}
             {shell.footerContactPhone && (
               <div className="mt-3 flex items-start gap-2">
