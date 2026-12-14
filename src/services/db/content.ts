@@ -10,6 +10,7 @@
 import { z } from "zod";
 
 import { getPrisma } from "@/lib/prisma";
+import { safeMediaUrl } from "@/lib/media";
 
 import { logActivity } from "./activity";
 import { ensureUniqueSlug, slugify } from "./slug";
@@ -35,6 +36,7 @@ export const CONTENT_BLOCK_TYPES = [
   "list",
   "button",
   "table",
+  "video",
 ] as const;
 
 export type ContentBlockType = (typeof CONTENT_BLOCK_TYPES)[number];
@@ -81,6 +83,10 @@ export interface ArticleDto {
   content: ContentBlock[];
   coverFileId: string | null;
   storageProvider: string;
+  /** Optional HTML5 video (direct media URL) — null when the article has none. */
+  videoUrl: string | null;
+  videoPoster: string | null;
+  videoCaption: string | null;
   authorId: string;
   authorName: string;
   category: string | null;
@@ -127,6 +133,9 @@ interface ArticleRow {
   content: unknown;
   coverFileId: string | null;
   storageProvider: string;
+  videoUrl: string | null;
+  videoPoster: string | null;
+  videoCaption: string | null;
   authorId: string;
   category: string | null;
   tags: string[];
@@ -175,6 +184,9 @@ function toArticleDto(row: ArticleRow): ArticleDto {
     content: parseContentBlocks(row.content),
     coverFileId: row.coverFileId,
     storageProvider: row.storageProvider,
+    videoUrl: row.videoUrl,
+    videoPoster: row.videoPoster,
+    videoCaption: row.videoCaption,
     authorId: row.authorId,
     authorName: "—",
     category: row.category,
@@ -238,6 +250,10 @@ export interface ArticleInput {
   content?: ContentBlock[];
   coverFileId?: string | null;
   storageProvider?: string;
+  /** Optional HTML5 video fields (direct media URL + poster + caption). */
+  videoUrl?: string | null;
+  videoPoster?: string | null;
+  videoCaption?: string | null;
   category?: string | null;
   tags?: string[];
   seo?: SeoFields;
@@ -245,12 +261,34 @@ export interface ArticleInput {
   status?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
 }
 
+/**
+ * Zod field factory for a safe media URL (`http(s)://` or same-origin
+ * relative like `/api/media/...`). Empty string and null both mean "no value";
+ * anything else must pass `safeMediaUrl()` (blocks `javascript:` etc.).
+ *
+ * Shared by the admin API routes (POST/PATCH articles) and the DB service so
+ * the exact same rule is enforced at every entry point.
+ */
+export const safeMediaUrlField = (label: string) =>
+  z
+    .string()
+    .trim()
+    .max(2048)
+    .refine((value) => value.length === 0 || safeMediaUrl(value) !== null, {
+      message: `${label} نامعتبر است (فقط http://، https:// یا مسیر نسبی مثل /api/media/... مجاز است)`,
+    })
+    .nullable()
+    .optional();
+
 const articleInputSchema = z.object({
   title: z.string().trim().min(1, "عنوان مقاله الزامی است").max(200),
   slug: z.string().trim().max(200).optional(),
   content: contentBlocksSchema.optional(),
   coverFileId: z.string().trim().min(1).max(256).nullable().optional(),
   storageProvider: z.string().trim().max(32).optional(),
+  videoUrl: safeMediaUrlField("لینک مستقیم ویدیو HTML5"),
+  videoPoster: safeMediaUrlField("لینک تصویر پوستر ویدیو"),
+  videoCaption: z.string().trim().max(500).nullable().optional(),
   category: z.string().trim().max(120).nullable().optional(),
   tags: z.array(z.string().trim().max(60)).max(20).optional(),
   seo: seoSchema.optional(),
@@ -445,6 +483,9 @@ const ARTICLE_SELECT = {
   content: true,
   coverFileId: true,
   storageProvider: true,
+  videoUrl: true,
+  videoPoster: true,
+  videoCaption: true,
   authorId: true,
   category: true,
   tags: true,
@@ -844,8 +885,13 @@ export async function softDeletePage(
 ): Promise<{ ok: boolean }> {
   const prisma = getPrisma();
   const existing = await getPage(id);
-  if (!existing || existing.deletedAt) {
+  if (!existing) {
     return { ok: false };
+  }
+  // Idempotent: an already soft-deleted row still reports success, so a
+  // double-click or a stale admin list can never surface as a 404 failure.
+  if (existing.deletedAt) {
+    return { ok: true };
   }
 
   await prisma.page.update({
@@ -940,6 +986,9 @@ export async function createArticle(
       content: (data.content ?? []) as unknown as Prisma.InputJsonValue,
       coverFileId: data.coverFileId ?? null,
       storageProvider: data.coverFileId ? (data.storageProvider ?? "telegram") : "telegram",
+      videoUrl: data.videoUrl || null,
+      videoPoster: data.videoPoster || null,
+      videoCaption: data.videoCaption || null,
       authorId: ctx.adminId,
       category: data.category || null,
       tags: data.tags ?? [],
@@ -1011,6 +1060,12 @@ export async function updateArticle(
       storageProvider: data.coverFileId
         ? data.storageProvider ?? "telegram"
         : existing.storageProvider,
+      // `undefined` → keep the stored value; `null`/`""` → clear the video.
+      videoUrl: data.videoUrl === undefined ? existing.videoUrl : data.videoUrl || null,
+      videoPoster:
+        data.videoPoster === undefined ? existing.videoPoster : data.videoPoster || null,
+      videoCaption:
+        data.videoCaption === undefined ? existing.videoCaption : data.videoCaption || null,
       category: data.category ?? existing.category,
       tags: data.tags ?? existing.tags,
       seo: (data.seo ?? existing.seo) as Prisma.InputJsonValue,
@@ -1042,8 +1097,12 @@ export async function softDeleteArticle(
 ): Promise<{ ok: boolean }> {
   const prisma = getPrisma();
   const existing = await getArticle(id);
-  if (!existing || existing.deletedAt) {
+  if (!existing) {
     return { ok: false };
+  }
+  // Idempotent: already soft-deleted ⇒ success (never a spurious 404).
+  if (existing.deletedAt) {
+    return { ok: true };
   }
 
   await prisma.article.update({

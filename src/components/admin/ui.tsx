@@ -216,7 +216,7 @@ export function ConfirmDialog({
         </>
       }
     >
-      <div className="text-sm text-neutral-300 leading-7">{message}</div>
+      <div className="text-sm text-neutral-300 leading-7 whitespace-pre-line">{message}</div>
     </Modal>
   );
 }

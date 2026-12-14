@@ -13,6 +13,7 @@
  * - list (bullet/numbered)
  * - button (link with label/style)
  * - table (simple markdown-style grid)
+ * - video (direct HTML5 media URL: mp4/webm)
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -26,6 +27,7 @@ import {
   ChevronUp,
   ChevronDown,
   Heading1,
+  Video,
 } from "lucide-react";
 
 import { MediaPickerModal } from "./MediaPickerModal";
@@ -45,6 +47,7 @@ const BLOCK_TYPES: { type: ContentBlockType; label: string; icon: React.ReactNod
   { type: "list", label: "لیست", icon: <List size={18} /> },
   { type: "button", label: "دکمه/لینک", icon: <MousePointer2 size={18} /> },
   { type: "table", label: "جدول", icon: <Table size={18} /> },
+  { type: "video", label: "ویدیو (HTML5)", icon: <Video size={18} /> },
 ];
 
 function createBlock(type: ContentBlockType): ContentBlock {
@@ -66,6 +69,8 @@ function createBlock(type: ContentBlockType): ContentBlock {
         type,
         data: { headers: ["", ""], rows: [["", ""], ["", ""]] },
       };
+    case "video":
+      return { id, type, data: { src: "", poster: "", caption: "" } };
   }
 }
 
@@ -468,6 +473,60 @@ function TableBlock({
   );
 }
 
+function VideoBlock({
+  block,
+  onChange,
+}: {
+  block: ContentBlock;
+  onChange: (data: Record<string, unknown>) => void;
+}) {
+  const src = String(block.data.src ?? "");
+  const poster = String(block.data.poster ?? "");
+  const caption = String(block.data.caption ?? "");
+
+  return (
+    <div className="space-y-2 p-4 bg-neutral-950 border border-neutral-700 rounded-lg">
+      <div className="flex items-center gap-2">
+        <Badge className="text-xs">
+          ویدیو (HTML5)
+        </Badge>
+        <span className="text-xs text-neutral-500">پخش‌کننده بومی مرورگر</span>
+      </div>
+
+      <input
+        type="url"
+        value={src}
+        onChange={(e) => onChange({ ...block.data, src: e.target.value })}
+        placeholder="https://example.com/video.mp4"
+        dir="ltr"
+        className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
+      />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <input
+          type="url"
+          value={poster}
+          onChange={(e) => onChange({ ...block.data, poster: e.target.value })}
+          placeholder="لینک تصویر پوستر (اختیاری)"
+          dir="ltr"
+          className="bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
+        />
+        <input
+          type="text"
+          value={caption}
+          onChange={(e) => onChange({ ...block.data, caption: e.target.value })}
+          placeholder="زیرنویس (اختیاری)"
+          className="bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
+        />
+      </div>
+
+      <p className="text-xs text-neutral-500">
+        فقط پیوند مستقیم فایل ویدیو (mp4/webm) مجاز است — فرمت‌های جاسازی‌شده (iframe)
+        پشتیبانی نمی‌شوند.
+      </p>
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Block Renderer Map
 // ---------------------------------------------------------------------------
@@ -483,6 +542,7 @@ const BlockComponents: Record<ContentBlockType, React.FC<{
   list: ListBlock,
   button: ButtonBlock,
   table: TableBlock,
+  video: VideoBlock,
 };
 
 // ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 /**
  * ContentBlockRenderer — Renders structured JSON blocks produced by
  * ContentBlockEditor (`heading`, `paragraph`, `image`, `list`, `button`,
- * `table`) in crisp Persian RTL Black & Yellow typography.
+ * `table`, `video`) in crisp Persian RTL Black & Yellow typography.
  *
  * SERVER-SAFE on purpose: this module must NOT declare `"use client"`.
  * `parseContentBlocks()` is called from the server pages `/blog/[slug]` and
@@ -14,15 +14,19 @@
  * Blocks are stored as a JSON array in the `content` field of Page / Article
  * models (`unknown` from the DB). Use `parseContentBlocks(value)` to safely
  * normalize the raw JSON before rendering.
+ *
+ * IMAGES: every image renders uncropped — `block w-full h-auto` inside a
+ * `w-full overflow-hidden rounded-2xl bg-black` wrapper (no fixed heights,
+ * no `object-cover`, zero clipping on desktop and mobile).
  */
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { mediaUrl } from "@/lib/media";
+import { mediaUrl, safeMediaUrl } from "@/lib/media";
 
 export interface ContentBlock {
   id: string;
-  type: "heading" | "paragraph" | "image" | "list" | "button" | "table";
+  type: "heading" | "paragraph" | "image" | "list" | "button" | "table" | "video";
   data: Record<string, unknown>;
 }
 
@@ -33,6 +37,7 @@ const BLOCK_TYPES = new Set<ContentBlock["type"]>([
   "list",
   "button",
   "table",
+  "video",
 ]);
 
 /**
@@ -103,6 +108,8 @@ function renderBlock(block: ContentBlock): ReactNode {
       return renderButton(block);
     case "table":
       return renderTable(block);
+    case "video":
+      return renderVideo(block);
     default:
       return null;
   }
@@ -141,21 +148,79 @@ function renderImage(block: ContentBlock): ReactNode {
 
   if (!fileId) return null;
 
+  // Zero-clipping: the image keeps its natural aspect ratio (`h-auto`) and is
+  // never cropped by a fixed height / `object-cover`.
   return (
-    <figure className="relative w-full h-[300px] md:h-[400px] rounded-xl border border-neutral-800 bg-neutral-800 overflow-hidden">
+    <figure className="w-full overflow-hidden rounded-2xl bg-black">
       <img
         src={mediaUrl(fileId)}
         alt={alt}
-        className="w-full h-full object-cover"
+        className="block w-full h-auto select-none"
         loading="lazy"
+        draggable={false}
       />
       {caption && (
-        <figcaption className="absolute bottom-0 inset-x-0 p-3 bg-black/60 backdrop-blur-sm text-xs text-neutral-300 text-right">
+        <figcaption className="px-4 py-2.5 text-sm text-neutral-400 border-t border-neutral-800">
           {caption}
         </figcaption>
       )}
     </figure>
   );
+}
+
+/**
+ * Responsive, dark-themed HTML5 `<video>` player.
+ *
+ * Shared by the `video` content block and the article-level video field so
+ * both render byte-identical markup. `src`/`poster` are re-validated through
+ * `safeMediaUrl()` here — only `http(s)://` or same-origin relative URLs are
+ * ever emitted (`javascript:` and friends are dropped).
+ */
+export function Html5Video({
+  src,
+  poster,
+  caption,
+}: {
+  src: string;
+  poster?: string | null;
+  caption?: string | null;
+}) {
+  const videoUrl = safeMediaUrl(src);
+  if (!videoUrl) return null;
+
+  const posterUrl = poster ? safeMediaUrl(poster) : null;
+
+  return (
+    <div className="my-6 overflow-hidden rounded-2xl border border-neutral-800 bg-black">
+      <video
+        src={videoUrl}
+        poster={posterUrl ?? undefined}
+        controls
+        playsInline
+        preload="metadata"
+        className="block w-full h-auto max-h-[75vh] bg-black"
+      >
+        مرورگر شما از پخش ویدیو HTML5 پشتیبانی نمی‌کند.
+      </video>
+      {caption && (
+        <p className="px-4 py-2.5 text-sm text-neutral-400 border-t border-neutral-800">
+          {caption}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function renderVideo(block: ContentBlock): ReactNode {
+  const src = typeof block.data.src === "string" ? block.data.src : "";
+  const poster =
+    typeof block.data.poster === "string" ? block.data.poster : null;
+  const caption =
+    typeof block.data.caption === "string" ? block.data.caption : null;
+
+  if (!src.trim()) return null;
+
+  return <Html5Video src={src} poster={poster} caption={caption} />;
 }
 
 function renderList(block: ContentBlock): ReactNode {

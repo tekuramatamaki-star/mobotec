@@ -11,6 +11,7 @@ import { notFound } from "next/navigation";
 
 import ContentBlockRenderer, {
   parseContentBlocks,
+  Html5Video,
 } from "@/components/store/ContentBlockRenderer";
 import JsonLd from "@/components/store/JsonLd";
 import BackButton from "@/components/store/BackButton";
@@ -125,14 +126,15 @@ export default async function BlogArticlePage({
         </div>
 
         <article>
-          {/* Cover image */}
+          {/* Cover image — uncropped: natural aspect ratio, zero clipping */}
           {article.coverFileId && (
-            <div className="relative h-[300px] w-full rounded-xl border border-neutral-800 bg-neutral-800 overflow-hidden mb-6">
+            <div className="w-full overflow-hidden rounded-2xl bg-black mb-6">
               <img
                 src={`/api/media/${article.coverFileId}`}
                 alt={article.title}
-                className="w-full h-full object-cover"
-                loading="lazy"
+                className="block w-full h-auto select-none"
+                loading="eager"
+                draggable={false}
               />
             </div>
           )}
@@ -157,6 +159,15 @@ export default async function BlogArticlePage({
               )}
             </div>
           </div>
+
+          {/* Article-level HTML5 video (optional) */}
+          {article.videoUrl && (
+            <Html5Video
+              src={article.videoUrl}
+              poster={article.videoPoster}
+              caption={article.videoCaption}
+            />
+          )}
 
           {/* Content */}
           <ContentBlockRenderer blocks={blocks} />

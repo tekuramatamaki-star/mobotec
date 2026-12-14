@@ -43,6 +43,10 @@ export interface ArticleDto {
   content: unknown;
   coverFileId: string | null;
   coverStorageProvider: string;
+  /** Optional HTML5 video (direct media URL) — null when absent. */
+  videoUrl: string | null;
+  videoPoster: string | null;
+  videoCaption: string | null;
   authorId: string;
   authorName: string;
   category: string | null;
@@ -285,6 +289,9 @@ export async function getPublicArticleBySlug(
       content: true,
       coverFileId: true,
       storageProvider: true,
+      videoUrl: true,
+      videoPoster: true,
+      videoCaption: true,
       authorId: true,
       author: { select: { username: true } },
       category: true,
@@ -307,6 +314,9 @@ export async function getPublicArticleBySlug(
     content: row.content,
     coverFileId: mediaFileId(row.coverFileId),
     coverStorageProvider: row.storageProvider,
+    videoUrl: row.videoUrl,
+    videoPoster: row.videoPoster,
+    videoCaption: row.videoCaption,
     authorId: row.authorId,
     authorName: row.author?.username ?? "—",
     category: row.category ?? null,

@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
  * Creates a new article with slug uniqueness, cover image, tags, SEO, and ActivityLog.
  */
 import { z } from "zod";
-import { createArticle } from "@/services/db/content";
+import { createArticle, CONTENT_BLOCK_TYPES, safeMediaUrlField } from "@/services/db/content";
 
 const createArticleSchema = z.object({
   title: z.string().trim().min(1, "عنوان مقاله الزامی است").max(200),
@@ -54,13 +54,16 @@ const createArticleSchema = z.object({
     .array(
       z.object({
         id: z.string(),
-        type: z.enum(["heading", "paragraph", "image", "list", "button", "table"] as const),
+        type: z.enum(CONTENT_BLOCK_TYPES),
         data: z.record(z.string(), z.unknown()),
       })
     )
     .optional(),
   coverFileId: z.string().trim().min(1).max(256).nullable().optional(),
   storageProvider: z.string().trim().max(32).optional(),
+  videoUrl: safeMediaUrlField("لینک مستقیم ویدیو HTML5"),
+  videoPoster: safeMediaUrlField("لینک تصویر پوستر ویدیو"),
+  videoCaption: z.string().trim().max(500).nullable().optional(),
   category: z.string().trim().max(120).nullable().optional(),
   tags: z.array(z.string().trim().max(60)).max(20).optional(),
   seo: z

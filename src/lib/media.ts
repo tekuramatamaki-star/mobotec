@@ -13,6 +13,43 @@ export function mediaUrl(fileId: string): string {
 }
 
 /**
+ * Validates and normalizes a URL that will be rendered by the storefront
+ * (`<video src>`, `<video poster>`, …).
+ *
+ * Allowed:
+ *   - absolute `http://` / `https://` URLs
+ *   - same-origin relative paths (`/api/media/...`, `/files/x.mp4`)
+ *
+ * Blocked (returns `null`): `javascript:`, `data:`, `vbscript:`, `blob:`,
+ * protocol-relative `//evil.com/...`, control-character/whitespace smuggling
+ * (`java\nscript:`), and anything that isn't a parseable URL.
+ *
+ * Used by both the zod validation on the admin API and the renderer
+ * (defence in depth — the renderer never trusts persisted values).
+ */
+export function safeMediaUrl(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+
+  // Strip whitespace + control characters before inspecting, and hand back the
+  // cleaned value so the browser can never re-introduce a dangerous scheme.
+  const value = raw.replace(/[\u0000-\u001F\u007F\s]+/g, "");
+  if (!value) return null;
+
+  // Same-origin relative path — but never protocol-relative (`//host`).
+  if (value.startsWith("/")) {
+    return value.startsWith("//") ? null : value;
+  }
+
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return value;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Human-readable file size with Persian digits (`۱٫۲ مگابایت`).
  * Uses the binary (1024) steps and the Persian thousands separator.
  */

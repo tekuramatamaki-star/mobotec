@@ -16,6 +16,8 @@ import {
   updateArticle,
   softDeleteArticle,
   restoreArticle,
+  CONTENT_BLOCK_TYPES,
+  safeMediaUrlField,
 } from "@/services/db/content";
 import type { ArticleInput } from "@/services/db/content";
 
@@ -26,13 +28,16 @@ const patchArticleSchema = z.object({
     .array(
       z.object({
         id: z.string(),
-        type: z.enum(["heading", "paragraph", "image", "list", "button", "table"] as const),
+        type: z.enum(CONTENT_BLOCK_TYPES),
         data: z.record(z.string(), z.unknown()),
       })
     )
     .optional(),
   coverFileId: z.string().trim().min(1).max(256).nullable().optional(),
   storageProvider: z.string().trim().max(32).optional(),
+  videoUrl: safeMediaUrlField("لینک مستقیم ویدیو HTML5"),
+  videoPoster: safeMediaUrlField("لینک تصویر پوستر ویدیو"),
+  videoCaption: z.string().trim().max(500).nullable().optional(),
   category: z.string().trim().max(120).nullable().optional(),
   tags: z.array(z.string().trim().max(60)).max(20).optional(),
   seo: z
@@ -112,19 +117,27 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
   const { id } = await context.params;
 
-  const result = await softDeleteArticle(id, {
-    adminId: auth.session.id,
-    ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
-  });
+  try {
+    const result = await softDeleteArticle(id, {
+      adminId: auth.session.id,
+      ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
+    });
 
-  if (!result.ok) {
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: "مقاله مورد نظر یافت نشد" },
+        { status: 404 },
+      );
+    }
+
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error("DELETE /api/admin/articles/[id] failed:", error);
     return NextResponse.json(
-      { error: "مقاله مورد نظر یافت نشد" },
-      { status: 404 },
+      { error: "حذف مقاله ناموفق بود؛ لطفاً دوباره تلاش کنید" },
+      { status: 500 },
     );
   }
-
-  return NextResponse.json({ ok: true });
 }
 
 /**

@@ -87,19 +87,27 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
   const { id } = await context.params;
 
-  const result = await deleteFaq(id, {
-    adminId: auth.session.id,
-    ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
-  });
+  try {
+    const result = await deleteFaq(id, {
+      adminId: auth.session.id,
+      ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
+    });
 
-  if (!result.ok) {
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: "سوال متداول مورد نظر یافت نشد" },
+        { status: 404 },
+      );
+    }
+
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error("DELETE /api/admin/faqs/[id] failed:", error);
     return NextResponse.json(
-      { error: "سوال متداول مورد نظر یافت نشد" },
-      { status: 404 },
+      { error: "حذف سوال ناموفق بود؛ لطفاً دوباره تلاش کنید" },
+      { status: 500 },
     );
   }
-
-  return NextResponse.json({ ok: true });
 }
 
 /**

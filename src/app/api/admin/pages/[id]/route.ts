@@ -15,6 +15,7 @@ import {
   updatePage,
   softDeletePage,
   restorePage,
+  CONTENT_BLOCK_TYPES,
 } from "@/services/db/content";
 import type { PageInput } from "@/services/db/content";
 
@@ -25,7 +26,7 @@ const patchPageSchema = z.object({
     .array(
       z.object({
         id: z.string(),
-        type: z.enum(["heading", "paragraph", "image", "list", "button", "table"] as const),
+        type: z.enum(CONTENT_BLOCK_TYPES),
         data: z.record(z.string(), z.unknown()),
       })
     )
@@ -98,19 +99,28 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
   const { id } = await context.params;
 
-  const result = await softDeletePage(id, {
-    adminId: auth.session.id,
-    ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
-  });
+  try {
+    const result = await softDeletePage(id, {
+      adminId: auth.session.id,
+      ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
+    });
 
-  if (!result.ok) {
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: "صفحه مورد نظر یافت نشد" },
+        { status: 404 },
+      );
+    }
+
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    // Never let an unexpected Prisma/DB failure become an opaque 500/HTML page.
+    console.error("DELETE /api/admin/pages/[id] failed:", error);
     return NextResponse.json(
-      { error: "صفحه مورد نظر یافت نشد" },
-      { status: 404 },
+      { error: "حذف صفحه ناموفق بود؛ لطفاً دوباره تلاش کنید" },
+      { status: 500 },
     );
   }
-
-  return NextResponse.json({ ok: true });
 }
 
 /**

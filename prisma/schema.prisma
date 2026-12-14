@@ -540,6 +540,14 @@ model Article {
   /// AGENTS.md §2: which storage provider `coverFileId` refers to.
   storageProvider String @default("telegram")
 
+  /// Optional HTML5 video for the article (direct media URL, e.g. .mp4/.webm).
+  /// Nullable → 100% backward compatible with existing rows; no destructive migration.
+  videoUrl     String?
+  /// Optional poster/first-frame image URL for the <video> element.
+  videoPoster  String?
+  /// Optional caption rendered under the video player.
+  videoCaption String?
+
   authorId String
   /// Restrict: editorial attribution must not vanish with the author account.
   author   AdminUser @relation(fields: [authorId], references: [id], onDelete: Restrict)

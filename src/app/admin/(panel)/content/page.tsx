@@ -55,6 +55,9 @@ interface ArticleDto {
   content: ContentBlock[];
   coverFileId: string | null;
   storageProvider: string;
+  videoUrl: string | null;
+  videoPoster: string | null;
+  videoCaption: string | null;
   authorId: string;
   authorName: string;
   category: string | null;
@@ -136,6 +139,9 @@ export default function ContentPage() {
     status: "DRAFT",
     coverFileId: null,
     storageProvider: "telegram",
+    videoUrl: null,
+    videoPoster: null,
+    videoCaption: null,
     category: null,
     tags: [],
     publishedAt: null,
@@ -151,6 +157,9 @@ export default function ContentPage() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deletingType, setDeletingType] = useState<PageTab | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  /** Page-level (always visible) delete error — NOT the modal-only `saveError`. */
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // ========================================================================
   // LOADERS
@@ -165,7 +174,10 @@ export default function ContentPage() {
       });
       if (pagesSearch) params.set("search", pagesSearch);
       params.set("status", "all");
-      params.set("includeDeleted", "true");
+      // Soft-deleted pages are hidden here on purpose — they live in
+      // «سطل زباله» (/admin/trash) where they can be restored. Sending
+      // `includeDeleted=true` made a just-deleted row reappear on every
+      // reload, which looked like "delete doesn't work".
 
       const res = await fetch(`/api/admin/pages?${params.toString()}`);
       const payload = await res.json().catch(() => ({}));
@@ -187,7 +199,7 @@ export default function ContentPage() {
       if (articlesSearch) params.set("search", articlesSearch);
       if (articlesCategory) params.set("category", articlesCategory);
       params.set("status", "all");
-      params.set("includeDeleted", "true");
+      // Same as pages: soft-deleted articles are restored from the Trash.
 
       const res = await fetch(`/api/admin/articles?${params.toString()}`);
       const payload = await res.json().catch(() => ({}));
@@ -305,6 +317,9 @@ export default function ContentPage() {
         content: [],
         coverFileId: null,
         storageProvider: "telegram",
+        videoUrl: null,
+        videoPoster: null,
+        videoCaption: null,
         category: null,
         tags: [],
         seo: { title: "", description: "" },
@@ -346,6 +361,9 @@ export default function ContentPage() {
         content: article.content ?? [],
         coverFileId: article.coverFileId,
         storageProvider: article.storageProvider,
+        videoUrl: article.videoUrl ?? null,
+        videoPoster: article.videoPoster ?? null,
+        videoCaption: article.videoCaption ?? null,
         category: article.category,
         tags: article.tags ?? [],
         seo: article.seo ?? { title: "", description: "" },
@@ -420,6 +438,9 @@ export default function ContentPage() {
           content: formData.content,
           coverFileId: formData.coverFileId,
           storageProvider: formData.storageProvider,
+          videoUrl: formData.videoUrl,
+          videoPoster: formData.videoPoster,
+          videoCaption: formData.videoCaption,
           category: formData.category,
           tags: formData.tags,
           seo: formData.seo,
@@ -496,52 +517,74 @@ export default function ContentPage() {
 
   const handleDelete = useCallback(async () => {
     if (!deletingId || !deletingType) return;
-    setDeletingId(null);
-    setDeleteModalOpen(false);
+
+    const id = deletingId;
+    const type = deletingType;
+    const label =
+      type === "pages" ? "صفحه" : type === "articles" ? "مقاله" : "سوال";
+
+    setDeleting(true);
+    setDeleteError(null);
 
     try {
-      if (deletingType === "pages") {
-        const res = await fetch(`/api/admin/pages/${deletingId}`, {
-          method: "DELETE",
-        });
-        if (!res.ok) throw new Error("حذف صفحه ناموفق بود");
+      const endpoint =
+        type === "pages"
+          ? `/api/admin/pages/${id}`
+          : type === "articles"
+            ? `/api/admin/articles/${id}`
+            : `/api/admin/faqs/${id}`;
+
+      const res = await fetch(endpoint, { method: "DELETE" });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        // Surface the REAL Persian error from the API, not a generic one.
+        throw new Error(
+          typeof payload.error === "string" && payload.error
+            ? payload.error
+            : `حذف ${label} ناموفق بود`,
+        );
+      }
+
+      // Success → close the dialog and drop the row from the list.
+      setDeleteModalOpen(false);
+      setDeletingId(null);
+      setDeletingType(null);
+
+      if (type === "pages") {
         setPagesData((d) => {
           if (!d) return d;
           return {
             ...d,
-            items: d.items.filter((i) => i.id !== deletingId),
-            total: d.total - 1,
+            items: d.items.filter((i) => i.id !== id),
+            total: Math.max(0, d.total - 1),
           };
         });
-      } else if (deletingType === "articles") {
-        const res = await fetch(`/api/admin/articles/${deletingId}`, {
-          method: "DELETE",
-        });
-        if (!res.ok) throw new Error("حذف مقاله ناموفق بود");
+      } else if (type === "articles") {
         setArticlesData((d) => {
           if (!d) return d;
           return {
             ...d,
-            items: d.items.filter((i) => i.id !== deletingId),
-            total: d.total - 1,
+            items: d.items.filter((i) => i.id !== id),
+            total: Math.max(0, d.total - 1),
           };
         });
       } else {
-        const res = await fetch(`/api/admin/faqs/${deletingId}`, {
-          method: "DELETE",
-        });
-        if (!res.ok) throw new Error("حذف سوال ناموفق بود");
         setFaqsData((d) => {
           if (!d) return d;
           return {
             ...d,
-            items: d.items.filter((i) => i.id !== deletingId),
-            total: d.total - 1,
+            items: d.items.filter((i) => i.id !== id),
+            total: Math.max(0, d.total - 1),
           };
         });
       }
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : "خطا در حذف");
+      // Keep the dialog open so the user sees WHY the delete failed.
+      setDeleteError(
+        err instanceof Error ? err.message : "خطا در حذف؛ لطفاً دوباره تلاش کنید",
+      );
+    } finally {
+      setDeleting(false);
     }
   }, [deletingId, deletingType]);
 
@@ -613,6 +656,7 @@ export default function ContentPage() {
           onClick={() => {
             setDeletingId(p.id);
             setDeletingType("pages");
+            setDeleteError(null);
             setDeleteModalOpen(true);
           }}
           className="text-neutral-500 hover:text-red-400"
@@ -651,6 +695,7 @@ export default function ContentPage() {
           onClick={() => {
             setDeletingId(a.id);
             setDeletingType("articles");
+            setDeleteError(null);
             setDeleteModalOpen(true);
           }}
           className="text-neutral-500 hover:text-red-400"
@@ -688,6 +733,7 @@ export default function ContentPage() {
           onClick={() => {
             setDeletingId(f.id);
             setDeletingType("faqs");
+            setDeleteError(null);
             setDeleteModalOpen(true);
           }}
           className="text-neutral-500 hover:text-red-400"
@@ -737,6 +783,24 @@ export default function ContentPage() {
           </button>
         ))}
       </div>
+
+      {/* Delete error — always visible at page level (never hidden in a modal) */}
+      {deleteError && !deleteModalOpen && (
+        <div
+          role="alert"
+          className="p-3 rounded-lg bg-red-900/20 border border-red-800 text-red-400 text-sm flex items-center justify-between gap-4"
+        >
+          <span>{deleteError}</span>
+          <button
+            type="button"
+            onClick={() => setDeleteError(null)}
+            className="text-red-300 hover:text-red-200 shrink-0"
+            aria-label="بستن"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Active tab content */}
       {activeTab === "pages" && (
@@ -1139,6 +1203,42 @@ export default function ContentPage() {
                 </button>
               </div>
 
+              <div className="space-y-2">
+                <label className="block text-sm text-neutral-400">ویدیو (HTML5) — اختیاری</label>
+                <input
+                  type="url"
+                  value={formData.videoUrl ?? ""}
+                  onChange={(e) =>
+                    setFormData((p: any) => ({ ...p, videoUrl: e.target.value }))
+                  }
+                  placeholder="https://example.com/video.mp4"
+                  dir="ltr"
+                  className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
+                />
+                <input
+                  type="url"
+                  value={formData.videoPoster ?? ""}
+                  onChange={(e) =>
+                    setFormData((p: any) => ({ ...p, videoPoster: e.target.value }))
+                  }
+                  placeholder="لینک تصویر پوستر (اختیاری)"
+                  dir="ltr"
+                  className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
+                />
+                <input
+                  type="text"
+                  value={formData.videoCaption ?? ""}
+                  onChange={(e) =>
+                    setFormData((p: any) => ({ ...p, videoCaption: e.target.value }))
+                  }
+                  placeholder="زیرنویس ویدیو (اختیاری)"
+                  className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
+                />
+                <p className="text-xs text-neutral-500">
+                  فقط پیوند مستقیم فایل ویدیو (mp4/webm) مجاز است — فرمت‌های جاسازی‌شده (iframe) پشتیبانی نمی‌شوند.
+                </p>
+              </div>
+
               <div>
                 <label className="block text-sm text-neutral-400 mb-1">تاریخ انتشار (اختیاری)</label>
                 <input
@@ -1255,11 +1355,20 @@ export default function ContentPage() {
       {/* ========== Delete Dialog ========== */}
       <ConfirmDialog
         open={deleteModalOpen}
-        onClose={() => setDeleteModalOpen(false)}
+        onClose={() => {
+          if (deleting) return;
+          setDeleteModalOpen(false);
+          setDeleteError(null);
+        }}
         onConfirm={handleDelete}
+        pending={deleting}
         title="تایید حذف"
-        message="آیا مطمئن هستید که می‌خواهید این مورد را حذف کنید؟ این عملیات قابل بازگشت نیست."
-        confirmLabel="حذف"
+        message={
+          deleteError
+            ? `حذف انجام نشد:\n${deleteError}`
+            : "آیا مطمئن هستید که می‌خواهید این مورد را حذف کنید؟ این عملیات قابل بازگشت نیست."
+        }
+        confirmLabel={deleting ? "در حال حذف..." : "حذف"}
         cancelLabel="انصراف"
         danger
       />

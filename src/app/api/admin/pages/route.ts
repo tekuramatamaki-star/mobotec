@@ -9,6 +9,7 @@ import { NextResponse } from "next/server";
 
 import { requireAdminApi } from "@/lib/auth/guard";
 import { listPages } from "@/services/db/content";
+import { CONTENT_BLOCK_TYPES } from "@/services/db/content";
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdminApi();
@@ -49,7 +50,7 @@ const createPageSchema = z.object({
     .array(
       z.object({
         id: z.string(),
-        type: z.enum(["heading", "paragraph", "image", "list", "button", "table"] as const),
+        type: z.enum(CONTENT_BLOCK_TYPES),
         data: z.record(z.string(), z.unknown()),
       })
     )
