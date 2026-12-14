@@ -147,7 +147,7 @@ export default function ProductInquiryForm({
             </button>
           </div>
 
-          {socialChannels.length > 0 ? (
+          {socialChannels.length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-4">
               {socialChannels.map((channel) => {
                 const Icon = ICON_MAP[channel.platform] ?? ICON_MAP.LINK;
@@ -168,10 +168,6 @@ export default function ProductInquiryForm({
                 );
               })}
             </div>
-          ) : (
-            <p className="text-xs text-neutral-500 mb-4">
-              کانال تماسی تنظیم نشده است؛ متن استعلام را کپی کنید و در پیام‌رسان مورد نظر ارسال کنید.
-            </p>
           )}
 
           {copied && (
