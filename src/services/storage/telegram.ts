@@ -169,3 +169,84 @@ export const telegramStorage: StorageProvider = {
     }
   },
 };
+
+/**
+ * Sends a backup JSON document directly to Telegram via `sendDocument`.
+ * Targets `TELEGRAM_BACKUP_CHAT_ID` if set, otherwise falls back to
+ * `TELEGRAM_CHANNEL_ID`. No DB writes occur here; this is purely a network
+ * upload of an already-generated in-memory JSON payload.
+ *
+ * Returns `{ ok, messageId, fileId, error? }`.
+ */
+export async function sendBackupDocumentToTelegram(
+  filename: string,
+  jsonContent: string,
+  caption: string,
+): Promise<{
+  ok: boolean;
+  messageId?: number;
+  fileId?: string;
+  error?: string;
+}> {
+  const { TELEGRAM_BOT_TOKEN: token } = getEnv();
+  const chatId =
+    process.env.TELEGRAM_BACKUP_CHAT_ID ??
+    process.env.TELEGRAM_CHANNEL_ID;
+
+  if (!chatId) {
+    return {
+      ok: false,
+      error: "No Telegram chat id configured (set TELEGRAM_BACKUP_CHAT_ID or TELEGRAM_CHANNEL_ID).",
+    };
+  }
+
+  const form = new FormData();
+  form.append("chat_id", chatId);
+  form.append("document", new Blob([jsonContent], { type: "application/json" }), filename);
+  form.append("caption", caption);
+
+  let response: Response;
+  try {
+    response = await fetch(`${TELEGRAM_API_BASE}/bot${token}/sendDocument`, {
+      method: "POST",
+      body: form,
+    });
+  } catch (error) {
+    return {
+      ok: false,
+      error: toSafeError("Telegram backup: network error while sending document", error, token).message,
+    };
+  }
+
+  let payload: TelegramApiResponse<TelegramMessage>;
+  try {
+    payload = (await response.json()) as TelegramApiResponse<TelegramMessage>;
+  } catch {
+    return {
+      ok: false,
+      error: `Telegram backup: sendDocument returned a non-JSON response (HTTP ${response.status}).`,
+    };
+  }
+
+  if (!payload.ok) {
+    const code = payload.error_code ? ` [code ${payload.error_code}]` : "";
+    const description = payload.description ?? "unknown Telegram error";
+    return {
+      ok: false,
+      error: redactSecrets(
+        `Telegram backup: sendDocument failed${code}: ${description}`,
+        token,
+      ),
+    };
+  }
+
+  const fileId =
+    payload.result?.document?.file_id ?? payload.result?.sticker?.file_id;
+  const rawMessageId = payload.result?.message_id;
+  const messageId =
+    typeof rawMessageId === "number" && Number.isSafeInteger(rawMessageId)
+      ? rawMessageId
+      : undefined;
+
+  return { ok: true, messageId, fileId };
+}

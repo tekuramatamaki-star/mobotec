@@ -28,6 +28,10 @@ const envSchema = z.object({
     .refine((value) => value.length > 0, "TELEGRAM_BOT_TOKEN must not be empty"),
   /** Telegram channel/chat id where media files are uploaded. */
   TELEGRAM_CHANNEL_ID: z.string().min(1),
+  /** Optional dedicated chat id for automatic database backups; falls back to TELEGRAM_CHANNEL_ID when absent. */
+  TELEGRAM_BACKUP_CHAT_ID: z.string().min(1).optional(),
+  /** Shared secret protecting the /api/cron/backup endpoint. GitHub Actions sends it as Authorization: Bearer. */
+  CRON_SECRET: z.string().min(1).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

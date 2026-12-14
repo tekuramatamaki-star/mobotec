@@ -186,6 +186,158 @@ export async function createBackupSnapshot(
 }
 
 // ---------------------------------------------------------------------------
+// Read-only backup snapshot generation (zero DB writes)
+// ---------------------------------------------------------------------------
+
+export interface BackupSnapshotStats {
+  categories: number;
+  brands: number;
+  products: number;
+  productImages: number;
+  inventoryMovements: number;
+  deviceImeis: number;
+  contactChannels: number;
+  customers: number;
+  inquiries: number;
+  mediaAssets: number;
+  pages: number;
+  articles: number;
+  faqs: number;
+  banners: number;
+  siteSettings: number;
+  redirectRules: number;
+  totalRecords: number;
+}
+
+/**
+ * Generates a full read-only backup snapshot JSON in memory with ZERO database
+ * writes. Reads all store data and returns `{ filename, jsonContent, stats }`.
+ * Safe to call from cron jobs, GitHub Actions, or any context where DB writes
+ * must be avoided entirely.
+ */
+export async function generateBackupSnapshotJson(): Promise<{
+  filename: string;
+  jsonContent: string;
+  stats: BackupSnapshotStats;
+}> {
+  const prisma = getPrisma();
+  const version = "1.0.0";
+  const exportedAt = new Date().toISOString();
+
+  // Export all core shop data (read-only)
+  const [
+    categories,
+    brands,
+    products,
+    productImages,
+    inventoryMovements,
+    deviceImeis,
+    contactChannels,
+    customers,
+    inquiries,
+    mediaAssets,
+    pages,
+    articles,
+    faqs,
+    banners,
+    siteSettings,
+    redirectRules,
+  ] = await Promise.all([
+    prisma.category.findMany(),
+    prisma.brand.findMany(),
+    prisma.product.findMany(),
+    prisma.productImage.findMany(),
+    prisma.inventoryMovement.findMany(),
+    prisma.deviceImei.findMany(),
+    prisma.contactChannel.findMany(),
+    prisma.customer.findMany(),
+    prisma.inquiry.findMany(),
+    prisma.mediaAsset.findMany(),
+    prisma.page.findMany(),
+    prisma.article.findMany(),
+    prisma.faq.findMany(),
+    prisma.banner.findMany(),
+    prisma.siteSetting.findMany(),
+    prisma.redirectRule.findMany(),
+  ]);
+
+  const payload: BackupPayload = {
+    version,
+    exportedAt,
+    checksum: "", // will be filled after hashing
+    data: {
+      categories,
+      brands,
+      products,
+      productImages,
+      inventoryMovements,
+      deviceImeis,
+      contactChannels,
+      customers,
+      inquiries,
+      mediaAssets,
+      pages,
+      articles,
+      faqs,
+      banners,
+      siteSettings,
+      redirectRules,
+    },
+  };
+
+  const payloadJson = JSON.stringify(payload, null, 2);
+  const checksum = createHash("sha256").update(payloadJson).digest("hex");
+
+  // Update checksum in payload
+  payload.checksum = checksum;
+  const finalPayloadJson = JSON.stringify(payload, null, 2);
+
+  const filename = `mobotec_backup_${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+
+  const stats: BackupSnapshotStats = {
+    categories: categories.length,
+    brands: brands.length,
+    products: products.length,
+    productImages: productImages.length,
+    inventoryMovements: inventoryMovements.length,
+    deviceImeis: deviceImeis.length,
+    contactChannels: contactChannels.length,
+    customers: customers.length,
+    inquiries: inquiries.length,
+    mediaAssets: mediaAssets.length,
+    pages: pages.length,
+    articles: articles.length,
+    faqs: faqs.length,
+    banners: banners.length,
+    siteSettings: siteSettings.length,
+    redirectRules: redirectRules.length,
+    totalRecords:
+      categories.length +
+      brands.length +
+      products.length +
+      productImages.length +
+      inventoryMovements.length +
+      deviceImeis.length +
+      contactChannels.length +
+      customers.length +
+      inquiries.length +
+      mediaAssets.length +
+      pages.length +
+      articles.length +
+      faqs.length +
+      banners.length +
+      siteSettings.length +
+      redirectRules.length,
+  };
+
+  return {
+    filename,
+    jsonContent: finalPayloadJson,
+    stats,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Backup validation
 // ---------------------------------------------------------------------------
 

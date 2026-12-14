@@ -13,7 +13,7 @@
  *   «آپلود فایل بکاپ» → «پیش‌نمایش و بررسی سلامت فایل» → «تأیید نهایی بازیابی»
  */
 import { useCallback, useEffect, useState } from "react";
-import { Download, Upload, Trash2, Check, AlertTriangle } from "lucide-react";
+import { Download, Upload, Trash2, Check, AlertTriangle, Send } from "lucide-react";
 
 import {
   Badge,
@@ -60,6 +60,20 @@ export default function BackupsPage() {
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [downloadFilename, setDownloadFilename] = useState<string | null>(null);
   const [downloadChecksum, setDownloadChecksum] = useState<string | null>(null);
+
+  // Send backup to Telegram
+  const [sendingToTelegram, setSendingToTelegram] = useState(false);
+  const [telegramResult, setTelegramResult] = useState<{
+    ok: boolean;
+    filename?: string;
+    error?: string;
+    stats?: {
+      products: number;
+      articles: number;
+      categories: number;
+      totalRecords: number;
+    };
+  } | null>(null);
 
   // Restore multi-step flow
   const [restoreStep, setRestoreStep] = useState<"upload" | "preview" | "confirm">("upload");
@@ -138,6 +152,48 @@ export default function BackupsPage() {
       setError(err instanceof Error ? err.message : "خطا در ایجاد بکاپ");
     } finally {
       setCreating(false);
+    }
+  }, [loadBackups]);
+
+  // ========================================================================
+  // SEND BACKUP TO TELEGRAM
+  // ========================================================================
+
+  const sendBackupToTelegram = useCallback(async () => {
+    setSendingToTelegram(true);
+    setTelegramResult(null);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/backups/telegram", {
+        method: "POST",
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setTelegramResult({
+          ok: false,
+          error: payload.error ?? "ارسال بکاپ به تلگرام ناموفق بود",
+        });
+        return;
+      }
+      setTelegramResult({
+        ok: true,
+        filename: payload.filename,
+        stats: payload.stats as {
+          products: number;
+          articles: number;
+          categories: number;
+          totalRecords: number;
+        },
+      });
+      // Refresh backup list
+      loadBackups();
+    } catch (err) {
+      setTelegramResult({
+        ok: false,
+        error: err instanceof Error ? err.message : "خطا در ارسال بکاپ به تلگرام",
+      });
+    } finally {
+      setSendingToTelegram(false);
     }
   }, [loadBackups]);
 
@@ -293,6 +349,36 @@ export default function BackupsPage() {
           <Download size={18} />
           ایجاد و دانلود بکاپ کامل
         </button>
+        <button
+          type="button"
+          onClick={sendBackupToTelegram}
+          disabled={sendingToTelegram}
+          className="ml-3 flex items-center gap-2 px-5 py-3 bg-neutral-800 hover:bg-neutral-700 border border-neutral-600 text-neutral-100 font-semibold rounded-lg disabled:opacity-40 transition-colors"
+        >
+          <Send size={18} />
+          {sendingToTelegram ? "در حال ارسال..." : "ارسال بکاپ فوری به تلگرام"}
+        </button>
+      </div>
+
+      {/* Auto-backup status banner */}
+      <div className="p-4 rounded-lg bg-neutral-900 border border-neutral-700 bg-gradient-to-r from-neutral-900 via-neutral-900 to-yellow-900/20">
+        <div className="flex items-start gap-3">
+          <div className="mt-1 text-yellow-400">
+            <Send size={20} />
+          </div>
+          <div>
+            <p className="text-neutral-100 font-medium">
+              بکاپ خودکار روزانه (ساعت ۰۳:۰۰ بامداد) بدون اشغال فضای دیتابیس،
+              مستقیم به کانال تلگرام ارسال می‌شود.
+            </p>
+            <p className="mt-1 text-xs text-neutral-400">
+              تولید بکاپ صرفاً در حافظه (فقط خواندن از دیتابیس) و فراگیر شدن
+              آن به تلگرام از طریق GitHub Actions روزانه در ساعت ۰۳:۰۰ بامداد
+              وقت ایران انجام می‌شود. هیچ سطر جدیدی در جدول
+              <code className="text-yellow-300">BackupRecord</code> ایجاد نمی‌شود.
+            </p>
+          </div>
+        </div>
       </div>
 
       {error && (
@@ -328,6 +414,55 @@ export default function BackupsPage() {
           >
             دانلود دوباره
           </button>
+        </div>
+      )}
+
+      {/* Send to Telegram result */}
+      {telegramResult && (
+        <div
+          className={`p-4 rounded-lg flex items-center gap-3 ${
+            telegramResult.ok
+              ? "bg-green-900/20 border border-green-700"
+              : "bg-red-900/20 border border-red-700"
+          }`}
+        >
+          <div
+            className={`mt-1 ${
+              telegramResult.ok ? "text-green-400" : "text-red-400"
+            }`}
+          >
+            {telegramResult.ok ? (
+              <Check size={20} />
+            ) : (
+              <AlertTriangle size={20} />
+            )}
+          </div>
+          <div>
+            <p className={`text-neutral-300 font-medium ${
+              telegramResult.ok ? "text-green-400" : "text-red-400"
+            }`}>
+              {telegramResult.ok ? "بکاپ به تلگرام ارسال شد" : "خطا در ارسال بکاپ"}
+            </p>
+            {telegramResult.filename && (
+              <p className="text-xs text-neutral-400 mt-1">
+                {telegramResult.filename}
+              </p>
+            )}
+            {telegramResult.stats && (
+              <p className="text-xs text-neutral-400 mt-1">
+                محصولات: {toPersianDigits(telegramResult.stats.products)} •
+                مقالات: {toPersianDigits(telegramResult.stats.articles)} •
+                دسته‌بندی‌ها: {toPersianDigits(
+                  telegramResult.stats.categories,
+                )} • کل: {toPersianDigits(telegramResult.stats.totalRecords)}
+              </p>
+            )}
+            {telegramResult.error && !telegramResult.ok && (
+              <p className="text-xs text-red-400 mt-1">
+                {telegramResult.error}
+              </p>
+            )}
+          </div>
         </div>
       )}
 
