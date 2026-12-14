@@ -60,34 +60,21 @@ const DEFAULT_BANNER: BannerDto = {
 export default function HeroSlider({ banners }: HeroSliderProps) {
   const slides = banners.length > 0 ? banners : [DEFAULT_BANNER];
   const [activeIndex, setActiveIndex] = useState(0);
-  const [translateX, setTranslateX] = useState(0);
+  /** Live drag offset in px, layered on top of the index-based % transform. */
+  const [dragOffsetPx, setDragOffsetPx] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [dragStartX, setDragStartX] = useState(0);
-  const [dragStartTranslate, setDragStartTranslate] = useState(0);
 
   const trackRef = useRef<HTMLDivElement>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isPausedRef = useRef(false);
-  const animationFrameRef = useRef<number | null>(null);
 
   // fileId of a resource that failed (upstream 404/502)
   const [failedId, setFailedId] = useState<string | null>(null);
 
-  // Calculate translateX based on activeIndex
-  const updateTranslate = useCallback(() => {
-    if (trackRef.current) {
-      const slideWidth = trackRef.current.clientWidth;
-      setTranslateX(-activeIndex * slideWidth);
-    }
-  }, [activeIndex]);
-
-  // Update translate on resize
-  useEffect(() => {
-    const handleResize = () => updateTranslate();
-    window.addEventListener("resize", handleResize);
-    updateTranslate();
-    return () => window.removeEventListener("resize", handleResize);
-  }, [updateTranslate]);
+  // NOTE: the track transform is purely percentage-based
+  // (`translate3d(calc(-index * 100% + dragOffsetPx px))`) and resolves against
+  // the clipped LTR card width, so it stays correct on resize with no bookkeeping.
 
   const goToSlide = useCallback((index: number) => {
     setActiveIndex(((index % slides.length) + slides.length) % slides.length);
@@ -123,50 +110,42 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
     isPausedRef.current = false;
   }, []);
 
-  // Touch/mouse drag handlers
+  // Touch/mouse drag handlers — the offset is relative to the current slide
+  // and is reset to 0 the instant the pointer/touch is released.
   const handleDragStart = useCallback((clientX: number) => {
     if (slides.length <= 1) return;
     setIsDragging(true);
     setDragStartX(clientX);
-    setDragStartTranslate(translateX);
+    setDragOffsetPx(0);
     isPausedRef.current = true;
-    if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
-  }, [slides.length, translateX]);
+  }, [slides.length]);
 
   const handleDragMove = useCallback((clientX: number) => {
-    if (!isDragging || slides.length <= 1 || !trackRef.current) return;
+    if (!isDragging || slides.length <= 1) return;
     const delta = clientX - dragStartX;
-    const slideWidth = trackRef.current.clientWidth;
-    const maxTranslate = -(slides.length - 1) * slideWidth;
-    const minTranslate = 0;
-    let newTranslate = dragStartTranslate - delta;
-    // Add resistance at edges
-    if (newTranslate > minTranslate) newTranslate = minTranslate + (newTranslate - minTranslate) * 0.3;
-    if (newTranslate < maxTranslate) newTranslate = maxTranslate + (newTranslate - maxTranslate) * 0.3;
-    setTranslateX(newTranslate);
-  }, [isDragging, slides.length, dragStartX, dragStartTranslate]);
+    let offset = delta;
+    // Resistance at the first/last slide edges
+    if (activeIndex === 0 && offset > 0) offset *= 0.3;
+    if (activeIndex === slides.length - 1 && offset < 0) offset *= 0.3;
+    setDragOffsetPx(offset);
+  }, [isDragging, slides.length, activeIndex, dragStartX]);
 
   const handleDragEnd = useCallback(() => {
-    if (!isDragging || slides.length <= 1 || !trackRef.current) {
-      setIsDragging(false);
-      isPausedRef.current = false;
-      return;
-    }
+    if (!isDragging) return;
     setIsDragging(false);
     isPausedRef.current = false;
-    const slideWidth = trackRef.current.clientWidth;
-    const draggedDistance = translateX - dragStartTranslate;
+    const slideWidth = trackRef.current?.clientWidth ?? 0;
     const threshold = slideWidth * 0.25; // 25% of slide width to trigger slide change
 
-    if (draggedDistance < -threshold && activeIndex < slides.length - 1) {
+    if (dragOffsetPx < -threshold && activeIndex < slides.length - 1) {
       goToSlide(activeIndex + 1);
-    } else if (draggedDistance > threshold && activeIndex > 0) {
+    } else if (dragOffsetPx > threshold && activeIndex > 0) {
       goToSlide(activeIndex - 1);
-    } else {
-      // Snap back to current slide
-      goToSlide(activeIndex);
     }
-  }, [isDragging, slides.length, activeIndex, translateX, dragStartTranslate, goToSlide]);
+    // Reset the live drag offset immediately on release so the track snaps
+    // back onto the index-based percentage transform.
+    setDragOffsetPx(0);
+  }, [isDragging, activeIndex, dragOffsetPx, slides.length, goToSlide]);
 
   // Mouse events
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
@@ -292,114 +271,138 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
       >
-        {/* Sliding track with smooth transform */}
+        {/* Clipped LTR banner card — the single clipping viewport for the track.
+            dir="ltr" + direction:ltr force slide 0 to start at 0%, slide 1 at
+            100%, slide 2 at 200% … regardless of the page's RTL direction. */}
         <div
-          ref={trackRef}
-          className="flex transition-transform duration-500 ease-out"
-          style={{
-            transform: isDragging ? `translateX(${translateX}px)` : `translateX(${translateX}px)`,
-            touchAction: "pan-y",
-          }}
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUp}
-          onMouseLeave={handleMouseUp}
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
+          dir="ltr"
+          style={{ direction: "ltr" }}
+          className="relative w-full overflow-hidden rounded-2xl md:rounded-3xl bg-neutral-950 border border-neutral-800/80"
         >
-          {slides.map((slide, index) => {
-            const slideDesktopId = slide.desktopFileId || null;
-            const slideMobileId = slide.mobileFileId || null;
-            const slideDesktopUrl = slideDesktopId ? `/api/media/${slideDesktopId}` : null;
-            const slideMobileUrl = slideMobileId ? `/api/media/${slideMobileId}` : null;
-            const slidePrimaryId = slideDesktopId ?? slideMobileId;
-            const slidePrimaryUrl = slideDesktopUrl ?? slideMobileUrl;
-            const slideMobileActive = Boolean(slideMobileUrl && slidePrimaryUrl && failedId !== slideMobileId);
-            const slideActiveUrl = slideMobileActive ? slideMobileUrl : slidePrimaryUrl;
-            const slideShowImage = Boolean(slideActiveUrl) && failedId !== slidePrimaryId;
+          {/* Sliding track — the % transform resolves against the card width */}
+          <div
+            ref={trackRef}
+            className="flex w-full transition-transform duration-500 ease-out"
+            style={{
+              transform: `translate3d(calc(-${activeIndex * 100}% + ${dragOffsetPx}px), 0, 0)`,
+              touchAction: "pan-y",
+            }}
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseUp}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+          >
+            {slides.map((slide, index) => {
+              const slideDesktopId = slide.desktopFileId || null;
+              const slideMobileId = slide.mobileFileId || null;
+              const slideDesktopUrl = slideDesktopId ? `/api/media/${slideDesktopId}` : null;
+              const slideMobileUrl = slideMobileId ? `/api/media/${slideMobileId}` : null;
+              const slidePrimaryId = slideDesktopId ?? slideMobileId;
+              const slidePrimaryUrl = slideDesktopUrl ?? slideMobileUrl;
+              const slideMobileActive = Boolean(slideMobileUrl && slidePrimaryUrl && failedId !== slideMobileId);
+              const slideActiveUrl = slideMobileActive ? slideMobileUrl : slidePrimaryUrl;
+              const slideShowImage = Boolean(slideActiveUrl) && failedId !== slidePrimaryId;
 
-            const slideMedia = (
-              <picture key={slide.id}>
-                {slideMobileActive && slideMobileUrl ? (
-                  <source media="(max-width: 767px)" srcSet={slideMobileUrl} />
-                ) : null}
-                <img
-                  src={slidePrimaryUrl ?? undefined}
-                  alt={slide.title || `بنر ${index + 1}`}
-                  loading={index === 0 ? "eager" : "lazy"}
-                  fetchPriority={index === 0 ? "high" : "auto"}
-                  decoding="async"
-                  onError={handleImageError}
-                  className="block w-full h-auto select-none pointer-events-none"
-                />
-              </picture>
-            );
+              const slideMedia = (
+                <picture key={slide.id}>
+                  {slideMobileActive && slideMobileUrl ? (
+                    <source media="(max-width: 767px)" srcSet={slideMobileUrl} />
+                  ) : null}
+                  <img
+                    src={slidePrimaryUrl ?? undefined}
+                    alt={slide.title || `بنر ${index + 1}`}
+                    loading={index === 0 ? "eager" : "lazy"}
+                    fetchPriority={index === 0 ? "high" : "auto"}
+                    decoding="async"
+                    draggable={false}
+                    onError={handleImageError}
+                    className="block w-full h-auto select-none pointer-events-none"
+                  />
+                </picture>
+              );
 
-            const slideFrame = slideShowImage && slidePrimaryUrl ? (
-              <div className="relative w-full overflow-hidden bg-black rounded-xl md:rounded-3xl flex-shrink-0" style={{ width: "100%" }}>
-                {slideMedia}
-              </div>
-            ) : (
-              <div className="relative w-full min-h-[180px] sm:min-h-[260px] md:min-h-[380px] overflow-hidden bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900 rounded-xl md:rounded-3xl flex-shrink-0" style={{ width: "100%" }} />
-            );
+              const slideFrame = slideShowImage && slidePrimaryUrl ? (
+                <div className="relative w-full overflow-hidden bg-black rounded-xl md:rounded-3xl flex-shrink-0" style={{ width: "100%" }}>
+                  {slideMedia}
+                </div>
+              ) : (
+                <div className="relative w-full min-h-[180px] sm:min-h-[260px] md:min-h-[380px] overflow-hidden bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900 rounded-xl md:rounded-3xl flex-shrink-0" style={{ width: "100%" }} />
+              );
 
-            // Overlay for this slide (if enabled)
-            const slideHasText = Boolean(slide.title?.trim() || slide.description?.trim());
-            const slideOverlayOn = slide.showOverlay === true && slideHasText;
-            const slideCtaLabel = slide.ctaText?.trim() ?? "";
-            const slideLinkHref = slide.link?.trim() || null;
-            const slideShowCta = slideOverlayOn && slideCtaLabel.length > 0 && slideLinkHref !== null;
-            const slideWrapInLink = !slideOverlayOn && slideLinkHref !== null;
+              // Overlay for this slide (if enabled)
+              const slideHasText = Boolean(slide.title?.trim() || slide.description?.trim());
+              const slideOverlayOn = slide.showOverlay === true && slideHasText;
+              const slideCtaLabel = slide.ctaText?.trim() ?? "";
+              const slideLinkHref = slide.link?.trim() || null;
+              const slideShowCta = slideOverlayOn && slideCtaLabel.length > 0 && slideLinkHref !== null;
+              const slideWrapInLink = !slideOverlayOn && slideLinkHref !== null;
 
-            return (
-              <div key={slide.id} className="w-full flex-shrink-0" style={{ width: "100%" }}>
-                {slideWrapInLink ? (
-                  <Link
-                    href={slideLinkHref ?? "/products"}
-                    className="block"
-                    aria-label={slide.title || `بنر ${index + 1}`}
-                  >
-                    {slideFrame}
-                  </Link>
-                ) : (
-                  slideFrame
-                )}
+              // Below-image bar for this slide (only when caption/buttonText exist)
+              const slideCaptionText = slide.caption?.trim() ?? slide.title?.trim() ?? "";
+              const slideButtonText = slide.buttonText?.trim() ?? "";
+              const slideShowBelowBar = slideCaptionText.length > 0 || slideButtonText.length > 0;
 
-                {slideOverlayOn && (
-                  <>
-                    <div className="absolute inset-0 z-10 bg-gradient-to-l from-black/75 via-black/40 to-transparent rounded-xl md:rounded-3xl pointer-events-none" />
-                    <div className="absolute inset-0 z-20 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 flex flex-col justify-center pt-4 md:pt-8 pointer-events-none">
-                      <div className="max-w-2xl">
-                        <h1 className="text-2xl md:text-3xl font-bold text-neutral-50 mb-2 leading-tight line-clamp-2">
-                          {slide.title}
-                        </h1>
-                        {slide.description && (
-                          <p className="text-sm md:text-base text-neutral-300 mb-4 line-clamp-2">
-                            {slide.description}
-                          </p>
-                        )}
-                        {slideShowCta && (
-                          <Link
-                            href={slideLinkHref ?? "/products"}
-                            className="inline-flex items-center gap-2 px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg text-sm transition-colors pointer-events-auto"
-                          >
-                            {slideCtaLabel}
-                          </Link>
-                        )}
-                      </div>
-                    </div>
-                  </>
-                )}
+              return (
+                <div
+                  key={slide.id}
+                  className="w-full min-w-full max-w-full shrink-0 grow-0 basis-full flex flex-col"
+                >
+                  {/* Top image area — anchored so overlays never leak onto other slides */}
+                  <div className="relative w-full">
+                    {slideWrapInLink ? (
+                      <Link
+                        href={slideLinkHref ?? "/products"}
+                        className="block"
+                        aria-label={slide.title || `بنر ${index + 1}`}
+                      >
+                        {slideFrame}
+                      </Link>
+                    ) : (
+                      slideFrame
+                    )}
 
-                {/* Below-image bar for this slide */}
-                {(() => {
-                  const slideCaptionText = slide.caption?.trim() ?? slide.title?.trim() ?? "";
-                  const slideButtonText = slide.buttonText?.trim() ?? "";
-                  const slideShowBelowBar = slideCaptionText.length > 0 || slideButtonText.length > 0;
-                  if (!slideShowBelowBar) return null;
-                  return (
-                    <div className="border-t border-neutral-800/80 bg-neutral-950/95 px-4 py-3.5 md:px-6 md:py-4 pointer-events-auto">
+                    {slideOverlayOn && (
+                      <>
+                        <div className="absolute inset-0 z-10 bg-gradient-to-l from-black/75 via-black/40 to-transparent rounded-xl md:rounded-3xl pointer-events-none" />
+                        <div
+                          dir="rtl"
+                          style={{ direction: "rtl" }}
+                          className="absolute inset-0 z-20 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 flex flex-col justify-center pt-4 md:pt-8 pointer-events-none"
+                        >
+                          <div className="max-w-2xl">
+                            <h1 className="text-2xl md:text-3xl font-bold text-neutral-50 mb-2 leading-tight line-clamp-2">
+                              {slide.title}
+                            </h1>
+                            {slide.description && (
+                              <p className="text-sm md:text-base text-neutral-300 mb-4 line-clamp-2">
+                                {slide.description}
+                              </p>
+                            )}
+                            {slideShowCta && (
+                              <Link
+                                href={slideLinkHref ?? "/products"}
+                                className="inline-flex items-center gap-2 px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg text-sm transition-colors pointer-events-auto"
+                              >
+                                {slideCtaLabel}
+                              </Link>
+                            )}
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Bottom caption & CTA bar — forced RTL so Persian text and
+                      the gold CTA stay right-aligned inside the LTR card */}
+                  {slideShowBelowBar && (
+                    <div
+                      dir="rtl"
+                      style={{ direction: "rtl" }}
+                      className="border-t border-neutral-800/80 bg-neutral-950/95 px-4 py-3.5 md:px-6 md:py-4 pointer-events-auto"
+                    >
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         {slideCaptionText && (
                           <div className="text-right flex-1">
@@ -429,16 +432,17 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
                         )}
                       </div>
                     </div>
-                  );
-                })()}
-              </div>
-            );
-          })}
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Pagination dots — below the banner card, not covering image */}
+        {/* Pagination dots — cleanly below the card, LTR order = slide order
+            (dot 1 → slide 0 on the left, dot 2 → slide 1, …) */}
         {slides.length > 1 && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-1.5 sm:gap-2 pointer-events-auto">
+          <div dir="ltr" className="mt-3 flex items-center justify-center gap-1.5 sm:gap-2">
             {slides.map((_, idx) => (
               <button
                 key={idx}
