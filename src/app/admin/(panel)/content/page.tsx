@@ -8,7 +8,16 @@
  * Uses ContentBlockEditor for structured content blocks.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Plus, Search, Trash2, Image as ImageIcon, Edit3 } from "lucide-react";
+import {
+  Plus,
+  Search,
+  Trash2,
+  Image as ImageIcon,
+  Edit3,
+  ChevronDown,
+  Copy,
+  Check,
+} from "lucide-react";
 
 import { formatJalaliDate } from "@/lib/persian";
 import { mediaUrl } from "@/lib/media";
@@ -152,6 +161,18 @@ export default function ContentPage() {
   });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+
+  // ---- Page modal extras: collapsible SEO + live URL copy ----
+  const [seoOpen, setSeoOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    },
+    [],
+  );
 
   // ---- Delete dialog ----
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -388,7 +409,40 @@ export default function ContentPage() {
     setEditingItem(null);
     setFormData(null);
     setSaveError(null);
+    setSeoOpen(false);
+    setCopied(false);
   }, []);
+
+  // Live public path of the page being edited (e.g. `/pages/privacy-policy`).
+  const pagePath =
+    formData && typeof formData.slug === "string" && formData.slug.trim()
+      ? `/pages/${formData.slug.trim()}`
+      : "";
+
+  /** One-click copy of the public path — paste it into footer links / banner CTAs. */
+  const copyPageLink = useCallback(async () => {
+    if (!pagePath) return;
+    try {
+      await navigator.clipboard.writeText(pagePath);
+    } catch {
+      // Fallback for non-secure contexts where the async clipboard API is blocked.
+      const ta = document.createElement("textarea");
+      ta.value = pagePath;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+      } catch {
+        // Clipboard unavailable — the path stays visible for manual copying.
+      }
+      document.body.removeChild(ta);
+    }
+    setCopied(true);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopied(false), 1600);
+  }, [pagePath]);
 
   // ========================================================================
   // SAVE
@@ -1023,7 +1077,8 @@ export default function ContentPage() {
         title={
           editingItem ? "ویرایش" : activeTab === "pages" ? "افزودن صفحه ثابت" : activeTab === "articles" ? "افزودن مقاله" : "افزودن سوال متداول"
         }
-        size="xl"
+        size="2xl"
+        tall
         footer={
           <>
             <button
@@ -1046,47 +1101,58 @@ export default function ContentPage() {
         }
       >
         {saveError && (
-          <div className="mb-4 p-3 rounded-lg bg-red-900/20 border border-red-800 text-red-400 text-sm">
+          <div className="p-3 rounded-lg bg-red-900/20 border border-red-800 text-red-400 text-sm">
             {saveError}
           </div>
         )}
 
         {activeTab === "pages" && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2">
-              <div className="mb-4">
+          <div className="space-y-6">
+            {/* Top row: title / slug (+ live URL copy) / status */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
                 <label className="block text-sm text-neutral-400 mb-1">عنوان صفحه</label>
                 <input
                   type="text"
                   value={formData.title}
                   onChange={(e) => setFormData((p: any) => ({ ...p, title: e.target.value }))}
+                  placeholder="مثال: حریم خصوصی"
                   className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
                 />
               </div>
-              <div className="mb-4">
+
+              <div>
                 <label className="block text-sm text-neutral-400 mb-1">اسلاگ</label>
                 <input
                   type="text"
                   value={formData.slug}
                   onChange={(e) => setFormData((p: any) => ({ ...p, slug: e.target.value }))}
-                  placeholder="about-us"
-                  className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
+                  placeholder="privacy-policy"
+                  dir="ltr"
+                  className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 text-left focus:outline-none focus:border-yellow-400"
                 />
+
+                {/* Live URL preview + one-click copy (footer links / banner CTAs) */}
+                <div className="mt-2 flex items-center gap-2">
+                  <code
+                    dir="ltr"
+                    title={pagePath || "/pages/your-slug"}
+                    className="flex-1 min-w-0 truncate rounded-md border border-neutral-800 bg-neutral-950 px-2 py-1.5 text-left text-xs text-yellow-400/90"
+                  >
+                    {pagePath || "/pages/your-slug"}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={copyPageLink}
+                    disabled={!pagePath}
+                    className="shrink-0 flex items-center gap-1 rounded-md border border-neutral-700 px-2.5 py-1.5 text-xs text-neutral-300 transition-colors hover:border-yellow-400 hover:text-yellow-400 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    {copied ? <Check size={13} className="text-green-400" /> : <Copy size={13} />}
+                    {copied ? "کپی شد" : "کپی لینک"}
+                  </button>
+                </div>
               </div>
 
-              <div className="mb-4">
-                <label className="block text-sm text-neutral-400 mb-1">محتوا</label>
-                <ContentBlockEditor
-                  value={formData.content}
-                  onChange={(blocks) =>
-                    setFormData((p: any) => ({ ...p, content: blocks }))
-                  }
-                  placeholder="محتوای صفحه را بسازید..."
-                />
-              </div>
-            </div>
-
-            <div className="space-y-6">
               <div>
                 <label className="block text-sm text-neutral-400 mb-1">وضعیت</label>
                 <select
@@ -1099,24 +1165,76 @@ export default function ContentPage() {
                   <option value="ARCHIVED">آرشیو شده</option>
                 </select>
               </div>
+            </div>
 
-              <div className="space-y-2">
-                <label className="block text-sm text-neutral-400 mb-1">سئو (SEO)</label>
-                <input
-                  type="text"
-                  value={formData.seo.title}
-                  onChange={(e) => setFormData((p: any) => ({ ...p, seo: { ...p.seo, title: e.target.value } }))}
-                  placeholder="عنوان سئو"
-                  className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
+            {/* SEO — collapsed by default so it stays out of the way while writing */}
+            <section className="overflow-hidden rounded-lg border border-neutral-800 bg-neutral-950">
+              <button
+                type="button"
+                onClick={() => setSeoOpen((v) => !v)}
+                aria-expanded={seoOpen}
+                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-sm text-neutral-300 transition-colors hover:bg-neutral-900"
+              >
+                <span className="flex items-center gap-2 font-medium">
+                  <Search size={16} className="text-yellow-400" />
+                  تنظیمات سئو (SEO)
+                </span>
+                <ChevronDown
+                  size={16}
+                  className={`text-neutral-500 transition-transform ${seoOpen ? "rotate-180" : ""}`}
                 />
-                <input
-                  type="text"
-                  value={formData.seo.description}
-                  onChange={(e) => setFormData((p: any) => ({ ...p, seo: { ...p.seo, description: e.target.value } }))}
-                  placeholder="توضیحات سئو"
-                  className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
-                />
+              </button>
+
+              {seoOpen && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-neutral-800 p-4">
+                  <div className="space-y-1">
+                    <label className="block text-xs text-neutral-500">عنوان سئو</label>
+                    <input
+                      type="text"
+                      value={formData.seo.title}
+                      onChange={(e) =>
+                        setFormData((p: any) => ({ ...p, seo: { ...p.seo, title: e.target.value } }))
+                      }
+                      placeholder="عنوان سئو"
+                      className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
+                    />
+                    <p className="text-[11px] text-neutral-600">حدود ۶۰ کاراکتر برای نتایج گوگل</p>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-xs text-neutral-500">توضیحات سئو</label>
+                    <textarea
+                      value={formData.seo.description}
+                      onChange={(e) =>
+                        setFormData((p: any) => ({
+                          ...p,
+                          seo: { ...p.seo, description: e.target.value },
+                        }))
+                      }
+                      placeholder="توضیحات سئو"
+                      className="min-h-[80px] w-full resize-y bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
+                      dir="rtl"
+                    />
+                    <p className="text-[11px] text-neutral-600">حدود ۱۶۰ کاراکتر</p>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* Content — 100% full width of the modal */}
+            <div>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <label className="block text-sm text-neutral-400">محتوا</label>
+                <span className="text-xs text-neutral-500">
+                  با دکمه‌های بالای هر بلوک می‌توانید ترتیب را تغییر دهید یا بلوک را حذف کنید
+                </span>
               </div>
+              <ContentBlockEditor
+                value={formData.content}
+                onChange={(blocks) =>
+                  setFormData((p: any) => ({ ...p, content: blocks }))
+                }
+                placeholder="محتوای صفحه را بسازید..."
+              />
             </div>
           </div>
         )}

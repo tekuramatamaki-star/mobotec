@@ -1,7 +1,7 @@
 /**
  * ContentBlockRenderer — Renders structured JSON blocks produced by
  * ContentBlockEditor (`heading`, `paragraph`, `image`, `list`, `button`,
- * `table`, `video`) in crisp Persian RTL Black & Yellow typography.
+ * `table`, `video`, `quote`) in crisp Persian RTL Black & Yellow typography.
  *
  * SERVER-SAFE on purpose: this module must NOT declare `"use client"`.
  * `parseContentBlocks()` is called from the server pages `/blog/[slug]` and
@@ -26,7 +26,7 @@ import { mediaUrl, safeMediaUrl } from "@/lib/media";
 
 export interface ContentBlock {
   id: string;
-  type: "heading" | "paragraph" | "image" | "list" | "button" | "table" | "video";
+  type: "heading" | "paragraph" | "image" | "list" | "button" | "table" | "video" | "quote";
   data: Record<string, unknown>;
 }
 
@@ -38,6 +38,7 @@ const BLOCK_TYPES = new Set<ContentBlock["type"]>([
   "button",
   "table",
   "video",
+  "quote",
 ]);
 
 /**
@@ -110,6 +111,8 @@ function renderBlock(block: ContentBlock): ReactNode {
       return renderTable(block);
     case "video":
       return renderVideo(block);
+    case "quote":
+      return renderQuote(block);
     default:
       return null;
   }
@@ -221,6 +224,42 @@ function renderVideo(block: ContentBlock): ReactNode {
   if (!src.trim()) return null;
 
   return <Html5Video src={src} poster={poster} caption={caption} />;
+}
+
+/**
+ * نقل‌قول (`quote`) — an italic bordered blockquote, or a highlighted
+ * callout/note box when `data.style === "callout"`.
+ */
+function renderQuote(block: ContentBlock): ReactNode {
+  const text = String(block.data.text ?? "");
+  const cite = String(block.data.cite ?? "");
+  const isCallout = block.data.style === "callout";
+
+  if (!text.trim()) return null;
+
+  if (isCallout) {
+    return (
+      <aside className="rounded-xl border border-neutral-800 border-r-4 border-r-yellow-400 bg-yellow-400/[0.06] px-5 py-4">
+        <p className="text-neutral-300 text-sm md:text-base leading-relaxed whitespace-pre-line">
+          {text}
+        </p>
+        {cite && (
+          <p className="mt-2 text-xs text-neutral-500">{cite}</p>
+        )}
+      </aside>
+    );
+  }
+
+  return (
+    <blockquote className="rounded-xl border border-neutral-800 bg-neutral-900/60 px-5 py-4">
+      <p className="text-neutral-300 text-sm md:text-base leading-relaxed italic whitespace-pre-line">
+        «{text}»
+      </p>
+      {cite && (
+        <footer className="mt-2 text-xs text-neutral-500">— {cite}</footer>
+      )}
+    </blockquote>
+  );
 }
 
 function renderList(block: ContentBlock): ReactNode {

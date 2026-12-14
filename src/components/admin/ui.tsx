@@ -20,6 +20,7 @@ const MODAL_WIDTHS = {
   md: "max-w-lg",
   lg: "max-w-2xl",
   xl: "max-w-4xl",
+  "2xl": "max-w-5xl",
 } as const;
 
 /**
@@ -42,6 +43,12 @@ export interface ModalProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
   size?: keyof typeof MODAL_WIDTHS;
+  /**
+   * Tall dialog layout for long forms (e.g. the content/block editor):
+   * sticky header + sticky footer with an internally scrolling body,
+   * capped at `max-h-[90vh]` so the actions never scroll out of reach.
+   */
+  tall?: boolean;
   /**
    * Render through `createPortal(..., document.body)` so no parent stacking
    * context (another modal, drawer or transformed ancestor) can trap it.
@@ -69,6 +76,7 @@ export function Modal({
   children,
   footer,
   size = "md",
+  tall = false,
   portal = false,
   elevated = false,
 }: ModalProps) {
@@ -120,12 +128,18 @@ export function Modal({
       role="presentation"
     >
       <div
-        className={`relative my-6 w-full ${MODAL_WIDTHS[size]} bg-neutral-900 border border-neutral-800 rounded-xl shadow-2xl`}
+        className={`relative my-6 w-full ${MODAL_WIDTHS[size]} bg-neutral-900 border border-neutral-800 rounded-xl shadow-2xl${
+          tall ? " max-h-[90vh] flex flex-col overflow-hidden" : ""
+        }`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
-        <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-4 border-b border-neutral-800">
+        <div
+          className={`flex items-start justify-between gap-4 border-b border-neutral-800 ${
+            tall ? "shrink-0 px-5 md:px-6 pt-5 pb-4" : "px-5 pt-5 pb-4"
+          }`}
+        >
           <div>
             <h2 className="text-lg font-bold text-neutral-50">{title}</h2>
             {description ? (
@@ -142,10 +156,16 @@ export function Modal({
           </button>
         </div>
 
-        <div className="px-5 py-4">{children}</div>
+        <div className={tall ? "flex-1 overflow-y-auto p-5 md:p-6 space-y-6" : "px-5 py-4"}>
+          {children}
+        </div>
 
         {footer ? (
-          <div className="px-5 py-4 border-t border-neutral-800 flex items-center justify-end gap-3">
+          <div
+            className={`border-t border-neutral-800 flex items-center justify-end gap-3 ${
+              tall ? "shrink-0 px-5 md:px-6 py-4" : "px-5 py-4"
+            }`}
+          >
             {footer}
           </div>
         ) : null}
