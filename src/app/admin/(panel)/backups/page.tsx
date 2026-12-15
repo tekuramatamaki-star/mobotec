@@ -597,63 +597,8 @@ export default function BackupsPage() {
           <h2 className="text-lg font-semibold text-neutral-100">بازیابی از فایل بکاپ (JSON)</h2>
           <p className="text-xs text-neutral-500">فایل JSON صادر از سیستم</p>
         </div>
-        onClose={resetRestore}
-        title={
-          restoreStep === "preview"
-            ? "پیش‌نمایش و بررسی سلامت فایل"
-            : restoreStep === "confirm"
-              ? "تأیید نهایی بازیابی"
-              : "آپلود فایل بکاپ"
-        }
-        size="xl"
-        footer={
-          restoreStep === "upload" ? (
-            <button
-              type="button"
-              onClick={resetRestore}
-              className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800"
-            >
-              انصراف
-            </button>
-          ) : restoreStep === "preview" ? (
-            <>
-              <button
-                type="button"
-                onClick={resetRestore}
-                className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800 mr-2"
-              >
-                بازگشت
-              </button>
-              <button
-                type="button"
-                onClick={() => setRestoreStep("confirm")}
-                disabled={!restoreValidation?.valid}
-                className="px-4 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold disabled:opacity-40"
-              >
-                تایید بازیابی
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => setRestoreStep("preview")}
-                className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800 mr-2"
-              >
-                بازگشت
-              </button>
-              <button
-                type="button"
-                onClick={doRestore}
-                disabled={restoring}
-                className="px-4 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-neutral-950 font-semibold disabled:opacity-40"
-              >
-                {restoring ? "در حال بازیابی..." : "بازیابی نهایی"}
-              </button>
-            </>
-          )
-        }
-              {restoreStep === "upload" && (
+
+        {restoreStep === "upload" && (
           <div className="space-y-6">
             <div className="border-2 border-dashed border-neutral-700 rounded-xl p-10 text-center">
               <Upload size={32} className="mx-auto text-neutral-500 mb-3" />
@@ -724,7 +669,55 @@ export default function BackupsPage() {
             </div>
           </div>
         )}
-      </Modal>
+
+        <div className="border-t border-neutral-800 flex items-center justify-end gap-3 pt-4 mt-4">
+          {restoreStep === "upload" ? (
+            <button
+              type="button"
+              onClick={resetRestore}
+              className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+            >
+              انصراف
+            </button>
+          ) : restoreStep === "preview" ? (
+            <>
+              <button
+                type="button"
+                onClick={resetRestore}
+                className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800 mr-2"
+              >
+                بازگشت
+              </button>
+              <button
+                type="button"
+                onClick={() => setRestoreStep("confirm")}
+                disabled={!restoreValidation?.valid}
+                className="px-4 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold disabled:opacity-40"
+              >
+                تایید بازیابی
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setRestoreStep("preview")}
+                className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800 mr-2"
+              >
+                بازگشت
+              </button>
+              <button
+                type="button"
+                onClick={doRestore}
+                disabled={restoring}
+                className="px-4 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-neutral-950 font-semibold disabled:opacity-40"
+              >
+                {restoring ? "در حال بازیابی..." : "بازیابی نهایی"}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
 
       {/* ========== Delete Confirm ========== */}
       <ConfirmDialog
