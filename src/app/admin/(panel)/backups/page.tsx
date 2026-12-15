@@ -653,8 +653,7 @@ export default function BackupsPage() {
             </>
           )
         }
-      >
-        {restoreStep === "upload" && (
+              {restoreStep === "upload" && (
           <div className="space-y-6">
             <div className="border-2 border-dashed border-neutral-700 rounded-xl p-10 text-center">
               <Upload size={32} className="mx-auto text-neutral-500 mb-3" />
