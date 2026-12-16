@@ -10,6 +10,8 @@
  */
 import Link from "next/link";
 
+import { parsePhoneNumbers } from "@/lib/contact-template";
+
 interface StoreFooterProps {
   shell: {
     footerDescription: string;
@@ -84,6 +86,10 @@ export const ICON_MAP: Record<string, React.ElementType> = {
 
 export default function StoreFooter({ shell, footerChannels }: StoreFooterProps) {
   const currentYear = "۱۴۰۵";
+
+  // Each stored phone (legacy single value or newline-separated list) is
+  // rendered as its own hyphen-free `tel:` link on its own line.
+  const footerPhones = parsePhoneNumbers(shell.footerContactPhone);
 
   const socialLinks = Object.entries(shell.footerSocialLinks).filter(
     ([, url]) => url && url.trim().length > 0,
@@ -193,6 +199,25 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
                 {contactChannels.map((channel) => {
                   const link = buildContactLink(channel);
                   if (!link) return null;
+                  // A PHONE channel may hold several numbers — each becomes
+                  // its own hyphen-free `tel:` list item on its own line.
+                  const phoneNumbers =
+                    channel.type === "PHONE" && !channel.link
+                      ? parsePhoneNumbers(channel.phoneNumber)
+                      : [];
+                  if (phoneNumbers.length > 0) {
+                    return phoneNumbers.map((phone) => (
+                      <li key={`${channel.id}:${phone}`} className="flex items-start gap-2">
+                        <a
+                          href={`tel:${phone}`}
+                          dir="ltr"
+                          className="inline-block w-fit text-right text-sm text-neutral-400 hover:text-yellow-400 transition-colors"
+                        >
+                          {phone}
+                        </a>
+                      </li>
+                    ));
+                  }
                   const displayText = channel.name || channel.phoneNumber || channel.identifier || channel.type;
                   return (
                     <li key={channel.id} className="flex items-start gap-2">
@@ -204,11 +229,18 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
                 })}
               </ul>
             )}
-            {shell.footerContactPhone && (
-              <div className="mt-3 flex items-start gap-2">
-                <a href={`tel:${shell.footerContactPhone}`} className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors dir-ltr">
-                  {shell.footerContactPhone}
-                </a>
+            {footerPhones.length > 0 && (
+              <div className="mt-3 flex flex-col gap-1.5">
+                {footerPhones.map((phone) => (
+                  <a
+                    key={phone}
+                    href={`tel:${phone}`}
+                    dir="ltr"
+                    className="inline-block w-fit text-right text-sm text-neutral-400 hover:text-yellow-400 transition-colors"
+                  >
+                    {phone}
+                  </a>
+                ))}
               </div>
             )}
             {shell.footerContactEmail && (
@@ -246,7 +278,10 @@ function buildContactLink(channel: {
     return `https://t.me/${channel.identifier}`;
   }
   if (channel.type === "PHONE" && channel.phoneNumber) {
-    return `tel:${channel.phoneNumber}`;
+    // First parsed number — hyphen-free ASCII digits even when the channel
+    // stores several newline/hyphen-separated numbers.
+    const phone = parsePhoneNumbers(channel.phoneNumber)[0];
+    return phone ? `tel:${phone}` : null;
   }
   return null;
 }

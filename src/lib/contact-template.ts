@@ -4,6 +4,7 @@
  * Supports dynamic templates with variable interpolation for product inquiries.
  * All variable values are URL-encoded where needed.
  */
+import { toEnglishDigits } from "@/lib/persian";
 
 export interface ContactMessageVars {
   product_name?: string;
@@ -18,6 +19,85 @@ export interface ContactChannelLinkInput {
   link?: string | null;
   phoneNumber?: string | null;
   identifier?: string | null;
+}
+
+/**
+ * Parses a stored contact phone value into a clean list of individual
+ * phone numbers (AGENTS.md §7).
+ *
+ * Accepts a stored string (current schema) or an array, and splits legacy
+ * multi-number values written before the multi-phone editor existed:
+ *  - newline separated (`"0912…\n0910…"`)
+ *  - comma / Persian-comma / semicolon / slash / pipe separated
+ *  - dash separated (`"09104032554 - 09120898638"`, en/em dashes)
+ *  - spaces inside one formatted number (`"0910 403 2554"`) are collapsed
+ *
+ * Every returned number contains ASCII digits only (Persian `۰-۹` and
+ * Arabic-Indic `٠-٩` digits are converted) with an optional leading `+`,
+ * and never contains hyphens, dashes, spaces or other punctuation.
+ * Duplicates are removed while preserving order; empty / punctuation-only
+ * chunks are dropped. Single-number values round-trip unchanged, so no
+ * destructive schema migration is required.
+ *
+ * @example parsePhoneNumbers("09104032554 - 09120898638")
+ * // ["09104032554", "09120898638"]
+ * @example parsePhoneNumbers("۰۹۱۲ ۱۲۳ ۴۵۶۷") // ["09121234567"]
+ * @example parsePhoneNumbers(null) // []
+ */
+export function parsePhoneNumbers(
+  value: string | string[] | null | undefined,
+): string[] {
+  if (value === null || value === undefined) return [];
+  const sources: string[] = Array.isArray(value) ? value : [value];
+
+  const numbers: string[] = [];
+  const seen = new Set<string>();
+
+  const push = (raw: string): void => {
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    const hasPlus = trimmed.startsWith("+");
+    const digits = trimmed.replace(/\D/g, "");
+    if (!digits) return;
+    const phone = hasPlus ? `+${digits}` : digits;
+    if (seen.has(phone)) return;
+    seen.add(phone);
+    numbers.push(phone);
+  };
+
+  for (const source of sources) {
+    if (typeof source !== "string") continue;
+    const normalized = toEnglishDigits(source);
+    // Strong separators first: newlines, commas (Latin & Persian),
+    // semicolons (Latin & Arabic), slashes and pipes.
+    for (const chunk of normalized.split(/[\n\r,،;؛/|]+/)) {
+      // Then whitespace and dash characters, so both a spaced dash
+      // ("0910 - 0912") and a formatted single number ("0910 403 2554")
+      // are handled. Segments without digits are dropped.
+      const segments = chunk
+        .split(/[\s\-–—−]+/)
+        .filter((segment) => /\d/.test(segment));
+      let current = "";
+      for (const segment of segments) {
+        // A segment starting with `0`/`+` after an already plausible
+        // number (>= 4 digits) begins a NEW number — this is what keeps
+        // "09104032554 - 09120898638" from merging into one giant number
+        // while "0910 403 2554" stays a single formatted number.
+        const currentDigits = current.replace(/\D/g, "");
+        const startsNewNumber =
+          currentDigits.length >= 4 && /^[0+]/.test(segment);
+        if (startsNewNumber) {
+          push(current);
+          current = segment;
+        } else {
+          current = current ? `${current} ${segment}` : segment;
+        }
+      }
+      push(current);
+    }
+  }
+
+  return numbers;
 }
 
 /**
@@ -92,7 +172,9 @@ export function buildContactLink(
       return username ? `https://rubika.ir/${username}` : "https://rubika.ir/";
     }
     case "PHONE": {
-      const phone = phoneNumber?.replace(/\D/g, "") ?? "";
+      // First parsed number — clean ASCII digits with no hyphens, so a
+      // multi-number channel value never produces a broken `tel:` href.
+      const phone = parsePhoneNumbers(phoneNumber)[0] ?? "";
       return phone ? `tel:${phone}` : "tel:";
     }
     case "OTHER":

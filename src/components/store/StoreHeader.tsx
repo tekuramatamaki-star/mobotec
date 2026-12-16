@@ -17,6 +17,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import BackButton from "@/components/store/BackButton";
+import { parsePhoneNumbers } from "@/lib/contact-template";
 
 /** Shared row style for the links inside the mobile drawer. */
 const DRAWER_LINK_CLASS =
@@ -123,7 +124,10 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
       return `https://t.me/${channel.identifier}`;
     }
     if (channel.type === "PHONE" && channel.phoneNumber) {
-      return `tel:${channel.phoneNumber}`;
+      // First parsed number — hyphen-free ASCII digits, even when the
+      // channel stores several newline/hyphen-separated numbers.
+      const phone = parsePhoneNumbers(channel.phoneNumber)[0];
+      return phone ? `tel:${phone}` : null;
     }
     return null;
   };

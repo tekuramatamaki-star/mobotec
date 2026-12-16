@@ -16,6 +16,7 @@
  *   <JsonLd type="Article" data={article} />
  *   <JsonLd type="FAQPage" data={{ faqs }} />
  */
+import { parsePhoneNumbers } from "@/lib/contact-template";
 
 interface JsonLdBreadcrumb {
   name: string;
@@ -49,7 +50,10 @@ function buildOrganization(
   data: Record<string, unknown>,
 ): Record<string, unknown> {
   const logoFileId = str(data.logoFileId);
-  const phone = str(data.phoneNumber ?? data.contactPhone);
+  const rawPhone = str(data.phoneNumber ?? data.contactPhone);
+  // schema.org `telephone` is a single value: use the first parsed number so
+  // legacy multi-number values ("0910… - 0912…") never leak hyphens.
+  const phone = rawPhone ? parsePhoneNumbers(rawPhone)[0] : undefined;
   const address = str(data.address ?? data.contactAddress);
 
   const organization: Record<string, unknown> = {

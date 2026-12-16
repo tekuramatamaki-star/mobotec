@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. > Maintained per AGENTS.md §6. **Last updated:** 2026-12-14 (Blog image uncropping, HTML5 video in articles, and static-page deletion fix — commit `bda7659`, pushed).
+> Maintained per AGENTS.md §6. > Maintained per AGENTS.md §6. **Last updated:** 2026-12-16 (Multi-phone contact numbers — admin list editor + hyphen-free `tel:` links everywhere, pushed).
 
 ## 1. Current Phase
 
@@ -769,3 +769,19 @@ Two mobile (390px) storefront issues:
 - **`.env.example`** — Documented `TELEGRAM_BACKUP_CHAT_ID=` and `CRON_SECRET=` with comments.
 - **Verification:** `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors on changed files) · `npm run build` ✓ (62 routes, including `/api/cron/backup` and `/api/admin/backups/telegram`).
 - **Zero DB writes:** Automatic backups via cron/GitHub Actions never insert `BackupRecord` rows — DB stays completely clean and read-only during auto-backups. Manual backups via `/api/admin/backups` continue to record `BackupRecord` as before.
+
+---
+
+### Multi-Phone Contact Numbers — Admin List Editor + Hyphen-Free `tel:` Links (2026-12-16)
+
+- **New `parsePhoneNumbers(value)` in `src/lib/contact-template.ts`:** shared helper accepting a stored string **or** `string[]` and returning a clean, deduped `string[]` of individual numbers. Splits legacy formats — newlines, commas (`,`/`،`), semicolons (`;`/`؛`), slashes, pipes, spaced dashes (`09104032554 - 09120898638`, en/em dashes) — and collapses whitespace/dots inside one formatted number (`0910 403 2554`, `0910-403-2554`); a segment starting with `0`/`+` after an already plausible number begins a new one so two full numbers never merge. Persian `۰-۹`/Arabic-Indic `٠-٩` digits → ASCII (AGENTS.md §7), output is `[+]?digits` only — **zero hyphens/dashes/spaces**. Single-number DB values round-trip unchanged → **no schema migration**. Verified with a 22-case runtime suite (every parser output correct — the one flagged case was a wrong expectation in the test itself for a 10-digit string).
+- **New `src/components/admin/PhoneListEditor.tsx`:** controlled «شماره‌های تماس» editor — one `dir="ltr"` `inputMode="tel"` box per number, per-row remove button (only while >1 row), «+ افزودن شماره جدید» button; parents own the `string[]` and persist `join("\n")` (canonical storage format).
+- **`src/services/db/settings.ts`:** `contactPhone` zod field → `z.preprocess` (accepts `string[]` → joined with `\n`) + `max(500)` (was 32 — the old limit would have reset the *whole* settings object to defaults once several numbers exceeded it); `updateGeneralSettings` normalizes the stored value through `parsePhoneNumbers(...).join("\n")` on every save (legacy hyphen values are cleaned in place).
+- **Admin UI:** `/admin/settings` edit modal now shows the multi-phone list editor («شماره‌های تماس») instead of the single input, and the read-only view renders each number on its own `dir="ltr"` right-aligned line; `/admin/appearance` → فوتر phone field replaced by the same editor (new `footerPhones` state synced in `loadStatus`, joined + normalized in `saveDraft`) — this is the value `StoreFooter` renders.
+- **Storefront rendering (each number = its own `<a href="tel:<ascii-digits>">`, `dir="ltr"`, `inline-block w-fit text-right`, `flex flex-col gap-1.5`, zero hyphens):**
+  - `StoreFooter.tsx` — «ارتباط با ما» footer phone block + PHONE-type footer channel `<li>`s (one per number); local `buildContactLink` PHONE branch uses the first parsed number.
+  - `contact/ContactChannels.tsx` — PHONE channel cards stack one `tel:` link per number (CONTACT_CLICK tracked per click).
+  - `(store)/contact/page.tsx` — one «اطلاعات فروشگاه» row per number (`tel:` rows get `dir="ltr"`).
+  - `FloatingContactWidget.tsx` — `buildLinks()` returns one `{href,label}` per number for PHONE channels (each rendered as its own button with `aria-label`/`title` = the number); unknown channel types now fall back to a `Headset` glyph instead of crashing on `<undefined />`.
+  - `JsonLd.tsx` — `telephone`/`contactPoint` use the first parsed (hyphen-free) number; `buildContactLink` PHONE + `StoreHeader`/`StoreFooter` tel builders all produce normalized ASCII `tel:` hrefs.
+- **Verification:** `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors; only the 5 pre-existing `HeroSlider.tsx` warnings) · `npm run build` ✓ (62 routes) · `parsePhoneNumbers` runtime suite (22 cases).

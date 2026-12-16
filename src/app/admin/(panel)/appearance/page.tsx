@@ -27,6 +27,8 @@ import { BannerCropModal } from "@/components/admin/BannerCropModal";
 import { EmptyState, Modal, Pagination, Badge } from "@/components/admin/ui";
 import { toPersianDigits } from "@/lib/persian";
 import { mediaUrl } from "@/lib/media";
+import { parsePhoneNumbers } from "@/lib/contact-template";
+import PhoneListEditor from "@/components/admin/PhoneListEditor";
 
 const SECTIONS = [
   { key: "appearance.general", label: "تنظیمات عمومی", icon: Settings },
@@ -259,6 +261,10 @@ export default function AppearancePage() {
   const [homepageData, setHomepageData] = useState<HomepageData>({ ...DEFAULT_HOMEPAGE });
   const [headerData, setHeaderData] = useState<HeaderData>({ ...DEFAULT_HEADER });
   const [footerData, setFooterData] = useState<FooterData>({ ...DEFAULT_FOOTER });
+  /** Multi phone rows for the footer «شماره‌های تماس» list editor. */
+  const [footerPhones, setFooterPhones] = useState<string[]>(() =>
+    parsePhoneNumbers(DEFAULT_FOOTER.contactPhone),
+  );
 
   // Banners state
   const [banners, setBanners] = useState<BannerItem[]>([]);
@@ -342,7 +348,9 @@ export default function AppearancePage() {
           setHeaderData(deepMerge({ ...DEFAULT_HEADER }, data.sections["appearance.header"].draftValue));
         }
         if (data.sections["appearance.footer"]?.draftValue) {
-          setFooterData(deepMerge({ ...DEFAULT_FOOTER }, data.sections["appearance.footer"].draftValue));
+          const mergedFooter = deepMerge({ ...DEFAULT_FOOTER }, data.sections["appearance.footer"].draftValue);
+          setFooterData(mergedFooter);
+          setFooterPhones(parsePhoneNumbers(mergedFooter.contactPhone));
         }
       }
     } catch (err) {
@@ -406,7 +414,11 @@ export default function AppearancePage() {
           data = headerData;
           break;
         case "appearance.footer":
-          data = footerData;
+          // Phone rows → canonical newline-separated, separator-free string.
+          data = {
+            ...footerData,
+            contactPhone: parsePhoneNumbers(footerPhones.join("\n")).join("\n"),
+          };
           break;
         default:
           return;
@@ -1082,17 +1094,15 @@ export default function AppearancePage() {
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
                   />
                 </div>
+                <div>
+                  <span className="block text-sm text-neutral-400 mb-2">شماره‌های تماس</span>
+                  <PhoneListEditor
+                    ariaLabel="شماره تلفن فوتر"
+                    phones={footerPhones}
+                    onChange={setFooterPhones}
+                  />
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label htmlFor="contact-phone" className="block text-sm text-neutral-400 mb-2">تلفن</label>
-                    <input
-                      type="text"
-                      id="contact-phone"
-                      value={footerData.contactPhone}
-                      onChange={(e) => setFooterData((p) => ({ ...p, contactPhone: e.target.value }))}
-                      className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
-                    />
-                  </div>
                   <div>
                     <label htmlFor="contact-email" className="block text-sm text-neutral-400 mb-2">ایمیل</label>
                     <input
@@ -1103,7 +1113,7 @@ export default function AppearancePage() {
                       className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
                     />
                   </div>
-                  <div className="md:col-span-3">
+                  <div className="md:col-span-2">
                     <label htmlFor="contact-address" className="block text-sm text-neutral-400 mb-2">آدرس</label>
                     <input
                       type="text"

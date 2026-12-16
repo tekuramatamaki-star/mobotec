@@ -18,6 +18,8 @@ import {
   Modal,
   Toggle,
 } from "@/components/admin/ui";
+import PhoneListEditor from "@/components/admin/PhoneListEditor";
+import { parsePhoneNumbers } from "@/lib/contact-template";
 
 interface GeneralSettings {
   shopName: string;
@@ -128,7 +130,7 @@ export default function SettingsPage() {
       domain: general.domain,
       timezone: general.timezone,
       currency: general.currency,
-      contactPhone: general.contactPhone ?? "",
+      phones: parsePhoneNumbers(general.contactPhone),
       contactEmail: general.contactEmail ?? "",
       contactAddress: general.contactAddress ?? "",
     });
@@ -147,10 +149,23 @@ export default function SettingsPage() {
     setSavingGeneral(true);
     setSaveError(null);
     try {
+      // Multi-phone list → canonical newline-separated string (the API also
+      // accepts a raw string[]; see contactPhoneSchema in services/db/settings).
+      const { phones, ...rest } = generalForm as {
+        phones?: string[];
+        contactPhone?: string;
+      } & Record<string, unknown>;
+      const rows: string[] = Array.isArray(phones)
+        ? phones
+        : parsePhoneNumbers(generalForm.contactPhone);
+      const body = {
+        ...rest,
+        contactPhone: rows.map((p) => p.trim()).filter(Boolean).join("\n"),
+      };
       const res = await fetch("/api/admin/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(generalForm),
+        body: JSON.stringify(body),
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload.error ?? "ذخیره تنظیمات ناموفق بود");
@@ -217,6 +232,8 @@ export default function SettingsPage() {
       {connected ? "متصل" : "غير متصل"}
     </Badge>
   );
+
+  const savedPhones = parsePhoneNumbers(general?.contactPhone);
 
   // ========================================================================
   // RENDER
@@ -297,9 +314,23 @@ export default function SettingsPage() {
                   <label className="block text-sm text-neutral-400 mb-1">
                     تلفن تماس
                   </label>
-                  <p className="text-neutral-300 bg-neutral-950 p-3 rounded-lg dir-ltr">
-                    {general?.contactPhone ?? "—"}
-                  </p>
+                  <div className="text-neutral-300 bg-neutral-950 p-3 rounded-lg">
+                    {savedPhones.length > 0 ? (
+                      <div className="flex flex-col gap-1.5">
+                        {savedPhones.map((phone) => (
+                          <span
+                            key={phone}
+                            dir="ltr"
+                            className="inline-block w-fit text-right"
+                          >
+                            {phone}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      "—"
+                    )}
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm text-neutral-400 mb-1">
@@ -585,14 +616,14 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className="block text-sm text-neutral-400 mb-1">تلفن تماس</label>
-            <input
-              type="text"
-              value={generalForm?.contactPhone ?? ""}
-              onChange={(e) =>
-                setGeneralForm((p: any) => ({ ...p, contactPhone: e.target.value }))
+            <label className="block text-sm text-neutral-400 mb-1">
+              شماره‌های تماس
+            </label>
+            <PhoneListEditor
+              phones={generalForm?.phones ?? []}
+              onChange={(phones) =>
+                setGeneralForm((p: any) => ({ ...p, phones }))
               }
-              className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 dir-ltr"
             />
           </div>
           <div>

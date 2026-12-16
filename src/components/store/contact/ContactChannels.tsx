@@ -13,7 +13,7 @@ import {
   Link as LinkIcon,
 } from "lucide-react";
 
-import { buildContactLink } from "@/lib/contact-template";
+import { buildContactLink, parsePhoneNumbers } from "@/lib/contact-template";
 import { trackContactClick } from "@/components/store/AnalyticsTracker";
 import type { ContactChannelDto } from "@/services/db/storefront-content";
 
@@ -48,6 +48,12 @@ export default function ContactChannels({ channels }: ContactChannelsProps) {
         if (!link) return null;
 
         const Icon = ICON_BY_TYPE[channel.type] ?? Headset;
+        // A PHONE channel may hold several numbers (newline-separated) —
+        // render each as its own hyphen-free `tel:` link on its own line.
+        const phoneNumbers =
+          channel.type === "PHONE" && !channel.link
+            ? parsePhoneNumbers(channel.phoneNumber)
+            : [];
         const displayText =
           channel.phoneNumber ||
           channel.identifier ||
@@ -68,15 +74,31 @@ export default function ContactChannels({ channels }: ContactChannelsProps) {
               <h4 className="text-sm font-medium text-neutral-200 mb-1">
                 {channel.name}
               </h4>
-              <a
-                href={link}
-                target={link.startsWith("http") ? "_blank" : undefined}
-                rel={link.startsWith("http") ? "noopener noreferrer" : undefined}
-                onClick={() => trackContactClick(channel.id)}
-                className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors break-all dir-auto"
-              >
-                {displayText ?? link}
-              </a>
+              {phoneNumbers.length > 0 ? (
+                <div className="flex flex-col gap-1.5">
+                  {phoneNumbers.map((phone) => (
+                    <a
+                      key={phone}
+                      href={`tel:${phone}`}
+                      dir="ltr"
+                      onClick={() => trackContactClick(channel.id)}
+                      className="inline-block w-fit text-right text-sm text-neutral-400 hover:text-yellow-400 transition-colors break-all"
+                    >
+                      {phone}
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <a
+                  href={link}
+                  target={link.startsWith("http") ? "_blank" : undefined}
+                  rel={link.startsWith("http") ? "noopener noreferrer" : undefined}
+                  onClick={() => trackContactClick(channel.id)}
+                  className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors break-all dir-auto"
+                >
+                  {displayText ?? link}
+                </a>
+              )}
             </div>
           </div>
         );

@@ -6,9 +6,10 @@
  *   RTL-anchored at bottom-left.
  */
 import { useState } from "react";
-import { MessageCircle, Send, Phone as PhoneIcon, Menu } from "lucide-react";
+import { MessageCircle, Send, Phone as PhoneIcon, Menu, Headset } from "lucide-react";
 
 import { trackContactClick } from "@/components/store/AnalyticsTracker";
+import { parsePhoneNumbers } from "@/lib/contact-template";
 
 interface FloatingContactWidgetProps {
   channels: {
@@ -35,23 +36,32 @@ export default function FloatingContactWidget({ channels }: FloatingContactWidge
   );
   const [open, setOpen] = useState(false);
 
-  const buildLink = (channel: {
+  /**
+   * Every actionable link a channel contributes. A PHONE channel with
+   * several stored numbers yields one `tel:` link per number — each renders
+   * as its own button with a clean, hyphen-free, ASCII-digit href.
+   */
+  const buildLinks = (channel: {
+    name: string;
     type: string;
     link: string | null;
     phoneNumber: string | null;
     identifier: string | null;
-  }): string | null => {
-    if (channel.link) return channel.link;
+  }): { href: string; label: string }[] => {
+    if (channel.link) return [{ href: channel.link, label: channel.name }];
     if (channel.type === "WHATSAPP" && channel.phoneNumber) {
-      return `https://wa.me/${channel.phoneNumber}`;
+      return [{ href: `https://wa.me/${channel.phoneNumber}`, label: channel.name }];
     }
     if (channel.type === "TELEGRAM" && channel.identifier) {
-      return `https://t.me/${channel.identifier}`;
+      return [{ href: `https://t.me/${channel.identifier}`, label: channel.name }];
     }
     if (channel.type === "PHONE" && channel.phoneNumber) {
-      return `tel:${channel.phoneNumber}`;
+      return parsePhoneNumbers(channel.phoneNumber).map((phone) => ({
+        href: `tel:${phone}`,
+        label: phone,
+      }));
     }
-    return null;
+    return [];
   };
 
   if (floatingChannels.length === 0) return null;
@@ -70,19 +80,22 @@ export default function FloatingContactWidget({ channels }: FloatingContactWidge
       {open && (
         <div className="absolute bottom-[60px] left-0 flex flex-col gap-2">
           {floatingChannels.map((channel) => {
-            const link = buildLink(channel);
-            if (!link) return null;
-            const Icon = ICON_BY_TYPE[channel.type];
-            return (
+            const links = buildLinks(channel);
+            // Never render an undefined component: unknown channel types
+            // fall back to the generic headset glyph (the anchor still works).
+            const Icon = ICON_BY_TYPE[channel.type] ?? Headset;
+            return links.map(({ href, label }) => (
               <a
-                key={channel.id}
-                href={link}
+                key={`${channel.id}:${href}`}
+                href={href}
+                aria-label={label}
+                title={label}
                 className="w-10 h-10 rounded-lg bg-neutral-800 border border-neutral-700 flex items-center justify-center text-neutral-100 shadow-md hover:bg-yellow-400 hover:text-neutral-950 transition-colors"
                 onClick={() => trackContactClick(channel.id)}
               >
                 <Icon size={18} />
               </a>
-            );
+            ));
           })}
         </div>
       )}

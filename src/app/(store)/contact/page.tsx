@@ -15,6 +15,7 @@ import { MapPin, Phone, Mail, Store } from "lucide-react";
 import ContactChannels from "@/components/store/contact/ContactChannels";
 import ContactInquiryForm from "@/components/store/contact/ContactInquiryForm";
 import BackButton from "@/components/store/BackButton";
+import { parsePhoneNumbers } from "@/lib/contact-template";
 import { getContactPageData } from "@/services/db/storefront-content";
 
 // Channels & store details are configured in Admin — render fresh from the DB.
@@ -39,15 +40,17 @@ export default async function ContactPage() {
 
   const details: StoreDetailRow[] = [];
 
-  if (shell.contactPhone) {
+  // Each stored phone (single value or newline-separated list) becomes its
+  // own row with a hyphen-free `tel:` link — digits normalized to ASCII.
+  parsePhoneNumbers(shell.contactPhone).forEach((phone, index) => {
     details.push({
-      key: "phone",
+      key: `phone-${index}`,
       icon: <Phone size={18} />,
       label: "تلفن",
-      value: shell.contactPhone,
-      href: `tel:${shell.contactPhone.replace(/[^\d+]/g, "")}`,
+      value: phone,
+      href: `tel:${phone}`,
     });
-  }
+  });
   if (shell.contactEmail) {
     details.push({
       key: "email",
@@ -128,7 +131,8 @@ export default async function ContactPage() {
                       {row.href ? (
                         <a
                           href={row.href}
-                          className="text-sm text-neutral-200 hover:text-yellow-400 transition-colors break-all dir-auto"
+                          dir={row.href.startsWith("tel:") ? "ltr" : "auto"}
+                          className="text-sm text-neutral-200 hover:text-yellow-400 transition-colors break-all inline-block w-fit text-right"
                         >
                           {row.value}
                         </a>

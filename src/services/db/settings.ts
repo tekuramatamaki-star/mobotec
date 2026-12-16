@@ -14,6 +14,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { logActivity } from "./activity";
+import { parsePhoneNumbers } from "@/lib/contact-template";
 
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -78,12 +79,31 @@ const DEFAULT_TECHNICAL: TechnicalSettings = {
 // Input schemas
 // ---------------------------------------------------------------------------
 
+/**
+ * Contact phone field — accepts the legacy single string, a newline-joined
+ * multi-number string (canonical storage format) or a raw string[] from the
+ * admin multi-phone editor. Arrays are joined with `\n` here so the stored
+ * value always stays a plain string (no schema migration needed).
+ * Raised from 32 → 500 chars to fit several numbers.
+ */
+const contactPhoneSchema = z.preprocess(
+  (value) =>
+    Array.isArray(value)
+      ? value
+          .filter((item): item is string => typeof item === "string")
+          .map((item) => item.trim())
+          .filter(Boolean)
+          .join("\n")
+      : value,
+  z.string().trim().max(500).nullable().optional(),
+);
+
 const generalSettingsSchema = z.object({
   shopName: z.string().trim().min(1, "نام فروشگاه الزامی است").max(200).optional(),
   domain: z.string().trim().min(1, "دامنه الزامی است").max(200).optional(),
   timezone: z.string().trim().min(1, "منطقه زمانی الزامی است").max(100).optional(),
   currency: z.string().trim().min(1, "واحد پول الزامی است").max(32).optional(),
-  contactPhone: z.string().trim().max(32).nullable().optional(),
+  contactPhone: contactPhoneSchema,
   contactEmail: z.string().trim().email().max(200).nullable().optional(),
   contactAddress: z.string().trim().max(500).nullable().optional(),
 });
@@ -161,12 +181,22 @@ export async function updateGeneralSettings(
     throw new Error(first?.message ?? "تنظیمات نامعتبر است");
   }
 
+  // Normalize the phone value to the canonical newline-separated format:
+  // legacy hyphen/comma-separated values are split into clean numbers.
+  const sanitized = {
+    ...data.data,
+    contactPhone:
+      data.data.contactPhone != null
+        ? parsePhoneNumbers(data.data.contactPhone).join("\n")
+        : data.data.contactPhone,
+  };
+
   const existing = await getPrisma().siteSetting.findUnique({
     where: { key: SETTINGS_GENERAL_KEY },
     select: { publishedValue: true },
   });
 
-  const merged = { ...toGeneralSettings(existing?.publishedValue), ...data.data };
+  const merged = { ...toGeneralSettings(existing?.publishedValue), ...sanitized };
   const before = existing ? toGeneralSettings(existing.publishedValue) : null;
 
   const updated = await getPrisma().siteSetting.upsert({
