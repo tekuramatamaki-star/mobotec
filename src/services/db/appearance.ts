@@ -150,6 +150,13 @@ export interface BannerDto {
   storageProvider: string;
   desktopFileId: string | null;
   mobileFileId: string | null;
+  /// Intrinsic pixel size of each artwork (null when unknown) — the
+  /// storefront reserves this exact height before load (CLS 0) and renders
+  /// the artwork without cropping.
+  desktopWidth: number | null;
+  desktopHeight: number | null;
+  mobileWidth: number | null;
+  mobileHeight: number | null;
   link: string | null;
   /// Text/CTA overlay on the graphic — `false` keeps image-only banners clean.
   showOverlay: boolean;
@@ -193,12 +200,30 @@ export const bannerScheduleFieldSchema = z.preprocess(
   z.string().datetime({ message: "قالب تاریخ و ساعت نامعتبر است" }).nullable().optional()
 );
 
+/**
+ * اندازه طبیعی تصویر بنر (پیکسل). اختیاری/قابل‌خالی: در POST نبودِ مقدار
+ * یعنی null و در PATCH یعنی «دست نخورد» — بنابراین ویرایش‌های بدون تصویر
+ * جدید، اندازه‌های قبلی را حفظ می‌کنند.
+ */
+export const bannerDimensionFieldSchema = z
+  .number({ message: "اندازه تصویر بنر نامعتبر است" })
+  .int("اندازه تصویر بنر نامعتبر است")
+  .min(1, "اندازه تصویر بنر نامعتبر است")
+  .max(20000, "اندازه تصویر بنر نامعتبر است")
+  .optional()
+  .nullable();
+
 const createBannerSchemaBase = z.object({
   title: z.string().trim().min(1, "عنوان بنر الزامی است").max(200, "عنوان نباید بیش از ۲۰۰ کاراکتر باشد"),
   description: z.string().trim().max(500, "توضیحات نباید بیش از ۵۰۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
   storageProvider: z.string().trim().min(1, "منبع ذخیره‌سازی نامعتبر است").default("telegram"),
   desktopFileId: z.string().trim().optional().nullable().or(z.literal("")),
   mobileFileId: z.string().trim().optional().nullable().or(z.literal("")),
+  // اندازه طبیعی تصویر بنر (پیکسل) — برای رزرو ارتفاع دقیق و بدون برش.
+  desktopWidth: bannerDimensionFieldSchema,
+  desktopHeight: bannerDimensionFieldSchema,
+  mobileWidth: bannerDimensionFieldSchema,
+  mobileHeight: bannerDimensionFieldSchema,
   link: z.string().trim().max(500, "لینک نباید بیش از ۵۰۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
   // نمایش متن/دکمه روی تصویر بنر: پیش‌فرض false تا بنرهای گرافیکی (متن
   // داخل تصویر) هیچ‌وقت زیر اسکریم و دکمه پنهان نشوند.
@@ -506,6 +531,10 @@ export async function listBanners(
       storageProvider: b.storageProvider,
       desktopFileId: b.desktopFileId,
       mobileFileId: b.mobileFileId,
+      desktopWidth: b.desktopWidth,
+      desktopHeight: b.desktopHeight,
+      mobileWidth: b.mobileWidth,
+      mobileHeight: b.mobileHeight,
       link: b.link,
       showOverlay: b.showOverlay,
       ctaText: b.ctaText,
@@ -537,6 +566,10 @@ export async function getBannerById(id: string): Promise<BannerDto | null> {
     storageProvider: banner.storageProvider,
     desktopFileId: banner.desktopFileId,
     mobileFileId: banner.mobileFileId,
+    desktopWidth: banner.desktopWidth,
+    desktopHeight: banner.desktopHeight,
+    mobileWidth: banner.mobileWidth,
+    mobileHeight: banner.mobileHeight,
     link: banner.link,
     showOverlay: banner.showOverlay,
     ctaText: banner.ctaText,
@@ -565,6 +598,10 @@ export async function createBanner(
       storageProvider: input.storageProvider,
       desktopFileId: input.desktopFileId || null,
       mobileFileId: input.mobileFileId || null,
+      desktopWidth: input.desktopWidth ?? null,
+      desktopHeight: input.desktopHeight ?? null,
+      mobileWidth: input.mobileWidth ?? null,
+      mobileHeight: input.mobileHeight ?? null,
       link: input.link || null,
       showOverlay: input.showOverlay ?? false,
       ctaText: input.ctaText || null,
@@ -591,6 +628,10 @@ export async function createBanner(
     storageProvider: banner.storageProvider,
     desktopFileId: banner.desktopFileId,
     mobileFileId: banner.mobileFileId,
+    desktopWidth: banner.desktopWidth,
+    desktopHeight: banner.desktopHeight,
+    mobileWidth: banner.mobileWidth,
+    mobileHeight: banner.mobileHeight,
     link: banner.link,
     showOverlay: banner.showOverlay,
     ctaText: banner.ctaText,
@@ -635,6 +676,12 @@ export async function updateBanner(
       storageProvider: input.storageProvider,
       desktopFileId: input.desktopFileId === undefined ? undefined : (input.desktopFileId || null),
       mobileFileId: input.mobileFileId === undefined ? undefined : (input.mobileFileId || null),
+      // فقط وقتی در body ارسال شده باشد تغییر می‌کند (ویرایش بدون تصویر جدید
+      // اندازه‌های قبلی را حفظ می‌کند).
+      desktopWidth: input.desktopWidth === undefined ? undefined : (input.desktopWidth ?? null),
+      desktopHeight: input.desktopHeight === undefined ? undefined : (input.desktopHeight ?? null),
+      mobileWidth: input.mobileWidth === undefined ? undefined : (input.mobileWidth ?? null),
+      mobileHeight: input.mobileHeight === undefined ? undefined : (input.mobileHeight ?? null),
       link: input.link === undefined ? undefined : (input.link || null),
       showOverlay: input.showOverlay === undefined ? undefined : input.showOverlay,
       ctaText: input.ctaText === undefined ? undefined : (input.ctaText || null),
@@ -662,6 +709,10 @@ export async function updateBanner(
     storageProvider: banner.storageProvider,
     desktopFileId: banner.desktopFileId,
     mobileFileId: banner.mobileFileId,
+    desktopWidth: banner.desktopWidth,
+    desktopHeight: banner.desktopHeight,
+    mobileWidth: banner.mobileWidth,
+    mobileHeight: banner.mobileHeight,
     link: banner.link,
     showOverlay: banner.showOverlay,
     ctaText: banner.ctaText,
@@ -714,6 +765,10 @@ export async function toggleBannerActive(
     storageProvider: banner.storageProvider,
     desktopFileId: banner.desktopFileId,
     mobileFileId: banner.mobileFileId,
+    desktopWidth: banner.desktopWidth,
+    desktopHeight: banner.desktopHeight,
+    mobileWidth: banner.mobileWidth,
+    mobileHeight: banner.mobileHeight,
     link: banner.link,
     showOverlay: banner.showOverlay,
     ctaText: banner.ctaText,

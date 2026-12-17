@@ -599,6 +599,16 @@ model Banner {
   desktopFileId   String?
   mobileFileId    String?
 
+  /// Intrinsic pixel size of each artwork. Banner crops deliberately skip the
+  /// Media Library (`saveToLibrary=false` → no MediaAsset row), so the Banner
+  /// row itself must carry the size: the storefront reserves the exact height
+  /// from it before a byte loads (CLS 0) and renders the artwork uncropped.
+  /// `null` → the slider falls back to the canonical slot ratio + contain.
+  desktopWidth  Int?
+  desktopHeight Int?
+  mobileWidth   Int?
+  mobileHeight  Int?
+
   link String?
 
   /// Render the text/CTA overlay (scrim + title + description + button) on

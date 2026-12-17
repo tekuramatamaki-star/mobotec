@@ -44,6 +44,14 @@ import { toPersianDigits } from "@/lib/persian";
 export interface CroppedBannerAsset {
   fileId: string;
   storageProvider: string;
+  /**
+   * Exact intrinsic size of the EXPORTED file (cover mode → the locked
+   * output size, contain mode → the original natural size). Persisted on
+   * the Banner row so the storefront can reserve the true height (CLS 0)
+   * and render the artwork without any cropping.
+   */
+  width: number;
+  height: number;
 }
 
 interface BannerCropModalProps {
@@ -321,6 +329,8 @@ export function BannerCropModal({
       onCropped({
         fileId: item.fileId,
         storageProvider: item.storageProvider ?? "telegram",
+        width: canvas.width,
+        height: canvas.height,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "پردازش تصویر ناموفق بود");

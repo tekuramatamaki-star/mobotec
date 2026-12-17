@@ -9,6 +9,7 @@ import {
   listBanners,
   createBanner,
   bannerScheduleFieldSchema,
+  bannerDimensionFieldSchema,
 } from "@/services/db/appearance";
 import { z } from "zod";
 
@@ -54,6 +55,12 @@ const createBodySchemaBase = z.object({
   storageProvider: z.string().trim().min(1, "منبع ذخیره‌سازی نامعتبر است").default("telegram"),
   desktopFileId: z.string().trim().optional().nullable().or(z.literal("")),
   mobileFileId: z.string().trim().optional().nullable().or(z.literal("")),
+  // اندازه طبیعی تصویر بنر (پیکسل) — صفحه اصلی ارتفاع دقیق را قبل از بارگذاری
+  // رزرو می‌کند (CLS صفر) و تصویر را بدون هیچ برشی نمایش می‌دهد.
+  desktopWidth: bannerDimensionFieldSchema,
+  desktopHeight: bannerDimensionFieldSchema,
+  mobileWidth: bannerDimensionFieldSchema,
+  mobileHeight: bannerDimensionFieldSchema,
   link: z.string().trim().max(500, "لینک نباید بیش از ۵۰۰ کاراکتر باشد").optional().nullable().or(z.literal("")),
   // نمایش متن/دکمه روی تصویر بنر — پیش‌فرض false (بنر گرافیکی تمیز).
   showOverlay: z.boolean({ message: "نمایش متن و دکمه روی بنر باید مقدار بولی باشد" }).optional().default(false),

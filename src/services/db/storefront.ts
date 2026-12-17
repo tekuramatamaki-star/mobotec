@@ -625,6 +625,12 @@ async function getActiveBanners(): Promise<BannerDto[]> {
       desktopFileId: true,
       storageProvider: true,
       mobileFileId: true,
+      // Intrinsic artwork size — stored on the Banner row itself (banner
+      // crops skip the Media Library, so there is no MediaAsset row).
+      desktopWidth: true,
+      desktopHeight: true,
+      mobileWidth: true,
+      mobileHeight: true,
       link: true,
       sortOrder: true,
       isActive: true,
@@ -635,8 +641,11 @@ async function getActiveBanners(): Promise<BannerDto[]> {
     },
   });
 
-  // Intrinsic sizes of both artworks (best effort — rows uploaded outside the
-  // Media Library simply have no entry and fall back to the canonical slot).
+  // Intrinsic sizes of both artworks: the Banner row is authoritative (the
+  // crop modal records the exact exported size on upload); the MediaAsset
+  // lookup only covers fileIds that happen to be library assets. Null → the
+  // slider falls back to the canonical slot ratio and renders with
+  // `object-contain`, so an unknown size can letterbox but NEVER crop.
   const sizes = await lookupMediaSizes(
     prisma,
     rows.flatMap((r) => [r.desktopFileId, r.mobileFileId]),
@@ -661,10 +670,10 @@ async function getActiveBanners(): Promise<BannerDto[]> {
       ctaText: r.ctaText,
       caption: r.caption,
       buttonText: r.buttonText,
-      desktopWidth: desktopSize?.width ?? null,
-      desktopHeight: desktopSize?.height ?? null,
-      mobileWidth: mobileSize?.width ?? null,
-      mobileHeight: mobileSize?.height ?? null,
+      desktopWidth: r.desktopWidth ?? desktopSize?.width ?? null,
+      desktopHeight: r.desktopHeight ?? desktopSize?.height ?? null,
+      mobileWidth: r.mobileWidth ?? mobileSize?.width ?? null,
+      mobileHeight: r.mobileHeight ?? mobileSize?.height ?? null,
     };
   });
 }

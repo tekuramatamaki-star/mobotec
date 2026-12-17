@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. > Maintained per AGENTS.md §6. **Last updated:** 2026-12-17 (Mobile Lighthouse optimization — CLS 0, A11y 100, BP 100, Perf ~95, pushed).
+> Maintained per AGENTS.md §6. > Maintained per AGENTS.md §6. **Last updated:** 2026-12-17 (Hero banner cropping fixed — true aspect ratio + `object-contain`, Banner carries intrinsic dims, pushed).
 
 ## 1. Current Phase
 
@@ -798,3 +798,19 @@ Two mobile (390px) storefront issues:
 - **`HorizontalSlider` server conversion:** the homepage carousel component dropped `"use client"` — it is now a server component; only the new `src/components/store/SliderArrows.tsx` client island remains (scrolls the track by id, arrows hidden on mobile, 44×44 desktop; ids derived from a module-level counter). `ProductCard` also converted to a server component (`formatToman` uses a module-level `TOMAN_NUMBER_FORMAT` singleton).
 - **Verification:** `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors/warnings) · `npm run build` ✓ (62 routes) · prod `next start`: `/` → 200, 16 imgs all via `/_next/image` (15 lazy + 1 eager), 0 raw `<img>`, warm-up script present in SSR HTML · Lighthouse ×8 (warm image cache, high-priority Chrome): perf 94–97, a11y 100, bp 100, CLS 0, console errors clean.
 - **Known measurement caveat:** scores swing ±3 points with background CPU (VS Code ≈1 core of the 2-core i5-7200U); idle-host runs hit 97–98. No further code change is warranted for that noise.
+
+---
+
+### Hero Banner Cropping Regression Fixed (2026-12-17, commit `fix(store): prevent hero banner top/bottom cropping while preserving CLS 0`, pushed)
+
+- **Root cause (data-proven):** `912f5a7` rendered hero slides in fixed-aspect boxes with `object-cover`, the aspect coming from a `MediaAsset` lookup — but banner crops upload with `saveToLibrary=false` (`BannerCropModal` → `/api/admin/media/upload`), which **deliberately creates no MediaAsset row**, so every banner's intrinsic size was `null` and the slider fell back to the hardcoded slot ratios (desktop **2.963**, mobile **1.5**) + `object-cover`. The two active artworks are **1672×941 (ratio 1.777)** → ~40% of the artwork cropped vertically (top logo + bottom graphics cut off). The third banner (`گجت‌های موبوتک`, exactly 1600×540/900×600) looked fine, which masked the bug.
+- **Fix — the Banner row now carries the artwork's true size:**
+  - `prisma/schema.prisma` — 4 additive nullable columns on `Banner`: `desktopWidth/desktopHeight/mobileWidth/mobileHeight` (`prisma validate` → `db push` → `generate`).
+  - `BannerCropModal.tsx` — `CroppedBannerAsset` now returns the **exact exported size** (`canvas.width/height`: cover → locked 1600×540/900×600, contain → the original natural size).
+  - `appearance/page.tsx` — `BannerItem`/`BannerForm` carry the 4 fields; set from the crop modal, seeded when editing, cleared when an image is removed, and sent with the existing `{...bannerForm}` payload on POST/PATCH.
+  - `banners/route.ts` + `banners/[id]/route.ts` + `appearance.ts` — shared `bannerDimensionFieldSchema` (optional/nullable int 1–20000): POST treats missing as null, PATCH only applies fields present in the body (title-only edits **preserve** existing dims); `BannerDto`/CRUD mappers include them.
+  - `storefront.ts` `getActiveBanners` — Banner columns are authoritative; the `MediaAsset` lookup remains only as a fallback for library-asset fileIds.
+  - `HeroSlider.tsx` — `object-cover` → **`object-contain`** in the true-ratio box: with correct dims contain is pixel-identical to cover, and an unknown/stale size can letterbox on the black backdrop but can **never crop**. Slot-ratio fallback + fixed box kept → height is always reserved before load (CLS stays 0); slide-0 `priority`/`fetchPriority="high"`/preload, `sizes`, `quality={75}`, `/_next/image` and 15-lazy/1-eager split untouched.
+  - **Backfill:** one-off script fetched the real bytes via Telegram `getFile` + `readImageDimensions` and wrote them onto all 3 banner rows (1672×941 / 1672×941 / 1600×540 + 900×600), then was deleted.
+- **Promotional-tile check (task requirement):** all 6 category + 4 brand homepage tiles are exactly **16:9 (1672×941 / 1536×864)** — their pre-existing `aspect-[16/9] + object-cover` boxes match within 0.1%, so **0/10 tiles crop**; nothing to change there (that styling also predates `912f5a7`).
+- **Verification:** `npx prisma validate/db push/generate` ✓ · `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors) · `npm run build` ✓ (62 routes) · SSR smoke: `/` → 200 with `aspect-ratio:1.7768` boxes, hero `object-contain`, 16/16 imgs via `/_next/image` all with `sizes=`, 15 lazy + slide-0 preload `fetchPriority="high"` · **CDP geometry probe** (desktop 1280 + mobile 412): visible hero box ratio **1.7769 = artwork ratio**, `object-fit: contain`, real-browser **CLS = 0** · **admin API E2E 11/11** (login, GET carries backfilled dims, POST with dims, PATCH-without-dims preserves, PATCH-with-dims updates, `desktopWidth:0` → 400, DELETE cleanup, homepage read path) with a temp test banner fully removed · **Lighthouse ×4** (warm, high-priority Chrome): perf **94/96/96/97** (median 96 — same band as before the fix), a11y **100**, bp **100**, **CLS 0**, console clean.

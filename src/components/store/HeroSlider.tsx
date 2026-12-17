@@ -11,8 +11,14 @@
  *   - Pagination dots below the banner card (never covering the image)
  *   - Optional below-image caption & CTA bar (never covers artwork)
  *   - Zero CLS: every slide reserves its exact height up-front from the
- *     artwork's intrinsic aspect ratio (`MediaAsset`, falling back to the
- *     canonical admin banner slot), so nothing shifts while images load
+ *     artwork's intrinsic aspect ratio (`MediaAsset`/Banner dimensions,
+ *     falling back to the canonical admin banner slot), so nothing shifts
+ *     while images load
+ *   - Zero cropping: the box uses the artwork's TRUE aspect ratio and the
+ *     image renders `object-contain`, so the whole banner (top logo, bottom
+ *     graphics, side art) is always 100% visible on desktop and mobile
+ *     (an unknown/stale size can letterbox on the black backdrop — it can
+ *     never crop)
  *   - Lightweight delivery: artworks are rendered through `next/image`
  *     (AVIF/WebP, viewport-sized) instead of the raw multi-megabyte file
  *   - Only the first slide's mobile artwork is eager + fetchPriority=high
@@ -93,7 +99,15 @@ function aspectOf(
 
 /**
  * A single banner artwork: a fixed-aspect box (reserves the exact rendered
- * height → no layout shift) with a filling, viewport-sized `next/image`.
+ * height → no layout shift) with a viewport-sized `next/image`.
+ *
+ * The box ratio comes from the artwork's REAL dimensions whenever they are
+ * known, and `object-contain` guarantees the ENTIRE artwork stays visible —
+ * `object-cover` here is what cropped the top/bottom of banners whose file
+ * did not match the canonical slot ratio. With a correct ratio contain and
+ * cover are pixel-identical, so nothing changes visually for slot-sized
+ * files; only mismatched/unknown files behave differently (letterbox, not
+ * crop).
  */
 function SlideArtwork({
   src,
@@ -133,7 +147,7 @@ function SlideArtwork({
         priority={eager}
         loading={eager ? undefined : "lazy"}
         fetchPriority={eager ? "high" : "auto"}
-        className="select-none object-cover"
+        className="select-none object-contain"
         draggable={false}
         onError={onFailed}
       />

@@ -238,6 +238,11 @@ interface BannerItem {
   storageProvider: string;
   desktopFileId: string | null;
   mobileFileId: string | null;
+  /** Intrinsic size of the stored artworks (see Banner schema). */
+  desktopWidth: number | null;
+  desktopHeight: number | null;
+  mobileWidth: number | null;
+  mobileHeight: number | null;
   link: string | null;
   showOverlay: boolean;
   ctaText: string | null;
@@ -281,6 +286,12 @@ export default function AppearancePage() {
   storageProvider: string;
   desktopFileId: string | null;
   mobileFileId: string | null;
+  /** Intrinsic size of the chosen artworks — sent with the fileId so the
+   *  storefront can reserve the exact height and never crop the artwork. */
+  desktopWidth: number | null;
+  desktopHeight: number | null;
+  mobileWidth: number | null;
+  mobileHeight: number | null;
   link: string;
   linkMode: "preset" | "custom";
   presetLink: string;
@@ -299,6 +310,10 @@ export default function AppearancePage() {
     storageProvider: "telegram",
     desktopFileId: null,
     mobileFileId: null,
+    desktopWidth: null,
+    desktopHeight: null,
+    mobileWidth: null,
+    mobileHeight: null,
     link: "",
     linkMode: "preset",
     presetLink: "/products",
@@ -488,6 +503,10 @@ export default function AppearancePage() {
         storageProvider: banner.storageProvider,
         desktopFileId: banner.desktopFileId,
         mobileFileId: banner.mobileFileId,
+        desktopWidth: banner.desktopWidth ?? null,
+        desktopHeight: banner.desktopHeight ?? null,
+        mobileWidth: banner.mobileWidth ?? null,
+        mobileHeight: banner.mobileHeight ?? null,
         link: banner.link ?? "",
         linkMode: linkMode.mode,
         presetLink: linkMode.preset,
@@ -507,6 +526,10 @@ export default function AppearancePage() {
         storageProvider: "telegram",
         desktopFileId: null,
         mobileFileId: null,
+        desktopWidth: null,
+        desktopHeight: null,
+        mobileWidth: null,
+        mobileHeight: null,
         link: "",
         linkMode: "preset",
         presetLink: "/products",
@@ -1505,7 +1528,7 @@ export default function AppearancePage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setBannerForm((p) => ({ ...p, desktopFileId: null }))}
+                    onClick={() => setBannerForm((p) => ({ ...p, desktopFileId: null, desktopWidth: null, desktopHeight: null }))}
                     className="shrink-0 px-2.5 py-1 text-xs bg-neutral-800 border border-neutral-700 rounded text-neutral-300 hover:text-red-400 hover:border-red-400 transition-colors"
                     aria-label="حذف"
                   >
@@ -1539,7 +1562,7 @@ export default function AppearancePage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setBannerForm((p) => ({ ...p, mobileFileId: null }))}
+                    onClick={() => setBannerForm((p) => ({ ...p, mobileFileId: null, mobileWidth: null, mobileHeight: null }))}
                     className="shrink-0 px-2.5 py-1 text-xs bg-neutral-800 border border-neutral-700 rounded text-neutral-300 hover:text-red-400 hover:border-red-400 transition-colors"
                     aria-label="حذف"
                   >
@@ -1721,9 +1744,14 @@ export default function AppearancePage() {
           label={bannerCrop.field === "desktop" ? "بنر دسکتاپ" : "بنر موبایل"}
           onClose={() => setBannerCrop(null)}
           onCropped={(asset) => {
+            const isDesktop = bannerCrop.field === "desktop";
             setBannerForm((prev) => ({
               ...prev,
-              [bannerCrop.field === "desktop" ? "desktopFileId" : "mobileFileId"]: asset.fileId,
+              [isDesktop ? "desktopFileId" : "mobileFileId"]: asset.fileId,
+              // Exact intrinsic size of the exported artwork — the storefront
+              // reserves this height before load (CLS 0) and never crops it.
+              [isDesktop ? "desktopWidth" : "mobileWidth"]: asset.width,
+              [isDesktop ? "desktopHeight" : "mobileHeight"]: asset.height,
               storageProvider: asset.storageProvider,
             }));
             setBannerCrop(null);
