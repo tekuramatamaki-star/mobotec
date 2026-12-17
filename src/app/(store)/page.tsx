@@ -30,6 +30,7 @@ import HeroSlider from "@/components/store/HeroSlider";
 import HorizontalSlider from "@/components/store/HorizontalSlider";
 import ProductCard from "@/components/store/ProductCard";
 import JsonLd from "@/components/store/JsonLd";
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getGlobalSeo } from "@/services/db/seo";
@@ -156,7 +157,7 @@ function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
           <h2 className="text-lg font-bold text-neutral-100">دسته‌بندی‌ها</h2>
         </div>
         <div className="flex items-center justify-center py-16">
-          <p className="text-neutral-500">دسته‌بندی ثبت نشده است.</p>
+          <p className="text-neutral-400">دسته‌بندی ثبت نشده است.</p>
         </div>
       </div>
     );
@@ -174,15 +175,19 @@ function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
             href={`/category/${cat.slug}`}
             className="shrink-0 flex-none snap-start w-[72vw] min-w-[230px] max-w-[280px] md:w-[250px] flex flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900/90"
           >
-            <div className="w-full aspect-[16/9] overflow-hidden bg-black">
+            <div className="relative w-full aspect-[16/9] overflow-hidden bg-black">
               {cat.imageFileId ? (
-                <img
+                <Image
                   src={`/api/media/${cat.imageFileId}`}
                   alt={cat.name}
-                  className="w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-90"
+                  fill
+                  sizes="(max-width: 767px) 72vw, 250px"
+                  quality={75}
+                  loading="lazy"
+                  className="object-cover transition-opacity duration-300 group-hover:opacity-90"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-xs text-neutral-500">
+                <div className="w-full h-full flex items-center justify-center text-xs text-neutral-400">
                   بدون تصویر
                 </div>
               )}
@@ -206,7 +211,7 @@ function BrandsSection({ brands }: { brands: BrandDto[] }) {
           <h2 className="text-lg font-bold text-neutral-100">محبوب‌ترین برندها</h2>
         </div>
         <div className="flex items-center justify-center py-16">
-          <p className="text-neutral-500">برند ثبت نشده است.</p>
+          <p className="text-neutral-400">برند ثبت نشده است.</p>
         </div>
       </div>
     );
@@ -224,15 +229,19 @@ function BrandsSection({ brands }: { brands: BrandDto[] }) {
             href={`/brand/${brand.slug}`}
             className="shrink-0 flex-none snap-start w-[72vw] min-w-[230px] max-w-[280px] md:w-[250px] flex flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900/90"
           >
-            <div className="w-full aspect-[16/9] overflow-hidden bg-black">
+            <div className="relative w-full aspect-[16/9] overflow-hidden bg-black">
               {brand.logoFileId ? (
-                <img
+                <Image
                   src={`/api/media/${brand.logoFileId}`}
                   alt={brand.name}
-                  className="w-full h-full object-cover transition-opacity duration-300"
+                  fill
+                  sizes="(max-width: 767px) 72vw, 250px"
+                  quality={75}
+                  loading="lazy"
+                  className="object-cover transition-opacity duration-300"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-xs text-neutral-500">
+                <div className="w-full h-full flex items-center justify-center text-xs text-neutral-400">
                   {brand.name}
                 </div>
               )}
@@ -264,7 +273,10 @@ function ProductsSection({
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-bold text-neutral-100">{title}</h2>
         </div>
-        <Link href={href} className="text-sm text-yellow-400 hover:text-yellow-300 font-medium">
+        <Link
+          href={href}
+          className="inline-flex min-h-[44px] items-center px-1 text-sm text-yellow-400 hover:text-yellow-300 font-medium"
+        >
           مشاهده همه
         </Link>
       </div>
@@ -333,7 +345,7 @@ function TrustStripSection() {
             </div>
             <div>
               <p className="text-sm font-medium text-neutral-200">{item.title}</p>
-              <p className="text-xs text-neutral-500">{item.desc}</p>
+              <p className="text-xs text-neutral-400">{item.desc}</p>
             </div>
           </div>
         ))}

@@ -80,15 +80,18 @@ export function normalizePersianText(input: string): string {
  *
  * @returns `"۱٬۲۵۰٬۰۰۰ تومان"`, or `"—"` for `null`/`undefined`/NaN.
  */
+/** Shared integer formatter — created once (module load), reused per call. */
+const TOMAN_NUMBER_FORMAT = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 0,
+});
+
 export function formatToman(amount: number | null | undefined): string {
   if (amount === null || amount === undefined || !Number.isFinite(amount)) {
     return EMPTY_PLACEHOLDER;
   }
   // "en-US" grouping is deterministic across ICU versions; digits and the
   // separator are then converted to Persian ourselves.
-  const grouped = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(
-    Math.round(amount),
-  );
+  const grouped = TOMAN_NUMBER_FORMAT.format(Math.round(amount));
   const persian = toPersianDigits(grouped).replace(/,/g, PERSIAN_THOUSANDS_SEPARATOR);
   return `${persian} تومان`;
 }

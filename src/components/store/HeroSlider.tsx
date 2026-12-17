@@ -10,9 +10,16 @@
  *   - Touch swipe on mobile, mouse drag on desktop
  *   - Pagination dots below the banner card (never covering the image)
  *   - Optional below-image caption & CTA bar (never covers artwork)
- *   - Zero cropping: images display at natural aspect ratio
+ *   - Zero CLS: every slide reserves its exact height up-front from the
+ *     artwork's intrinsic aspect ratio (`MediaAsset`, falling back to the
+ *     canonical admin banner slot), so nothing shifts while images load
+ *   - Lightweight delivery: artworks are rendered through `next/image`
+ *     (AVIF/WebP, viewport-sized) instead of the raw multi-megabyte file
+ *   - Only the first slide's mobile artwork is eager + fetchPriority=high
+ *     (LCP); every other artwork lazy-loads
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 
 interface BannerDto {
@@ -34,6 +41,12 @@ interface BannerDto {
   caption?: string | null;
   /** Optional label of the gold CTA button in that below-image bar. */
   buttonText?: string | null;
+  /** Intrinsic pixel size of the desktop artwork (null when unknown). */
+  desktopWidth?: number | null;
+  desktopHeight?: number | null;
+  /** Intrinsic pixel size of the mobile artwork (null when unknown). */
+  mobileWidth?: number | null;
+  mobileHeight?: number | null;
 }
 
 interface HeroSliderProps {
@@ -57,6 +70,100 @@ const DEFAULT_BANNER: BannerDto = {
   buttonText: null,
 };
 
+/**
+ * Canonical banner slot ratios — identical to the admin crop tool
+ * (`/admin/appearance` → BannerCropModal: desktop 1600×540, mobile 900×600).
+ * Used whenever `MediaAsset` has no intrinsic size for an artwork, so the
+ * slide still reserves its height before a single image byte arrives.
+ */
+const DESKTOP_SLOT_ASPECT = 1600 / 540;
+const MOBILE_SLOT_ASPECT = 900 / 600;
+
+/** Hero is capped at `max-w-6xl` minus the `lg:px-8` gutters (1152 − 64). */
+const HERO_SIZES = "(min-width: 1280px) 1088px, 100vw";
+
+/** Aspect ratio of an artwork, or the canonical slot ratio when unknown. */
+function aspectOf(
+  width?: number | null,
+  height?: number | null,
+  fallback = 16 / 9,
+): number {
+  return width && height && width > 0 && height > 0 ? width / height : fallback;
+}
+
+/**
+ * A single banner artwork: a fixed-aspect box (reserves the exact rendered
+ * height → no layout shift) with a filling, viewport-sized `next/image`.
+ */
+function SlideArtwork({
+  src,
+  alt,
+  width,
+  height,
+  slotAspect,
+  sizes,
+  eager,
+  className,
+  onFailed,
+}: {
+  src: string;
+  alt: string;
+  width?: number | null;
+  height?: number | null;
+  /** Canonical aspect used when the intrinsic size is unknown. */
+  slotAspect: number;
+  sizes: string;
+  /** Only the first slide's mobile-visible artwork is eager (LCP). */
+  eager: boolean;
+  /** Responsive visibility (`md:hidden` / `hidden md:block`) or `""`. */
+  className: string;
+  onFailed: () => void;
+}) {
+  return (
+    <div
+      className={`relative w-full shrink-0 overflow-hidden bg-black rounded-xl md:rounded-3xl ${className}`}
+      style={{ aspectRatio: String(aspectOf(width, height, slotAspect)) }}
+    >
+      <Image
+        src={src}
+        alt={alt}
+        fill
+        sizes={sizes}
+        quality={75}
+        priority={eager}
+        loading={eager ? undefined : "lazy"}
+        fetchPriority={eager ? "high" : "auto"}
+        className="select-none object-cover"
+        draggable={false}
+        onError={onFailed}
+      />
+    </div>
+  );
+}
+
+/** The artwork rendered on a viewport: preferred variant, else the other one. */
+interface Artwork {
+  url: string;
+  fileId: string;
+  width?: number | null;
+  height?: number | null;
+  slotAspect: number;
+}
+
+function pickArtwork(
+  preferred: { url: string | null; fileId: string | null; width?: number | null; height?: number | null; slotAspect: number },
+  fallback: { url: string | null; fileId: string | null; width?: number | null; height?: number | null; slotAspect: number },
+  failedIds: ReadonlySet<string>,
+): Artwork | null {
+  if (preferred.url && preferred.fileId && !failedIds.has(preferred.fileId)) {
+    return { url: preferred.url, fileId: preferred.fileId, width: preferred.width, height: preferred.height, slotAspect: preferred.slotAspect };
+  }
+  if (fallback.url && fallback.fileId && !failedIds.has(fallback.fileId)) {
+    return { url: fallback.url, fileId: fallback.fileId, width: fallback.width, height: fallback.height, slotAspect: fallback.slotAspect };
+  }
+  return null;
+}
+
 export default function HeroSlider({ banners }: HeroSliderProps) {
   const slides = banners.length > 0 ? banners : [DEFAULT_BANNER];
   const [activeIndex, setActiveIndex] = useState(0);
@@ -69,8 +176,13 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isPausedRef = useRef(false);
 
-  // fileId of a resource that failed (upstream 404/502)
-  const [failedId, setFailedId] = useState<string | null>(null);
+  // fileIds of artworks that failed upstream (404/502) — each variant fails
+  // independently, so the slider can fall back to the other artwork.
+  const [failedIds, setFailedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const markFailed = useCallback((fileId: string | null) => {
+    if (!fileId) return;
+    setFailedIds((prev) => (prev.has(fileId) ? prev : new Set(prev).add(fileId)));
+  }, []);
 
   // NOTE: the track transform is purely percentage-based
   // (`translate3d(calc(-index * 100% + dragOffsetPx px))`) and resolves against
@@ -82,10 +194,6 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
 
   const nextSlide = useCallback(() => {
     goToSlide(activeIndex + 1);
-  }, [activeIndex, goToSlide]);
-
-  const prevSlide = useCallback(() => {
-    goToSlide(activeIndex - 1);
   }, [activeIndex, goToSlide]);
 
   // Auto-play with pause on hover/touch
@@ -173,97 +281,6 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
     handleDragEnd();
   }, [handleDragEnd]);
 
-  const current = slides[activeIndex];
-  const desktopId = current.desktopFileId || null;
-  const mobileId = current.mobileFileId || null;
-  const desktopUrl = desktopId ? `/api/media/${desktopId}` : null;
-  const mobileUrl = mobileId ? `/api/media/${mobileId}` : null;
-  const primaryId = desktopId ?? mobileId;
-  const primaryUrl = desktopUrl ?? mobileUrl;
-  const mobileActive = Boolean(mobileUrl && primaryUrl && failedId !== mobileId);
-  const activeId = mobileActive ? mobileId : primaryId;
-  const activeUrl = mobileActive ? mobileUrl : primaryUrl;
-  const showImage = Boolean(activeUrl) && failedId !== activeId;
-
-  // Overlay policy (graphic banners stay untouched):
-  const hasText = Boolean(current.title?.trim() || current.description?.trim());
-  const overlayOn = current.showOverlay === true && hasText;
-  const ctaLabel = current.ctaText?.trim() ?? "";
-  const linkHref = current.link?.trim() || null;
-  const showCta = overlayOn && ctaLabel.length > 0 && linkHref !== null;
-  const wrapInLink = !overlayOn && linkHref !== null;
-
-  // Below-image bar: show if caption/buttonText exist, or fall back to title for text
-  const captionText = current.caption?.trim() ?? current.title?.trim() ?? "";
-  const buttonText = current.buttonText?.trim() ?? "";
-  const showBelowBar = captionText.length > 0 || buttonText.length > 0;
-
-  function handleImageError(event: React.SyntheticEvent<HTMLImageElement>) {
-    const el = event.currentTarget;
-    const url = el.currentSrc || el.src || "";
-    const key = url.split("/").pop();
-    setFailedId(key || primaryId);
-  }
-
-  const media = (
-    <picture>
-      {mobileActive && mobileUrl ? (
-        <source media="(max-width: 767px)" srcSet={mobileUrl} />
-      ) : null}
-      <img
-        src={primaryUrl ?? undefined}
-        alt={current.title || "بنر موبوتک"}
-        loading="eager"
-        fetchPriority="high"
-        decoding="async"
-        onError={handleImageError}
-        className="block w-full h-auto select-none pointer-events-none"
-      />
-    </picture>
-  );
-
-  const frame = showImage && primaryUrl ? (
-    <div className="relative w-full overflow-hidden bg-black rounded-xl md:rounded-3xl">
-      {media}
-    </div>
-  ) : (
-    <div className="relative w-full min-h-[180px] sm:min-h-[260px] md:min-h-[380px] overflow-hidden bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900 rounded-xl md:rounded-3xl" />
-  );
-
-  // Below-image caption & CTA bar
-  const belowBar = showBelowBar ? (
-    <div className="border-t border-neutral-800/80 bg-neutral-950/95 px-4 py-3.5 md:px-6 md:py-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {captionText && (
-          <div className="text-right flex-1">
-            <p className="text-sm md:text-base font-medium text-neutral-100 leading-snug">{captionText}</p>
-          </div>
-        )}
-        {buttonText && linkHref && (
-          <div className="shrink-0">
-            {linkHref.startsWith("http://") || linkHref.startsWith("https://") ? (
-              <a
-                href={linkHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-bold text-black hover:bg-yellow-300 transition shrink-0"
-              >
-                {buttonText}
-              </a>
-            ) : (
-              <Link
-                href={linkHref}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-bold text-black hover:bg-yellow-300 transition shrink-0"
-              >
-                {buttonText}
-              </Link>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-  ) : null;
-
   return (
     <section className="relative w-full mx-auto max-w-6xl px-0 sm:px-6 lg:px-8">
       <div
@@ -300,36 +317,78 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
               const slideMobileId = slide.mobileFileId || null;
               const slideDesktopUrl = slideDesktopId ? `/api/media/${slideDesktopId}` : null;
               const slideMobileUrl = slideMobileId ? `/api/media/${slideMobileId}` : null;
-              const slidePrimaryId = slideDesktopId ?? slideMobileId;
-              const slidePrimaryUrl = slideDesktopUrl ?? slideMobileUrl;
-              const slideMobileActive = Boolean(slideMobileUrl && slidePrimaryUrl && failedId !== slideMobileId);
-              const slideActiveUrl = slideMobileActive ? slideMobileUrl : slidePrimaryUrl;
-              const slideShowImage = Boolean(slideActiveUrl) && failedId !== slidePrimaryId;
 
-              const slideMedia = (
-                <picture key={slide.id}>
-                  {slideMobileActive && slideMobileUrl ? (
-                    <source media="(max-width: 767px)" srcSet={slideMobileUrl} />
-                  ) : null}
-                  <img
-                    src={slidePrimaryUrl ?? undefined}
-                    alt={slide.title || `بنر ${index + 1}`}
-                    loading={index === 0 ? "eager" : "lazy"}
-                    fetchPriority={index === 0 ? "high" : "auto"}
-                    decoding="async"
-                    draggable={false}
-                    onError={handleImageError}
-                    className="block w-full h-auto select-none pointer-events-none"
-                  />
-                </picture>
+              // Artwork rendered on each viewport: the matching variant first,
+              // the other one as fallback when it is missing or failed to load.
+              const mobileArtwork = pickArtwork(
+                {
+                  url: slideMobileUrl,
+                  fileId: slideMobileId,
+                  width: slide.mobileWidth,
+                  height: slide.mobileHeight,
+                  slotAspect: MOBILE_SLOT_ASPECT,
+                },
+                {
+                  url: slideDesktopUrl,
+                  fileId: slideDesktopId,
+                  width: slide.desktopWidth,
+                  height: slide.desktopHeight,
+                  slotAspect: DESKTOP_SLOT_ASPECT,
+                },
+                failedIds,
+              );
+              const desktopArtwork = pickArtwork(
+                {
+                  url: slideDesktopUrl,
+                  fileId: slideDesktopId,
+                  width: slide.desktopWidth,
+                  height: slide.desktopHeight,
+                  slotAspect: DESKTOP_SLOT_ASPECT,
+                },
+                {
+                  url: slideMobileUrl,
+                  fileId: slideMobileId,
+                  width: slide.mobileWidth,
+                  height: slide.mobileHeight,
+                  slotAspect: MOBILE_SLOT_ASPECT,
+                },
+                failedIds,
               );
 
-              const slideFrame = slideShowImage && slidePrimaryUrl ? (
-                <div className="relative w-full overflow-hidden bg-black rounded-xl md:rounded-3xl flex-shrink-0" style={{ width: "100%" }}>
-                  {slideMedia}
+              const slideAlt = slide.title || `بنر ${index + 1}`;
+              const isFirstSlide = index === 0;
+
+              const slideFrame = mobileArtwork && desktopArtwork ? (
+                <div className="relative w-full shrink-0">
+                  {/* Mobile viewport artwork — the LCP image of slide 1 is
+                      preloaded/everything else lazy-loads. */}
+                  <SlideArtwork
+                    className="md:hidden"
+                    src={mobileArtwork.url}
+                    alt={slideAlt}
+                    width={mobileArtwork.width}
+                    height={mobileArtwork.height}
+                    slotAspect={mobileArtwork.slotAspect}
+                    sizes={HERO_SIZES}
+                    eager={isFirstSlide}
+                    onFailed={() => markFailed(mobileArtwork.fileId)}
+                  />
+                  {/* Desktop viewport artwork — hidden on mobile, so it never
+                      contributes bytes to the mobile payload. */}
+                  <SlideArtwork
+                    className="hidden md:block"
+                    src={desktopArtwork.url}
+                    alt={slideAlt}
+                    width={desktopArtwork.width}
+                    height={desktopArtwork.height}
+                    slotAspect={desktopArtwork.slotAspect}
+                    sizes={HERO_SIZES}
+                    eager={false}
+                    onFailed={() => markFailed(desktopArtwork.fileId)}
+                  />
                 </div>
               ) : (
-                <div className="relative w-full min-h-[180px] sm:min-h-[260px] md:min-h-[380px] overflow-hidden bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900 rounded-xl md:rounded-3xl flex-shrink-0" style={{ width: "100%" }} />
+                <div className="relative w-full min-h-[180px] sm:min-h-[260px] md:min-h-[380px] overflow-hidden bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900 rounded-xl md:rounded-3xl shrink-0" />
               );
 
               // Overlay for this slide (if enabled)
@@ -384,7 +443,7 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
                             {slideShowCta && (
                               <Link
                                 href={slideLinkHref ?? "/products"}
-                                className="inline-flex items-center gap-2 px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg text-sm transition-colors pointer-events-auto"
+                                className="inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg text-sm transition-colors pointer-events-auto"
                               >
                                 {slideCtaLabel}
                               </Link>
@@ -416,14 +475,14 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
                                 href={slideLinkHref}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-bold text-black hover:bg-yellow-300 transition shrink-0"
+                                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-bold text-black hover:bg-yellow-300 transition shrink-0"
                               >
                                 {slideButtonText}
                               </a>
                             ) : (
                               <Link
                                 href={slideLinkHref}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-bold text-black hover:bg-yellow-300 transition shrink-0"
+                                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-bold text-black hover:bg-yellow-300 transition shrink-0"
                               >
                                 {slideButtonText}
                               </Link>
@@ -440,17 +499,24 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
         </div>
 
         {/* Pagination dots — cleanly below the card, LTR order = slide order
-            (dot 1 → slide 0 on the left, dot 2 → slide 1, …) */}
+            (dot 1 → slide 0 on the left, dot 2 → slide 1, …). Each dot keeps
+            its sleek 6–10px visual while the button carries a 44×44px touch
+            target for mobile (WCAG 2.5.8 / Lighthouse target-size). */}
         {slides.length > 1 && (
-          <div dir="ltr" className="mt-3 flex items-center justify-center gap-1.5 sm:gap-2">
+          <div dir="ltr" className="mt-1 flex flex-wrap items-center justify-center">
             {slides.map((_, idx) => (
               <button
                 key={idx}
                 type="button"
                 onClick={() => goToSlide(idx)}
-                className={`w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full transition-colors ${activeIndex === idx ? "bg-yellow-400" : "bg-white/60"}`}
+                className="flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400"
                 aria-label={`اسلاید ${idx + 1}`}
-              />
+                aria-current={activeIndex === idx ? "true" : undefined}
+              >
+                <span
+                  className={`block w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full transition-colors ${activeIndex === idx ? "bg-yellow-400" : "bg-white/60"}`}
+                />
+              </button>
             ))}
           </div>
         )}

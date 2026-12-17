@@ -1,10 +1,11 @@
-"use client";
-
-import { useRef } from "react";
-import Link from "next/link";
-
 /**
  * HorizontalSlider — sleek RTL-friendly horizontal scroll carousel.
+ *
+ * SERVER COMPONENT on purpose: the track (items, links, images) is fully
+ * server-rendered and streamed in the initial HTML/RSC payload — it is
+ * never hydrated on the client. Only the navigation arrows are a tiny
+ * client island (`SliderArrows`), which keeps main-thread hydration work
+ * (and therefore Lighthouse TBT) low.
  *
  * Features:
  * - Smooth horizontal scrolling with CSS scroll-snap (snap-mandatory)
@@ -14,19 +15,45 @@ import Link from "next/link";
  * - Every item wraps in a Next.js `<Link>` when an `href` is provided
  * - `className` merge allows further styling overrides
  */
+import Link from "next/link";
+import SliderArrows from "@/components/store/SliderArrows";
+
 interface HorizontalSliderProps {
   /** Array of items to display. Each item: { key, children, href? } */
   items: React.ReactNode[];
   /** Optional section title displayed above the slider */
   title?: string;
-  /** Optional callback when user clicks a navigation arrow */
-  onNavChange?: (direction: "prev" | "next") => void;
   /** Optional href for each item. If provided, each item wraps in a <Link>. */
   itemHrefs?: string[];
   /** Optional className string to append to the root slider container */
   className?: string;
   /** Render custom content per item — receives index and returns ReactNode */
   renderItem?: (index: number) => React.ReactNode;
+}
+
+/**
+ * Module-level counter used only when a slider has no `title`: ids must be
+ * unique within a single rendered document, and server components are never
+ * re-executed on the client (their output ships in the RSC payload), so a
+ * monotonic counter cannot cause a hydration mismatch.
+ */
+let untitledSliderCounter = 0;
+
+/**
+ * Stable DOM id for the scrollable track — derived from the Persian title
+ * (letters/digits kept, everything else collapsed to `-`) so identical
+ * titles on one page still get distinct ids via the fallback counter.
+ */
+function buildSliderId(title?: string): string {
+  const trimmed = title?.trim();
+  if (trimmed) {
+    const slug = trimmed
+      .replace(/[^\p{L}\p{N}]+/gu, "-")
+      .replace(/^-+|-+$/g, "");
+    if (slug) return `slider-${slug}`;
+  }
+  untitledSliderCounter += 1;
+  return `slider-${untitledSliderCounter}`;
 }
 
 /**
@@ -55,91 +82,43 @@ function ItemWrapper({
 export default function HorizontalSlider({
   items,
   title,
-  onNavChange,
   itemHrefs,
   className: appendedClassName,
   renderItem,
 }: HorizontalSliderProps) {
-  const sliderRef = useRef<HTMLDivElement>(null);
-
-  const scroll = (direction: "prev" | "next") => {
-    if (!sliderRef.current) return;
-    const container = sliderRef.current;
-    const scrollAmount = direction === "next" ? 300 : -300;
-    container.scrollBy({ left: scrollAmount, behavior: "smooth" });
-    onNavChange?.(direction);
-  };
+  const sliderId = buildSliderId(title);
 
   return (
-    <div className="space-y-4 relative">
+    <div className="space-y-4">
       {/* Section title */}
       {title && (
         <h2 className="text-lg font-bold text-neutral-100 px-4 sm:px-6">{title}</h2>
       )}
 
-      <div
-        ref={sliderRef}
-        className={`relative flex flex-nowrap overflow-x-auto snap-x snap-mandatory scroll-smooth gap-3.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${appendedClassName ?? ""}`}
-      >
-        {items.map((child, index) => {
-          const href = itemHrefs?.[index];
-          const item = renderItem ? renderItem(index) : child;
-          return (
-            <ItemWrapper key={index} index={index} href={href}>
-              {item}
-            </ItemWrapper>
-          );
-        })}
+      <div className="relative">
+        <div
+          id={sliderId}
+          className={`relative flex flex-nowrap overflow-x-auto snap-x snap-mandatory scroll-smooth gap-3.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${appendedClassName ?? ""}`}
+        >
+          {items.map((child, index) => {
+            const href = itemHrefs?.[index];
+            const item = renderItem ? renderItem(index) : child;
+            return (
+              <ItemWrapper key={index} index={index} href={href}>
+                {item}
+              </ItemWrapper>
+            );
+          })}
 
-        {/* Optional: invisible scroll buttons area for mouse wheel precision */}
-        <div className="absolute top-0 left-0 right-0 bottom-0 pointer-events-none" />
-      </div>
-
-      {/* Navigation arrows - only show when there's enough content to scroll */}
-      {items.length > 1 && (
-        <div className="absolute top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-neutral-900/50 border border-neutral-800 hover:bg-yellow-400/60 hover:text-neutral-950 transition-all flex items-center justify-center pointer-events-xs z-10">
-          {items.length > 3 && (
-            <>
-              <button
-                type="button"
-                onClick={() => scroll("prev")}
-                className="hidden sm:block absolute left-2 top-1/2 -translate-y-1/2"
-                aria-label="اسلاید قبلی"
-              >
-                <svg
-                  className="w-6 h-6 text-neutral-400"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M15 18l-4-4L3 10m14 0l4-4L21 10M1 6l4 4 1.41 1.41" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                onClick={() => scroll("next")}
-                className="hidden sm:block absolute right-2 top-1/2 -translate-y-1/2"
-                aria-label="اسلاید بعدی"
-              >
-                <svg
-                  className="w-6 h-6 text-neutral-400"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M9 18l4-4L21 10M9 6l4 4 1.41-1.41" />
-                </svg>
-              </button>
-            </>
-          )}
+          {/* Optional: invisible scroll buttons area for mouse wheel precision */}
+          <div className="absolute top-0 left-0 right-0 bottom-0 pointer-events-none" />
         </div>
-      )}
+
+        {/* Navigation arrows — two independent 44×44px circles at the slider
+            edges (WCAG target size), hidden on mobile where users swipe.
+            Rendered by the only client island of this component. */}
+        <SliderArrows targetId={sliderId} count={items.length} />
+      </div>
     </div>
   );
 }

@@ -6,6 +6,18 @@ const nextConfig: NextConfig = {
   partialPrefetching: false,
   /* Do not advertise the framework in the `X-Powered-By` response header. */
   poweredByHeader: false,
+  /**
+   * Image optimization (mobile payload fix).
+   *
+   * The storefront renders Telegram-backed media through `/api/media/[fileId]`
+   * (same-origin, so no `remotePatterns` entry is needed). Optimized variants
+   * are served as AVIF/WebP and kept for a full year, matching the immutable
+   * `Cache-Control` the media proxy already sets on the originals.
+   */
+  images: {
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 31536000,
+  },
   async headers() {
     return [
       {

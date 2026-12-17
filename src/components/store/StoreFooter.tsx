@@ -9,8 +9,73 @@
  * All store info read dynamically from SiteSetting + ContactChannel props.
  */
 import Link from "next/link";
+import Image from "next/image";
 
 import { parsePhoneNumbers } from "@/lib/contact-template";
+
+/** Intrinsic size of the bundled fallback logo (`public/brand/logo-full.jpg`). */
+const LOGO_WIDTH = 3584;
+const LOGO_HEIGHT = 1184;
+
+/** Persian names for the admin-configurable social link keys. */
+const SOCIAL_LABELS: Record<string, string> = {
+  whatsapp: "واتس‌اپ",
+  telegram: "تلگرام",
+  instagram: "اینستاگرام",
+  eitaa: "ایتا",
+  bale: "بله",
+  rubika: "روبیکا",
+  aparat: "آپارات",
+  youtube: "یوتیوب",
+  linkedin: "لینکدین",
+  twitter: "ایکس (توییتر)",
+  facebook: "فیسبوک",
+  website: "وب‌سایت",
+};
+
+/** Persian fallback names for the contact-channel types. */
+const CHANNEL_LABELS: Record<string, string> = {
+  WHATSAPP: "واتس‌اپ",
+  TELEGRAM: "تلگرام",
+  INSTAGRAM: "اینستاگرام",
+  EITAA: "ایتا",
+  BALE: "بله",
+  RUBIKA: "روبیکا",
+  PHONE: "تماس تلفنی",
+  OTHER: "شبکه اجتماعی",
+};
+
+/**
+ * 44×44px tap target around the sleek 32px icon box — the visual stays
+ * compact while the hit area meets WCAG 2.5.8 / mobile tap-size rules.
+ * Icon-only links always carry a Persian `aria-label` (discernible name).
+ */
+function IconLink({
+  href,
+  label,
+  external = false,
+  children,
+}: {
+  href: string;
+  label: string;
+  external?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      aria-label={label}
+      title={label}
+      target={external ? "_blank" : undefined}
+      rel={external ? "noopener noreferrer" : undefined}
+      className="group flex h-11 w-11 items-center justify-center rounded-lg text-neutral-300 hover:text-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400"
+    >
+      <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-700 bg-neutral-800 transition-colors group-hover:border-yellow-400">
+        {children}
+      </span>
+    </a>
+  );
+}
 
 interface StoreFooterProps {
   shell: {
@@ -23,6 +88,9 @@ interface StoreFooterProps {
     shopName: string;
     logoFileId: string | null;
     logoStorageProvider: string;
+    /** Intrinsic pixel size of the logo (explicit width/height → no CLS). */
+    logoWidth: number | null;
+    logoHeight: number | null;
   };
   footerChannels: {
     id: string;
@@ -113,18 +181,28 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
               aria-label="موبوتک - فروشگاه موبایل و لوازم جانبی"
             >
               {shell.logoFileId ? (
-                <img
+                <Image
                   src={`/api/media/${shell.logoFileId}`}
                   alt="موبوتک - فروشگاه موبایل و لوازم جانبی"
+                  width={shell.logoWidth ?? LOGO_WIDTH}
+                  height={shell.logoHeight ?? LOGO_HEIGHT}
+                  quality={75}
+                  loading="lazy"
+                  sizes="(max-width: 640px) 140px, 160px"
                   className="h-11 sm:h-12 w-auto object-contain"
-                  style={{ mixBlendMode: 'lighten' as const, filter: 'contrast(1.1)' as const }}
+                  style={{ mixBlendMode: "lighten", filter: "contrast(1.1)" }}
                 />
               ) : (
-                <img
+                <Image
                   src="/brand/logo-full.jpg"
                   alt="موبوتک - فروشگاه موبایل و لوازم جانبی"
+                  width={LOGO_WIDTH}
+                  height={LOGO_HEIGHT}
+                  quality={75}
+                  loading="lazy"
+                  sizes="(max-width: 640px) 140px, 160px"
                   className="h-11 sm:h-12 w-auto object-contain"
-                  style={{ mixBlendMode: 'lighten' as const, filter: 'contrast(1.1)' as const }}
+                  style={{ mixBlendMode: "lighten", filter: "contrast(1.1)" }}
                 />
               )}
             </Link>
@@ -138,16 +216,12 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
                 // Never render an undefined component: unknown keys fall back
                 // to the generic link glyph (the URL is still clickable).
                 const Icon = ICON_MAP[key.toUpperCase()] ?? ICON_MAP.LINK;
+                const label =
+                  SOCIAL_LABELS[key.toLowerCase()] ?? `شبکه اجتماعی ${key}`;
                 return (
-                  <a
-                    key={key}
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-8 h-8 rounded-lg bg-neutral-800 border border-neutral-700 flex items-center justify-center text-neutral-300 hover:text-yellow-400 hover:border-yellow-400 transition-colors"
-                  >
+                  <IconLink key={key} href={url} label={label} external>
                     <Icon />
-                  </a>
+                  </IconLink>
                 );
               })}
               {contactChannels.map((channel) => {
@@ -158,14 +232,19 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
                   channel.type === "BALE" ? ICON_MAP.BALE :
                   channel.type === "RUBIKA" ? ICON_MAP.RUBIKA :
                   channel.type === "PHONE" ? ICON_MAP.PHONE : ICON_MAP.TELEGRAM;
+                const label =
+                  channel.name ||
+                  CHANNEL_LABELS[channel.type] ||
+                  "کانال ارتباطی";
                 return (
-                  <a
+                  <IconLink
                     key={channel.id}
                     href={link}
-                    className="w-8 h-8 rounded-lg bg-neutral-800 border border-neutral-700 flex items-center justify-center text-neutral-300 hover:text-yellow-400 hover:border-yellow-400 transition-colors"
+                    label={label}
+                    external={!link.startsWith("tel:") && !link.startsWith("mailto:")}
                   >
                     <Icon />
-                  </a>
+                  </IconLink>
                 );
               })}
             </div>
@@ -175,19 +254,19 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
           <div>
             <h3 className="text-sm font-semibold text-neutral-200 mb-4">راهنمای خرید</h3>
             <ul className="space-y-3">
-              <li><Link href="/products" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">جستجو و خرید محصول</Link></li>
-              <li><Link href="/products" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">دسته‌بندی کالاها</Link></li>
-              <li><Link href="/blog" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">مقالات و راهنما</Link></li>
-              <li><Link href="/faq" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">سوالات متداول</Link></li>
+              <li><Link href="/products" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">جستجو و خرید محصول</Link></li>
+              <li><Link href="/products" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">دسته‌بندی کالاها</Link></li>
+              <li><Link href="/blog" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">مقالات و راهنما</Link></li>
+              <li><Link href="/faq" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">سوالات متداول</Link></li>
             </ul>
           </div>
           <div>
             <h3 className="text-sm font-semibold text-neutral-200 mb-4">موبوتک</h3>
             <ul className="space-y-3">
-              <li><Link href="/pages/about-us" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">درباره ما</Link></li>
-              <li><Link href="/pages/terms" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">قوانین و مقررات</Link></li>
-              <li><Link href="/pages/privacy" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">حریم خصوصی</Link></li>
-              <li><Link href="/pages/warranty" className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">شرایط ضمانت</Link></li>
+              <li><Link href="/pages/about-us" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">درباره ما</Link></li>
+              <li><Link href="/pages/terms" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">قوانین و مقررات</Link></li>
+              <li><Link href="/pages/privacy" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">حریم خصوصی</Link></li>
+              <li><Link href="/pages/warranty" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">شرایط ضمانت</Link></li>
             </ul>
           </div>
 
@@ -211,7 +290,7 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
                         <a
                           href={`tel:${phone}`}
                           dir="ltr"
-                          className="inline-block w-fit text-right text-sm text-neutral-400 hover:text-yellow-400 transition-colors"
+                          className="inline-flex min-h-[44px] items-center w-fit text-right text-sm text-neutral-400 hover:text-yellow-400 transition-colors"
                         >
                           {phone}
                         </a>
@@ -221,7 +300,7 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
                   const displayText = channel.name || channel.phoneNumber || channel.identifier || channel.type;
                   return (
                     <li key={channel.id} className="flex items-start gap-2">
-                      <a href={link} className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors">
+                      <a href={link} className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">
                         {displayText}
                       </a>
                     </li>
@@ -236,7 +315,7 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
                     key={phone}
                     href={`tel:${phone}`}
                     dir="ltr"
-                    className="inline-block w-fit text-right text-sm text-neutral-400 hover:text-yellow-400 transition-colors"
+                    className="inline-flex min-h-[44px] items-center w-fit text-right text-sm text-neutral-400 hover:text-yellow-400 transition-colors"
                   >
                     {phone}
                   </a>
@@ -245,7 +324,7 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
             )}
             {shell.footerContactEmail && (
               <div className="mt-2 flex items-start gap-2">
-                <a href={`mailto:${shell.footerContactEmail}`} className="text-sm text-neutral-400 hover:text-yellow-400 transition-colors dir-ltr">
+                <a href={`mailto:${shell.footerContactEmail}`} className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors dir-ltr">
                   {shell.footerContactEmail}
                 </a>
               </div>
@@ -256,7 +335,7 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
 
       {/* Copyright */}
       <div className="border-t border-neutral-800 bg-neutral-900 px-6 py-4 md:px-8">
-        <div className="max-w-7xl mx-auto text-center text-xs text-neutral-500">
+        <div className="max-w-7xl mx-auto text-center text-xs text-neutral-400">
           {shell.footerCopyrightText.replace("۱۴۰۵", currentYear)}
         </div>
       </div>

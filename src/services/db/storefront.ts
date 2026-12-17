@@ -37,6 +37,9 @@ export interface SiteSettingShell {
   siteTagline: string;
   logoFileId: string | null;
   logoStorageProvider: string;
+  /** Intrinsic pixel size of the header/footer logo (null when unknown). */
+  logoWidth: number | null;
+  logoHeight: number | null;
   faviconFileId: string | null;
   faviconStorageProvider: string;
   headerSticky: boolean;
@@ -142,6 +145,15 @@ export interface BannerDto {
   caption: string | null;
   /// Optional label of the gold CTA button in that below-image bar.
   buttonText: string | null;
+  /**
+   * Intrinsic pixel sizes of the two artworks (from `MediaAsset`, when the
+   * row exists). The hero slider uses them to reserve the exact rendered
+   * height before the image loads → zero CLS, zero cropping.
+   */
+  desktopWidth: number | null;
+  desktopHeight: number | null;
+  mobileWidth: number | null;
+  mobileHeight: number | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -165,6 +177,35 @@ function toJsonObject(value: unknown): Record<string, unknown> {
 
 function mediaFileId(value: unknown): string | null {
   return typeof value === "string" ? value : null;
+}
+
+/**
+ * Intrinsic pixel size of a media file (`MediaAsset.width/height`) keyed by
+ * `fileId`. Files without a Media Library row simply produce no entry — the
+ * caller then falls back to its own canonical aspect ratio, so the layout
+ * stays shift-free either way.
+ */
+async function lookupMediaSizes(
+  prisma: ReturnType<typeof getPrisma>,
+  fileIds: Array<string | null>,
+): Promise<Map<string, { width: number; height: number }>> {
+  const ids = [
+    ...new Set(fileIds.filter((id): id is string => typeof id === "string" && id.length > 0)),
+  ];
+  const sizes = new Map<string, { width: number; height: number }>();
+  if (ids.length === 0) return sizes;
+
+  const rows = await prisma.mediaAsset.findMany({
+    where: { fileId: { in: ids } },
+    select: { fileId: true, width: true, height: true },
+  });
+
+  for (const row of rows) {
+    if (row.width && row.height && row.width > 0 && row.height > 0) {
+      sizes.set(row.fileId, { width: row.width, height: row.height });
+    }
+  }
+  return sizes;
 }
 
 // ---------------------------------------------------------------------------
@@ -209,6 +250,17 @@ export async function getStorefrontShellData(): Promise<SiteSettingShell> {
   const appFooter = toJsonObject(appearanceFooter?.publishedValue);
   const appHome = toJsonObject(appearanceHomepage?.publishedValue);
 
+  // Intrinsic logo size (only queried when a dynamic logo is configured) —
+  // lets the header/footer render the logo with explicit width/height so it
+  // never shifts the layout while loading.
+  const logoFileId = mediaFileId(appGen.logoFileId);
+  const logoMeta = logoFileId
+    ? await prisma.mediaAsset.findUnique({
+        where: { fileId: logoFileId },
+        select: { width: true, height: true },
+      })
+    : null;
+
   return {
     shopName: toString(sysGen.shopName, "موبوتک"),
     domain: toString(sysGen.domain, "mobotec.ir"),
@@ -217,8 +269,10 @@ export async function getStorefrontShellData(): Promise<SiteSettingShell> {
     maintenanceMode: toBoolean(sysTech.maintenanceMode, false),
     siteName: toString(appGen.siteName, "موبوتک"),
     siteTagline: toString(appGen.siteTagline, ""),
-    logoFileId: mediaFileId(appGen.logoFileId),
+    logoFileId,
     logoStorageProvider: toString(appGen.logoStorageProvider, "telegram"),
+    logoWidth: logoMeta?.width ?? null,
+    logoHeight: logoMeta?.height ?? null,
     faviconFileId: mediaFileId(appGen.faviconFileId),
     faviconStorageProvider: toString(appGen.faviconStorageProvider, "telegram"),
     headerSticky: toBoolean(appHeader.isSticky, true),
@@ -581,20 +635,36 @@ async function getActiveBanners(): Promise<BannerDto[]> {
     },
   });
 
-  return rows.map((r) => ({
-    id: r.id,
-    title: r.title,
-    description: r.description,
-    desktopFileId: mediaFileId(r.desktopFileId),
-    desktopStorageProvider: r.storageProvider,
-    mobileFileId: mediaFileId(r.mobileFileId),
-    mobileStorageProvider: r.storageProvider,
-    link: r.link,
-    sortOrder: r.sortOrder,
-    isActive: r.isActive,
-    showOverlay: r.showOverlay,
-    ctaText: r.ctaText,
-    caption: r.caption,
-    buttonText: r.buttonText,
-  }));
+  // Intrinsic sizes of both artworks (best effort — rows uploaded outside the
+  // Media Library simply have no entry and fall back to the canonical slot).
+  const sizes = await lookupMediaSizes(
+    prisma,
+    rows.flatMap((r) => [r.desktopFileId, r.mobileFileId]),
+  );
+
+  return rows.map((r) => {
+    const desktopSize = r.desktopFileId ? sizes.get(r.desktopFileId) : undefined;
+    const mobileSize = r.mobileFileId ? sizes.get(r.mobileFileId) : undefined;
+
+    return {
+      id: r.id,
+      title: r.title,
+      description: r.description,
+      desktopFileId: mediaFileId(r.desktopFileId),
+      desktopStorageProvider: r.storageProvider,
+      mobileFileId: mediaFileId(r.mobileFileId),
+      mobileStorageProvider: r.storageProvider,
+      link: r.link,
+      sortOrder: r.sortOrder,
+      isActive: r.isActive,
+      showOverlay: r.showOverlay,
+      ctaText: r.ctaText,
+      caption: r.caption,
+      buttonText: r.buttonText,
+      desktopWidth: desktopSize?.width ?? null,
+      desktopHeight: desktopSize?.height ?? null,
+      mobileWidth: mobileSize?.width ?? null,
+      mobileHeight: mobileSize?.height ?? null,
+    };
+  });
 }

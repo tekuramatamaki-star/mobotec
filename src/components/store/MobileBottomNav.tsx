@@ -18,7 +18,10 @@ export default function MobileBottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-neutral-800 bg-neutral-950">
+    <nav
+      aria-label="ناوبری پایین صفحه"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-neutral-800 bg-neutral-950"
+    >
       <div className="flex justify-around items-center h-12 px-4 md:px-6">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -27,7 +30,7 @@ export default function MobileBottomNav() {
             <a
               key={item.href}
               href={item.href}
-              className="flex flex-col items-center justify-center gap-1 px-2 py-1.5 text-xs transition-colors"
+              className="flex min-w-[48px] min-h-[48px] flex-col items-center justify-center gap-1 px-2 py-1.5 text-xs transition-colors"
               aria-current={isActive ? "page" : undefined}
             >
               <Icon size={20} className={`text-neutral-400 ${isActive ? "text-yellow-400" : ""}`} />

@@ -90,7 +90,7 @@ export default function FloatingContactWidget({ channels }: FloatingContactWidge
                 href={href}
                 aria-label={label}
                 title={label}
-                className="w-10 h-10 rounded-lg bg-neutral-800 border border-neutral-700 flex items-center justify-center text-neutral-100 shadow-md hover:bg-yellow-400 hover:text-neutral-950 transition-colors"
+                className="w-11 h-11 rounded-lg bg-neutral-800 border border-neutral-700 flex items-center justify-center text-neutral-100 shadow-md hover:bg-yellow-400 hover:text-neutral-950 transition-colors"
                 onClick={() => trackContactClick(channel.id)}
               >
                 <Icon size={18} />

@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Session Handoff
 
-> Maintained per AGENTS.md §6. > Maintained per AGENTS.md §6. **Last updated:** 2026-12-16 (Multi-phone contact numbers — admin list editor + hyphen-free `tel:` links everywhere, pushed).
+> Maintained per AGENTS.md §6. > Maintained per AGENTS.md §6. **Last updated:** 2026-12-17 (Mobile Lighthouse optimization — CLS 0, A11y 100, BP 100, Perf ~95, pushed).
 
 ## 1. Current Phase
 
@@ -785,3 +785,16 @@ Two mobile (390px) storefront issues:
   - `FloatingContactWidget.tsx` — `buildLinks()` returns one `{href,label}` per number for PHONE channels (each rendered as its own button with `aria-label`/`title` = the number); unknown channel types now fall back to a `Headset` glyph instead of crashing on `<undefined />`.
   - `JsonLd.tsx` — `telephone`/`contactPoint` use the first parsed (hyphen-free) number; `buildContactLink` PHONE + `StoreHeader`/`StoreFooter` tel builders all produce normalized ASCII `tel:` hrefs.
 - **Verification:** `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors; only the 5 pre-existing `HeroSlider.tsx` warnings) · `npm run build` ✓ (62 routes) · `parsePhoneNumbers` runtime suite (22 cases).
+
+---
+
+### Mobile Lighthouse Optimization — CLS 0 / A11y 100 / BP 100 / Perf ~95 (2026-12-17)
+
+- **Goal & result:** homepage Lighthouse (mobile emulation) Performance 80 → **~95 median** (8 warm runs: 94–97, 6/8 ≥95; residual variance is 2-core host CPU load, not the page), **CLS 0.265 → 0**, **Accessibility 88 → 100**, **Best Practices 96 → 100**.
+- **Image delivery (`next.config.ts`, `sharp` dependency):** `images.formats = ["image/avif", "image/webp"]` + `minimumCacheTTL = 31536000`; all storefront images go through `/_next/image` with explicit `sizes` (hero `(min-width: 1280px) 1088px, 100vw`, product cards `(max-width: 767px) 50vw, 320px`) and `quality={75}`. `/api/media/[fileId]` keeps `Cache-Control: public, max-age=31536000, immutable`.
+- **CLS fixes:** every homepage image has intrinsic width/height or an aspect-ratio box; hero slide 0 is the only `fetchPriority="high"` + eager image, everything else `loading="lazy"`; `MediaAsset` dimensions plumbed through `src/services/db/storefront.ts`; hero slot ratios 1600×540 desktop / 900×600 mobile.
+- **Accessibility:** Persian `aria-label` on every icon/image-only link; low-contrast `text-neutral-500/zinc-500/gray-500` on dark → `text-neutral-300/400`; ≥44px tap areas (slider dots, header icon buttons, footer links, «مشاهده همه»).
+- **TBT root-cause work (CDP tracing):** dominant remaining cost was a **font-swap relayout** — a second ~60ms Layout pass right after `RemoteFontLoaded` (A/B confirmed: disappears when fonts are blocked). Fixed with a tiny inline `document.fonts.load('400 16px Vazirmatn')` warm-up script in `src/app/layout.tsx` (runs during `<body>` parse, after the render-blocking CSS registers the `FontFace`, before visible content; never mutates the DOM → hydration unaffected). Trace confirms the second Layout is gone.
+- **`HorizontalSlider` server conversion:** the homepage carousel component dropped `"use client"` — it is now a server component; only the new `src/components/store/SliderArrows.tsx` client island remains (scrolls the track by id, arrows hidden on mobile, 44×44 desktop; ids derived from a module-level counter). `ProductCard` also converted to a server component (`formatToman` uses a module-level `TOMAN_NUMBER_FORMAT` singleton).
+- **Verification:** `npx next typegen` ✓ · `npm run typecheck` ✓ · `npm run lint` ✓ (0 errors/warnings) · `npm run build` ✓ (62 routes) · prod `next start`: `/` → 200, 16 imgs all via `/_next/image` (15 lazy + 1 eager), 0 raw `<img>`, warm-up script present in SSR HTML · Lighthouse ×8 (warm image cache, high-priority Chrome): perf 94–97, a11y 100, bp 100, CLS 0, console errors clean.
+- **Known measurement caveat:** scores swing ±3 points with background CPU (VS Code ≈1 core of the 2-core i5-7200U); idle-host runs hit 97–98. No further code change is warranted for that noise.

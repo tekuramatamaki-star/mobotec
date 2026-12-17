@@ -13,15 +13,20 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Search, Menu, X, Phone, ArrowRight, ChevronDown } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import BackButton from "@/components/store/BackButton";
 import { parsePhoneNumbers } from "@/lib/contact-template";
 
-/** Shared row style for the links inside the mobile drawer. */
+/** Intrinsic size of the bundled fallback logo (`public/brand/logo-full.jpg`). */
+const LOGO_WIDTH = 3584;
+const LOGO_HEIGHT = 1184;
+
+/** Shared row style for the links inside the mobile drawer (44px tap area). */
 const DRAWER_LINK_CLASS =
-  "block rounded-lg px-4 py-2.5 text-lg font-medium text-neutral-100 hover:bg-neutral-800 transition-colors";
+  "flex min-h-[44px] items-center rounded-lg px-4 text-lg font-medium text-neutral-100 hover:bg-neutral-800 transition-colors";
 
 interface StoreHeaderProps {
   shell: {
@@ -30,6 +35,9 @@ interface StoreHeaderProps {
     siteTagline: string;
     logoFileId: string | null;
     logoStorageProvider: string;
+    /** Intrinsic pixel size of the logo (explicit width/height → no CLS). */
+    logoWidth: number | null;
+    logoHeight: number | null;
     headerSticky: boolean;
     headerShowSearch: boolean;
     headerShowContactButton: boolean;
@@ -151,7 +159,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
           }}
           aria-expanded={drawerOpen}
           aria-controls="mobile-drawer"
-          className="md:hidden p-2 rounded-lg text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100 transition-colors"
+          className="md:hidden flex min-h-[44px] min-w-[44px] items-center justify-center p-2 rounded-lg text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100 transition-colors"
           aria-label="فهرست"
         >
           <Menu size={20} />
@@ -167,17 +175,25 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
           aria-label="صفحه اصلی موبوتک"
         >
           {shell.logoFileId ? (
-            <img
+            <Image
               src={`/api/media/${shell.logoFileId}`}
               alt={shell.siteName}
+              width={shell.logoWidth ?? LOGO_WIDTH}
+              height={shell.logoHeight ?? LOGO_HEIGHT}
+              quality={75}
+              sizes="(max-width: 640px) 130px, 145px"
               className="h-10 sm:h-11 w-auto object-contain"
             />
           ) : (
-            <img
+            <Image
               src="/brand/logo-full.jpg"
               alt={shell.siteName}
+              width={LOGO_WIDTH}
+              height={LOGO_HEIGHT}
+              quality={75}
+              sizes="(max-width: 640px) 130px, 145px"
               className="h-10 sm:h-11 w-auto object-contain"
-              style={{ mixBlendMode: 'lighten' as const }}
+              style={{ mixBlendMode: "lighten" }}
             />
           )}
         </Link>
@@ -189,13 +205,14 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
               onSubmit={handleSearchSubmit}
               className="relative"
             >
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" />
+              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="جستجوی گوشی، برند، لوازم جانبی..."
-                className="w-full bg-neutral-900 border border-neutral-700 rounded-full pl-10 pr-4 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 placeholder-neutral-500"
+                aria-label="جستجوی محصولات"
+                className="w-full bg-neutral-900 border border-neutral-700 rounded-full pl-10 pr-4 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 placeholder-neutral-400"
               />
             </form>
           </div>
@@ -221,7 +238,10 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
       </div>
 
       {/* Bottom nav row (desktop) */}
-      <nav className="hidden md:flex items-center justify-center gap-1 border-t border-neutral-800 bg-neutral-900/50 px-6 py-2">
+      <nav
+        aria-label="ناوبری اصلی"
+        className="hidden md:flex items-center justify-center gap-1 border-t border-neutral-800 bg-neutral-900/50 px-6 py-2"
+      >
         <Link
           href="/"
           className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
@@ -329,14 +349,17 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
                 type="button"
                 onClick={closeDrawer}
                 aria-label="بستن"
-                className="p-2 rounded-lg bg-neutral-800 text-neutral-400 hover:text-neutral-100 transition-colors"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center p-2 rounded-lg bg-neutral-800 text-neutral-400 hover:text-neutral-100 transition-colors"
               >
                 <X size={20} />
               </button>
             </div>
 
             {/* Links — every one of them closes the menu via closeDrawer() */}
-            <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1 pb-16">
+            <nav
+              aria-label="لینک‌های ناوبری"
+              className="flex-1 overflow-y-auto px-3 py-4 space-y-1 pb-16"
+            >
               <Link href="/" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
                 خانه
               </Link>
@@ -375,7 +398,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
                           <Link
                             href={`/products?category=${cat.slug}`}
                             onClick={closeDrawer}
-                            className="block rounded-lg px-3 py-2 text-base text-neutral-200 hover:bg-neutral-800 hover:text-neutral-50 transition-colors"
+                            className="flex min-h-[44px] items-center rounded-lg px-3 text-base text-neutral-200 hover:bg-neutral-800 hover:text-neutral-50 transition-colors"
                           >
                             {cat.name}
                           </Link>
@@ -386,7 +409,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
                                   key={child.id}
                                   href={`/products?category=${child.slug}`}
                                   onClick={closeDrawer}
-                                  className="block rounded-lg px-3 py-2 text-sm text-neutral-400 hover:bg-neutral-800 hover:text-neutral-50 transition-colors"
+                                  className="flex min-h-[44px] items-center rounded-lg px-3 text-sm text-neutral-400 hover:bg-neutral-800 hover:text-neutral-50 transition-colors"
                                 >
                                   {child.name}
                                 </Link>
