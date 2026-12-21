@@ -6,10 +6,20 @@
  * Black & Yellow maintenance screen with active contact channels.
  *
  * NOTE: `<html>` and `<body>` are rendered by the root `src/app/layout.tsx`.
- * This layout only wraps children in a `<div>` to avoid hydration mismatch.
+ * This layout wraps children in the persistent storefront shell (header,
+ * footer, mobile bottom nav, floating contact widget) so no internal page can
+ * ever lose site navigation.
  */
-import { getStorefrontShellData } from "@/services/db/storefront";
+import {
+  getStorefrontShellData,
+  getNavCategories,
+  getContactChannelsByLocation,
+} from "@/services/db/storefront";
 import { AnalyticsTracker } from "@/components/store/AnalyticsTracker";
+import { StoreHeader } from "@/components/store/StoreHeader";
+import StoreFooter from "@/components/store/StoreFooter";
+import MobileBottomNav from "@/components/store/MobileBottomNav";
+import FloatingContactWidget from "@/components/store/FloatingContactWidget";
 import Link from "next/link";
 import type { Metadata } from "next";
 
@@ -25,7 +35,11 @@ export const metadata: Metadata = {
 export default async function StoreLayout({
   children,
 }: StoreLayoutProps) {
-  const shell = await getStorefrontShellData();
+  const [shell, navCategories, channels] = await Promise.all([
+    getStorefrontShellData(),
+    getNavCategories(),
+    getContactChannelsByLocation(),
+  ]);
 
   // Maintenance mode overlay
   if (shell.maintenanceMode) {
@@ -61,11 +75,28 @@ export default async function StoreLayout({
     );
   }
 
+  /**
+   * The site chrome (header + footer + mobile/floating navigation) is owned
+   * by this layout so EVERY storefront page — `/products`, `/category/*`,
+   * `/brand/*`, `/blog/*`, `/contact`, `/faq`, `/pages/*` and the 404 page —
+   * keeps full site navigation. The homepage must NOT render it again.
+   *
+   * `pb-14 md:pb-0` reserves room for the fixed mobile bottom nav so the
+   * footer's copyright row is never hidden behind it.
+   */
   return (
-    <div className="flex-1 min-h-dvh flex-col bg-[#0A0A0A] text-neutral-100">
+    <div className="flex-1 min-h-dvh flex-col bg-[#0A0A0A] text-neutral-100 pb-14 md:pb-0">
       {/* Non-blocking analytics (PAGE_VIEW on every route change) */}
       <AnalyticsTracker />
+      <StoreHeader
+        shell={shell}
+        headerChannels={channels.header}
+        navCategories={navCategories}
+      />
       {children}
+      <StoreFooter shell={shell} footerChannels={channels.footer} />
+      <MobileBottomNav />
+      <FloatingContactWidget channels={channels.floating} />
     </div>
   );
 }

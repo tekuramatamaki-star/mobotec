@@ -33,7 +33,7 @@ export default async function FaqPage() {
         }}
       />
 
-      <header className="sticky top-0 z-40 border-b border-neutral-800 bg-[#0A0A0A]/90 backdrop-blur-md">
+      <header className="border-b border-neutral-800 bg-[#0A0A0A]/90 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <nav className="flex items-center gap-1 mb-4 text-sm text-neutral-500">

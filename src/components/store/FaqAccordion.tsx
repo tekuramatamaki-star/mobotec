@@ -112,10 +112,13 @@ export default function FaqAccordion({ faqs }: FaqAccordionProps) {
         )}
       </div>
 
-      {/* Groups */}
+      {/* Groups — «هنوز سوالی ثبت نشده است» when the FAQ list itself is
+          empty; the search-no-match copy only when a query is typed. */}
       {groups.length === 0 ? (
         <div className="text-center py-20 text-neutral-500">
-          سوالی با این عبارت یافت نشد.
+          {search.trim()
+            ? "سوالی با این عبارت یافت نشد."
+            : "هنوز سوالی ثبت نشده است."}
         </div>
       ) : (
         groups.map((group) => (

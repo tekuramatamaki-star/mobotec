@@ -18,6 +18,27 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 31536000,
   },
+  async redirects() {
+    /**
+     * Permanent (301) redirects from the legacy URL scheme to the live
+     * storefront routes. Order matters: Next matches top-down, so the exact
+     * `/content/*` mappings must precede any generic pattern.
+     */
+    return [
+      // Static legacy pages
+      { source: "/about", destination: "/pages/about-us", permanent: true },
+      { source: "/content/about-us", destination: "/pages/about-us", permanent: true },
+      { source: "/content/contact-us", destination: "/contact", permanent: true },
+      { source: "/content/terms", destination: "/pages/terms", permanent: true },
+      { source: "/content/privacy-policy", destination: "/pages/privacy", permanent: true },
+      { source: "/content/shipping-returns", destination: "/pages/warranty", permanent: true },
+      // Collection → canonical collection
+      { source: "/categories/:slug", destination: "/category/:slug", permanent: true },
+      { source: "/brands/:slug", destination: "/brand/:slug", permanent: true },
+      // Article → blog post
+      { source: "/articles/:slug", destination: "/blog/:slug", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

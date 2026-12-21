@@ -12,6 +12,7 @@ import ContentBlockRenderer, {
   parseContentBlocks,
 } from "@/components/store/ContentBlockRenderer";
 import { getPublicPageBySlug } from "@/services/db/storefront-content";
+import { brandTitle } from "@/lib/seo";
 import BackButton from "@/components/store/BackButton";
 
 interface StaticPageProps {
@@ -39,7 +40,7 @@ export async function generateMetadata({
   const seoImage = seoString(page.seo.image);
 
   return {
-    title: `${page.title} | موبوتک`,
+    title: brandTitle(page.title),
     description: seoString(page.seo.description) ?? page.title,
     openGraph: {
       title: page.title,

@@ -11,12 +11,35 @@ import {
   getPublicProducts,
 } from "@/services/db/storefront-catalog";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import ProductCard from "@/components/store/ProductCard";
 import BackButton from "@/components/store/BackButton";
+import { brandTitle } from "@/lib/seo";
 import Link from "next/link";
 
 interface BrandPageProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({
+  params,
+}: BrandPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const brand = await getPublicBrandBySlug(slug);
+
+  if (!brand) {
+    return {
+      title: "برند یافت نشد | موبوتک",
+      description: "برند مورد نظر یافت نشد.",
+    };
+  }
+
+  return {
+    title: brandTitle(`محصولات ${brand.name}`),
+    description:
+      brand.description ||
+      `محصولات ${brand.name} با بهترین قیمت و ارسال سریع از فروشگاه موبوتک.`,
+  };
 }
 
 export default async function BrandPage({
@@ -38,10 +61,10 @@ export default async function BrandPage({
 
   return (
     <div className="flex flex-col h-full bg-[#0A0A0A] text-neutral-50">
-      <header className="sticky top-0 z-40 border-b border-neutral-800 bg-[#0A0A0A]/90 backdrop-blur-md">
+      <header className="border-b border-neutral-800 bg-[#0A0A0A]/90 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <nav className="flex items-center gap-1 mb-4 text-sm text-neutral-500">
+            <nav className="flex items-center gap-1 mb-4 text-sm text-neutral-500" aria-label="مسیر جاری">
               <Link
                 href="/"
                 className="text-neutral-400 hover:text-yellow-400 transition-colors"
@@ -97,8 +120,14 @@ export default async function BrandPage({
                 محصولی یافت نشد
               </h3>
               <p className="text-neutral-500 text-center max-w-md">
-                این برند فعّال‌محصولی در حال حاضر ندارد.
+                این برند در حال حاضر محصول فعالی ندارد.
               </p>
+              <Link
+                href="/products"
+                className="mt-4 inline-flex px-5 py-2 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg transition-colors"
+              >
+                مشاهده همه محصولات
+              </Link>
             </div>
           ) : products.items.map((p) => (
             <ProductCard key={p.id} product={p} />

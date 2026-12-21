@@ -2,11 +2,16 @@
 
 /**
  * StoreHeader — Sticky header matching the reference two-row layout:
- *   Top row: mobile drawer trigger, Mobotech logo, central rounded search bar,
- *            quick contact button(s) from header ContactChannels, BackButton
- *            at the far physical left (end side in RTL; self-hidden on `/`).
+ *   Top row: mobile drawer trigger, Mobotech logo, central rounded search bar
+ *            (desktop), compact search trigger + collapsible search bar
+ *            (mobile), quick contact button(s) from header ContactChannels.
  *   Bottom nav row (desktop): «دسته‌بندی کالاها» dropdown + links
  *   (پیشنهادهای ویژه, محصولات, وبلاگ, سوالات متداول, تماس با ما).
+ *
+ * Every search submits straight to `/products?q=<query>`.
+ * The back arrow is NOT rendered here: each internal page already carries
+ * its own `BackButton` in its breadcrumb/title row, and duplicating it in the
+ * site chrome would show two arrows side by side.
  *
  * Client component for drawer/search state. Receives shell data as props.
  */
@@ -17,7 +22,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
-import BackButton from "@/components/store/BackButton";
 import { parsePhoneNumbers } from "@/lib/contact-template";
 
 /** Intrinsic size of the bundled fallback logo (`public/brand/logo-full.jpg`). */
@@ -67,6 +71,8 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Accordion state for «دسته‌بندی کالاها» inside the mobile drawer.
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
+  // Compact search bar toggle (mobile only — desktop has the inline field).
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const router = useRouter();
   const pathname = usePathname();
@@ -113,9 +119,10 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
 
   const handleSearchSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (searchQuery.trim()) {
-      router.push(`/products?q=${encodeURIComponent(searchQuery.trim())}`);
-    }
+    const query = searchQuery.trim();
+    // Global search always lands on the catalog: /products?q=<query>
+    router.push(query ? `/products?q=${encodeURIComponent(query)}` : "/products");
+    setMobileSearchOpen(false);
   };
 
   const buildContactLink = (channel: {
@@ -232,10 +239,45 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
           </button>
         )}
 
-        {/* Back arrow — far physical left (end side in RTL) of the top bar.
-            Returns null on `/`, so the homepage never shows it. */}
-        <BackButton />
+        {/* Compact search trigger (mobile only) — toggles the search bar
+            right below the top row. Desktop keeps the inline field above. */}
+        {shell.headerShowSearch && (
+          <button
+            type="button"
+            onClick={() => setMobileSearchOpen((open) => !open)}
+            aria-expanded={mobileSearchOpen}
+            aria-controls="mobile-search-bar"
+            aria-label="جستجوی محصولات"
+            className="md:hidden flex min-h-[44px] min-w-[44px] items-center justify-center p-2 rounded-lg text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100 transition-colors"
+          >
+            <Search size={20} />
+          </button>
+        )}
       </div>
+
+      {/* Compact search bar (mobile) — submits to /products?q=<query> */}
+      {shell.headerShowSearch && mobileSearchOpen && (
+        <div
+          id="mobile-search-bar"
+          className="md:hidden border-t border-neutral-800 bg-[#0A0A0A] px-4 py-2.5"
+        >
+          <form onSubmit={handleSearchSubmit} className="relative">
+            <Search
+              size={18}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="جستجوی گوشی، برند، لوازم جانبی..."
+              aria-label="جستجوی محصولات"
+              autoFocus
+              className="w-full bg-neutral-900 border border-neutral-700 rounded-full pl-10 pr-4 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 placeholder-neutral-400"
+            />
+          </form>
+        </div>
+      )}
 
       {/* Bottom nav row (desktop) */}
       <nav
@@ -396,7 +438,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
                       {navCategories.map((cat) => (
                         <div key={cat.id}>
                           <Link
-                            href={`/products?category=${cat.slug}`}
+                            href={`/category/${cat.slug}`}
                             onClick={closeDrawer}
                             className="flex min-h-[44px] items-center rounded-lg px-3 text-base text-neutral-200 hover:bg-neutral-800 hover:text-neutral-50 transition-colors"
                           >
@@ -407,7 +449,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
                               {cat.children.map((child) => (
                                 <Link
                                   key={child.id}
-                                  href={`/products?category=${child.slug}`}
+                                  href={`/category/${child.slug}`}
                                   onClick={closeDrawer}
                                   className="flex min-h-[44px] items-center rounded-lg px-3 text-sm text-neutral-400 hover:bg-neutral-800 hover:text-neutral-50 transition-colors"
                                 >

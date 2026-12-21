@@ -23,6 +23,7 @@ import { getPublicSocialSettings } from "@/services/db/storefront";
 import { collectSocialChannels } from "@/lib/contact-template";
 import { notFound } from "next/navigation";
 import { formatToman } from "@/lib/persian";
+import { brandTitle } from "@/lib/seo";
 import Link from "next/link";
 
 import ProductCard from "@/components/store/ProductCard";
@@ -55,7 +56,7 @@ export async function generateMetadata({
     : "استعلام قیمت";
 
   return {
-    title: `${product.name} | موبوتک`,
+    title: brandTitle(product.name),
     description:
       product.shortDescription ??
       `خرید ${product.name} با قیمت ${priceText} از فروشگاه موبوتک.`,

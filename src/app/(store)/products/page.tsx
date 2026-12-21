@@ -12,8 +12,13 @@
  *   - Persian pagination + clean empty state
  *
  * All data fetched server-side from src/services/db/storefront-catalog.ts
- * and src/services/db/storefront.ts.
+ * and src/services/db/storefront.ts. The filter panel itself lives in the
+ * client component `ProductsFilterForm` so submitted URLs never carry empty
+ * query parameters (AGENTS.md: pages stay handler-free server components).
  */
+import type { Metadata } from "next";
+import Link from "next/link";
+
 import {
   getPublicProducts,
   type PublicProductsFilters,
@@ -23,28 +28,40 @@ import {
   getNavCategories,
   type NavCategoryDto,
 } from "@/services/db/storefront";
-import { formatToman, toPersianDigits } from "@/lib/persian";
+import { formatToman, toEnglishDigits, toPersianDigits } from "@/lib/persian";
 import ProductCard from "@/components/store/ProductCard";
 import BackButton from "@/components/store/BackButton";
-import Link from "next/link";
+import ProductsFilterForm from "@/components/store/ProductsFilterForm";
 
 // Fresh data on every request: newly published products must appear on the
 // storefront immediately (no static/prerendered staleness).
 export const dynamic = "force-dynamic";
 
-const SORTS: { value: PublicProductsFilters["sort"]; label: string }[] = [
-  { value: "newest", label: "جدیدترین" },
-  { value: "price_asc", label: "ارزان‌ترین" },
-  { value: "price_desc", label: "گران‌ترین" },
-  { value: "popular", label: "پربازدیدترین" },
-] as const;
+export const metadata: Metadata = {
+  title: "محصولات | موبوتک",
+  description:
+    "خرید موبایل، تبلت و لوازم جانبی با بهترین قیمت در فروشگاه موبوتک؛ جستجو و فیلتر میان محصولات موجود.",
+};
+
+/** `inStockOnly` may arrive as `on` (native checkbox), `true` or `1`. */
+function parseInStockOnly(value: string | undefined): boolean {
+  if (!value) return false;
+  return ["on", "true", "1"].includes(value.trim().toLowerCase());
+}
+
+/** Price URL params may contain Persian digits / separators — normalize first. */
+function parsePrice(value: string | undefined): number | undefined {
+  if (!value) return undefined;
+  const digits = toEnglishDigits(value).replace(/[,\s٬]/g, "");
+  return /^\d+$/.test(digits) ? Number(digits) : undefined;
+}
 
 interface ProductsPageProps {
   searchParams: Promise<{
     q?: string;
     categorySlug?: string;
     /**
-     * Alias for `categorySlug` — the mobile drawer links categories to
+     * Alias for `categorySlug` — legacy drawer links use
      * `/products?category=<slug>`, which must filter exactly like the
      * `categorySlug` form used by the filter `<select>`.
      */
@@ -64,13 +81,15 @@ export default async function ProductsPage({
 }: ProductsPageProps) {
   const params = await searchParams;
 
+  const inStockOnly = parseInStockOnly(params.inStockOnly);
+
   const filters: PublicProductsFilters = {
     search: params.q ?? undefined,
     categorySlug: params.categorySlug ?? params.category ?? undefined,
     brandSlug: params.brandSlug ?? undefined,
-    inStockOnly: params.inStockOnly === "true",
-    minPrice: params.minPrice ? Number(params.minPrice) : undefined,
-    maxPrice: params.maxPrice ? Number(params.maxPrice) : undefined,
+    inStockOnly,
+    minPrice: parsePrice(params.minPrice),
+    maxPrice: parsePrice(params.maxPrice),
     sort: (params.sort ?? "newest") as PublicProductsFilters["sort"],
     page: params.page ?? "1",
     pageSize: params.pageSize ?? "24",
@@ -91,9 +110,31 @@ export default async function ProductsPage({
   }
   collectCats(categories);
 
+  // Raw URL strings for the filter form (normalized digits on submit).
+  const minPriceRaw = params.minPrice ?? "";
+  const maxPriceRaw = params.maxPrice ?? "";
+  const minPriceValue = parsePrice(minPriceRaw);
+  const maxPriceValue = parsePrice(maxPriceRaw);
+  const minPriceDisplay =
+    minPriceValue != null ? formatToman(minPriceValue).replace(" تومان", "") : "";
+  const maxPriceDisplay =
+    maxPriceValue != null ? formatToman(maxPriceValue).replace(" تومان", "") : "";
+
+  // Remount the client form whenever the URL filters change so its internal
+  // state re-syncs with the server-rendered results.
+  const filterKey = JSON.stringify({
+    q: params.q ?? "",
+    categorySlug: filters.categorySlug ?? "",
+    brandSlug: filters.brandSlug ?? "",
+    inStockOnly,
+    minPrice: minPriceRaw,
+    maxPrice: maxPriceRaw,
+    sort: filters.sort,
+  });
+
   return (
     <div className="flex flex-col h-full bg-[#0A0A0A] text-neutral-50">
-      <header className="sticky top-0 z-40 border-b border-neutral-800 bg-[#0A0A0A]/90 backdrop-blur-md">
+      <header className="border-b border-neutral-800 bg-[#0A0A0A]/90 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-2xl font-bold text-neutral-50">کالاها و محصولات</h1>
@@ -106,175 +147,31 @@ export default async function ProductsPage({
       </header>
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Filter bar */}
-        <form
-          action=""
-          method="get"
-          key={JSON.stringify(filters)}
-          className="bg-neutral-900 border border-neutral-800 rounded-xl p-5 sm:p-6 mb-8"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="col-span-2 lg:col-span-2">
-              <label
-                htmlFor="products-search"
-                className="block text-sm text-neutral-400 mb-1.5"
-              >
-                جستجو در محصولات
-              </label>
-              <div className="relative">
-                <input
-                  id="products-search"
-                  type="search"
-                  name="q"
-                  defaultValue={filters.search ?? ""}
-                  placeholder="نام محصول، برند، کد کالا..."
-                  className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-10 pl-3 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
-                />
-                {filters.search && (
-                  <Link
-                    href={buildUrl({ ...filters, q: undefined })}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-neutral-500 hover:text-neutral-300"
-                    title="پاک کردن جستجو"
-                  >
-                    ×
-                  </Link>
-                )}
-              </div>
-            </div>
+        {/* Filter bar (client component — builds a clean query string) */}
+        <ProductsFilterForm
+          key={filterKey}
+          categories={flatCategories}
+          brands={brands.map((b) => ({ id: b.id, name: b.name, slug: b.slug }))}
+          values={{
+            q: params.q ?? "",
+            categorySlug: filters.categorySlug ?? "",
+            brandSlug: filters.brandSlug ?? "",
+            inStockOnly,
+            minPrice: minPriceRaw,
+            maxPrice: maxPriceRaw,
+            sort: filters.sort ?? "newest",
+          }}
+          minPriceDisplay={minPriceDisplay}
+          maxPriceDisplay={maxPriceDisplay}
+        />
 
-            <div>
-              <label
-                htmlFor="products-category"
-                className="block text-sm text-neutral-400 mb-1.5"
-              >
-                دسته‌بندی
-              </label>
-              <select
-                id="products-category"
-                name="categorySlug"
-                defaultValue={filters.categorySlug ?? ""}
-                className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-3 pl-3 py-2.5 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
-              >
-                <option value="">همه دسته‌بندی‌ها</option>
-                {flatCategories.map((cat) => (
-                  <option key={cat.id} value={cat.slug}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="products-brand"
-                className="block text-sm text-neutral-400 mb-1.5"
-              >
-                برند
-              </label>
-              <select
-                id="products-brand"
-                name="brandSlug"
-                defaultValue={filters.brandSlug ?? ""}
-                className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-3 pl-3 py-2.5 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
-              >
-                <option value="">همه برندها</option>
-                {brands.map((b) => (
-                  <option key={b.id} value={b.slug}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex items-end">
-              <label
-                className="flex items-center gap-2 cursor-pointer"
-              >
-                <input
-                  id="products-in-stock-only"
-                  type="checkbox"
-                  name="inStockOnly"
-                  defaultChecked={filters.inStockOnly === true}
-                  className="w-4 h-4 rounded bg-neutral-900 border-neutral-600 text-yellow-400 focus:ring-yellow-500"
-                />
-                <span className="text-sm text-neutral-300">فقط کالاهای موجود</span>
-              </label>
-            </div>
-          </div>
-
-          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div>
-              <label
-                htmlFor="products-min-price"
-                className="block text-sm text-neutral-400 mb-1.5"
-              >
-                حداقل قیمت (تومان)
-              </label>
-              <input
-                id="products-min-price"
-                type="text"
-                name="minPrice"
-                defaultValue={
-                  filters.minPrice != null
-                    ? formatToman(filters.minPrice).replace(" تومان", "")
-                    : ""
-                }
-                placeholder="۰"
-                className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-3 pl-3 py-2.5 text-sm text-neutral-200 dir-ltr focus:outline-none focus:border-yellow-400"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="products-max-price"
-                className="block text-sm text-neutral-400 mb-1.5"
-              >
-                حداکثر قیمت (تومان)
-              </label>
-              <input
-                id="products-max-price"
-                type="text"
-                name="maxPrice"
-                defaultValue={
-                  filters.maxPrice != null
-                    ? formatToman(filters.maxPrice).replace(" تومان", "")
-                    : ""
-                }
-                placeholder="۰"
-                className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-3 pl-3 py-2.5 text-sm text-neutral-200 dir-ltr focus:outline-none focus:border-yellow-400"
-              />
-            </div>
-            <div className="flex items-end">
-              <select
-                id="products-sort"
-                aria-label="مرتب‌سازی محصولات"
-                name="sort"
-                defaultValue={filters.sort}
-                className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-3 pl-3 py-2.5 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
-              >
-                {SORTS.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex items-end">
-              <button
-                type="submit"
-                className="w-full py-2.5 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg transition-colors"
-              >
-                اعمال فیلترها
-              </button>
-            </div>
-          </div>
-        </form>
-
-        {/* Results header */}
+        {/* Results header — the count/heading only; the empty state below
+            owns its own «محصولی یافت نشد» heading (no duplicate). */}
         <div className="flex items-center justify-between mb-6">
           <div>
             <h2 className="text-lg font-bold text-neutral-100">
               {products.total === 0
-                ? "محصولی یافت نشد"
+                ? "نتایج فیلترشده"
                 : `${toPersianDigits(products.total)} محصول`}
             </h2>
             {filters.search && (
@@ -367,12 +264,20 @@ export default async function ProductsPage({
   );
 }
 
+/**
+ * Pagination/clear links: drop empty values, `false` booleans (the old
+ * `inStockOnly=false` bug) and default `sort`, so URLs stay clean.
+ */
 function buildUrl(next: Record<string, string | number | boolean | null | undefined>): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(next)) {
-    if (value !== undefined && value !== null && value !== "") {
-      params.set(key, String(value));
+    if (value === undefined || value === null || value === "" || value === false) {
+      continue;
     }
+    if (key === "sort" && value === "newest") continue;
+    if (typeof value === "number" && !Number.isFinite(value)) continue;
+    params.set(key, String(value));
   }
-  return `/products?${params.toString()}`;
+  const query = params.toString();
+  return query ? `/products?${query}` : "/products";
 }

@@ -18,6 +18,7 @@ export type ActivityModule =
   | "brands"
   | "products"
   | "contacts"
+  | "inquiries"
   | "appearance"
   | "content"
   | "seo"

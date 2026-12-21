@@ -22,10 +22,6 @@ import {
   type BrandDto,
   type ProductCardDto,
 } from "@/services/db/storefront";
-import { StoreHeader } from "@/components/store/StoreHeader";
-import StoreFooter from "@/components/store/StoreFooter";
-import MobileBottomNav from "@/components/store/MobileBottomNav";
-import FloatingContactWidget from "@/components/store/FloatingContactWidget";
 import HeroSlider from "@/components/store/HeroSlider";
 import HorizontalSlider from "@/components/store/HorizontalSlider";
 import ProductCard from "@/components/store/ProductCard";
@@ -114,11 +110,7 @@ export default async function HomePage() {
           logoFileId: shell.logoFileId,
         }}
       />
-      <StoreHeader
-        shell={shell}
-        headerChannels={[]}
-        navCategories={homepage.categories}
-      />
+      {/* Header / footer / bottom nav are rendered by `(store)/layout.tsx`. */}
       <main className="flex-1">
         {orderedSections.map((section) => (
           <section key={section.key} className="my-8 md:my-12">
@@ -126,12 +118,6 @@ export default async function HomePage() {
           </section>
         ))}
       </main>
-      <StoreFooter
-        shell={shell}
-        footerChannels={[]}
-      />
-      <MobileBottomNav />
-      <FloatingContactWidget channels={[]} />
     </div>
   );
 }

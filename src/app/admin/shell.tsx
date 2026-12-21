@@ -83,6 +83,41 @@ export function AdminShell({
     { label: 'سطل زباله', href: '/admin/trash', icon: Trash2 },
   ]
 
+  /**
+   * Persian breadcrumb label for the CURRENT `/admin/*` route.
+   * Longest-prefix match against the sidebar items so `/admin/products/new`
+   * resolves to «محصولات», plus a few detail/edit routes that are not in the
+   * sidebar themselves.
+   */
+  const breadcrumbLabel = (path: string): string => {
+    if (path === '/admin') return 'صفحه اصلی'
+    // Explicit detail/edit routes first (more specific than their list route)
+    const detailPrefixes: Array<{ prefix: string; label: string }> = [
+      { prefix: '/admin/products/new', label: 'محصول جدید' },
+      { prefix: '/admin/products/', label: 'ویرایش محصول' },
+      { prefix: '/admin/categories/new', label: 'دسته‌بندی جدید' },
+      { prefix: '/admin/brands/new', label: 'برند جدید' },
+    ]
+    for (const { prefix, label } of detailPrefixes) {
+      if (path.startsWith(prefix)) return label
+    }
+    // Longest matching sidebar prefix (so /admin/products/[id] → محصولات)
+    let best: { href: string; label: string } | null = null
+    for (const item of navItems) {
+      if (item.href === '/admin') continue
+      if (path === item.href || path.startsWith(`${item.href}/`)) {
+        if (!best || item.href.length > best.href.length) {
+          best = { href: item.href, label: item.label }
+        }
+      }
+    }
+    if (best) return best.label
+    return 'صفحه اصلی'
+  }
+
+  const currentLabel = breadcrumbLabel(pathname)
+  const isDashboard = pathname === '/admin'
+
   async function handleLogout() {
     try {
       await fetch('/api/admin/auth/logout', { method: 'POST' })
@@ -130,12 +165,24 @@ export function AdminShell({
         <nav className="flex-1 overflow-y-auto p-2 space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon
+            // Active state: exact match, or a child route (`/admin/products/…`).
+            // `/admin` only matches itself so «محصولات» stays highlighted on
+            // `/admin/products` instead of also matching the dashboard.
+            const isActive =
+              item.href === '/admin'
+                ? pathname === '/admin'
+                : pathname === item.href || pathname.startsWith(`${item.href}/`)
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setDrawerOpen(false)}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100 transition-colors"
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'bg-yellow-400/10 text-yellow-400 border-r-2 border-yellow-400'
+                    : 'text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100'
+                }`}
               >
                 <Icon size={18} />
                 {item.label}
@@ -223,14 +270,18 @@ export function AdminShell({
           </div>
         </header>
 
-        {/* Breadcrumb */}
-        <nav className="px-4 py-2 border-b border-neutral-800 bg-neutral-950/50 flex-shrink-0">
+        {/* Breadcrumb — reflects the current /admin/* route dynamically */}
+        <nav className="px-4 py-2 border-b border-neutral-800 bg-neutral-950/50 flex-shrink-0" aria-label="مسیر جاری">
           <div className="max-w-7xl mx-auto flex items-center gap-2 text-xs text-neutral-500">
             <Link href="/admin" className="hover:text-neutral-200">
               داشبورد
             </Link>
-            <span>/</span>
-            <span className="text-neutral-300">صفحه اصلی</span>
+            {!isDashboard && (
+              <>
+                <span>/</span>
+                <span className="text-neutral-300">{currentLabel}</span>
+              </>
+            )}
           </div>
         </nav>
 

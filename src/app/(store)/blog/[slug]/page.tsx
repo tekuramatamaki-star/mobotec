@@ -16,6 +16,7 @@ import ContentBlockRenderer, {
 import JsonLd from "@/components/store/JsonLd";
 import BackButton from "@/components/store/BackButton";
 import { formatJalaliDate } from "@/lib/persian";
+import { brandTitle } from "@/lib/seo";
 import { getPublicArticleBySlug } from "@/services/db/storefront-content";
 
 interface BlogArticlePageProps {
@@ -52,7 +53,7 @@ export async function generateMetadata({
     (article.title.trim() ? article.title : "مقاله موبوتک");
 
   return {
-    title: `${title} | موبوتک`,
+    title: brandTitle(title),
     description:
       seoString(article.seo.description) ??
       `${title} — مقاله از فروشگاه موبوتک.`,
