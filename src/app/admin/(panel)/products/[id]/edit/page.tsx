@@ -546,6 +546,7 @@ export default function EditProductPage({ params }: ProductIdParams) {
                   <input
                     id="product-slug"
                     type="text"
+                    dir="ltr"
                     value={formData.slug}
                     onChange={(e) => updateField("slug", e.target.value)}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-yellow-400"

@@ -16,7 +16,7 @@
  *     `/blog/...` → `/blog`, anything else → `/`.
  */
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 /** Logical parent route used when `history.back()` is not available. */
 function parentRoute(pathname: string): string {
@@ -53,7 +53,7 @@ export default function BackButton() {
       title="بازگشت"
       className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl border border-neutral-800 bg-neutral-900/90 text-neutral-200 hover:border-yellow-400/60 hover:text-yellow-400 active:scale-95 transition shrink-0"
     >
-      <ArrowLeft className="h-5 w-5 shrink-0" />
+      <ArrowRight className="h-5 w-5 shrink-0" />
       <span className="hidden md:inline text-xs font-medium">بازگشت</span>
     </button>
   );

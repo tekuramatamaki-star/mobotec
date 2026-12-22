@@ -330,7 +330,7 @@ export default function BackupsPage() {
   // ========================================================================
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -525,7 +525,7 @@ export default function BackupsPage() {
                 <th className="text-right p-3">نوع</th>
                 <th className="text-right p-3">وضعیت</th>
                 <th className="text-right p-3">تاریخ</th>
-                <th className="text-right p-3">چک‌Sum</th>
+                <th className="text-right p-3">چک‌سام</th>
                 <th className="text-right p-3">عملیات</th>
               </tr>
             </thead>
@@ -603,11 +603,18 @@ export default function BackupsPage() {
             <div className="border-2 border-dashed border-neutral-700 rounded-xl p-10 text-center">
               <Upload size={32} className="mx-auto text-neutral-500 mb-3" />
               <p className="text-neutral-300 mb-2">فایل بکاپ را انتخاب کنید</p>
+              <label
+                htmlFor="backup-restore-file"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-yellow-400 px-5 py-2.5 text-sm font-semibold text-neutral-950 transition-colors hover:bg-yellow-500"
+              >
+                انتخاب فایل بکاپ
+              </label>
               <input
+                id="backup-restore-file"
                 type="file"
                 accept=".json"
                 onChange={handleFileSelect}
-                className="block w-full text-sm text-neutral-400"
+                className="hidden"
               />
               <p className="mt-2 text-xs text-neutral-500">
                 فایل JSON صادر شده از سیستم بکاپ موبوتک

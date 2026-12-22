@@ -74,9 +74,9 @@ const initialFormData: FormData = {
   shortDescription: "",
   fullDescription: "",
   tags: [],
-  // Default to PUBLISHED — a newly added product must be visible in the
-  // storefront and admin list unless the admin explicitly picks پیش‌نویس.
-  status: "PUBLISHED",
+  // Default to DRAFT («پیش‌نویس») — a new product is reviewed before it
+  // becomes visible in the storefront.
+  status: "DRAFT",
   price: null,
   compareAtPrice: null,
   showPrice: true,
@@ -411,14 +411,22 @@ export default function NewProductPage() {
           <h1 className="text-2xl font-bold text-neutral-50">افزودن محصول جدید</h1>
           <p className="mt-1 text-neutral-400">پر کردن فیلدهای ستاره‌دار الزامی است</p>
         </div>
-        <button
-          type="button"
-          onClick={saveProduct}
-          disabled={saving}
-          className="px-4 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold text-sm flex items-center gap-2 disabled:opacity-50"
-        >
-          <Save size={18} /> {saving ? "در حال ذخیره..." : "ذخیره محصول"}
-        </button>
+        <div className="flex items-center gap-2">
+          <a
+            href="/admin/products"
+            className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800 font-medium text-sm"
+          >
+            انصراف
+          </a>
+          <button
+            type="button"
+            onClick={saveProduct}
+            disabled={saving}
+            className="px-4 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold text-sm flex items-center gap-2 disabled:opacity-50"
+          >
+            <Save size={18} /> {saving ? "در حال ذخیره..." : "ذخیره محصول"}
+          </button>
+        </div>
       </div>
 
       {saveSuccess && (
@@ -482,6 +490,7 @@ export default function NewProductPage() {
                   <input
                     id="product-slug"
                     type="text"
+                    dir="ltr"
                     value={formData.slug}
                     onChange={(e) => updateField("slug", e.target.value)}
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-yellow-400"

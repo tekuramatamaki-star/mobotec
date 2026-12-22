@@ -392,6 +392,7 @@ export default function BrandsPage() {
             <label className="block text-sm font-medium text-neutral-300 mb-1">اسلاگ</label>
             <input
               type="text"
+              dir="ltr"
               value={formData.slug}
               onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
               className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-yellow-400"

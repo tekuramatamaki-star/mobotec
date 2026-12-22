@@ -18,7 +18,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { toEnglishDigits } from "@/lib/persian";
+import { toEnglishDigits, toPersianDigits } from "@/lib/persian";
 
 export interface ProductsFilterValues {
   q: string;
@@ -51,6 +51,13 @@ const SORTS: { value: string; label: string }[] = [
 function normalizePrice(raw: string): string {
   const digits = toEnglishDigits(raw).replace(/[,\s٬]/g, "");
   return /^\d+$/.test(digits) ? digits : "";
+}
+
+/** Live display formatting while typing: `1200000` → `۱٬۲۰۰٬۰۰۰`. */
+function formatPriceInput(raw: string): string {
+  const digits = toEnglishDigits(raw).replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+  if (!digits) return "";
+  return toPersianDigits(digits.replace(/\B(?=(\d{3})+(?!\d))/g, "٬"));
 }
 
 export default function ProductsFilterForm({
@@ -210,7 +217,7 @@ export default function ProductsFilterForm({
             type="text"
             inputMode="numeric"
             value={minPrice}
-            onChange={(event) => setMinPrice(event.target.value)}
+            onChange={(event) => setMinPrice(formatPriceInput(event.target.value))}
             placeholder="۰"
             className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-3 pl-3 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
           />
@@ -227,7 +234,7 @@ export default function ProductsFilterForm({
             type="text"
             inputMode="numeric"
             value={maxPrice}
-            onChange={(event) => setMaxPrice(event.target.value)}
+            onChange={(event) => setMaxPrice(formatPriceInput(event.target.value))}
             placeholder="۰"
             className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-3 pl-3 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
           />

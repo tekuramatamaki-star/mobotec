@@ -83,11 +83,15 @@ export default async function BrandPage({
             </nav>
             <div className="flex items-center gap-4">
               {brand.logoFileId ? (
-                <img
-                  src={`/api/media/${brand.logoFileId}`}
-                  alt={brand.name}
-                  className="h-16 w-auto object-contain rounded-xl bg-neutral-800 border border-neutral-700"
-                />
+                <span className="flex h-16 w-32 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-700 bg-neutral-800">
+                  <img
+                    src={`/api/media/${brand.logoFileId}`}
+                    alt={brand.name}
+                    width={256}
+                    height={128}
+                    className="h-full w-full object-contain"
+                  />
+                </span>
               ) : (
                 <div className="h-16 w-32 rounded-xl bg-neutral-800 border border-neutral-700 flex items-center justify-center text-neutral-600 text-sm font-medium">
                   {brand.name}

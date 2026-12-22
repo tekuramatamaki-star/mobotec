@@ -207,7 +207,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
 
         {/* Central search bar */}
         {shell.headerShowSearch && (
-          <div className="hidden md:flex-1 max-w-xl">
+          <div className="hidden md:flex md:flex-1 max-w-xl">
             <form
               onSubmit={handleSearchSubmit}
               className="relative"

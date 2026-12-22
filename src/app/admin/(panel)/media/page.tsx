@@ -485,7 +485,7 @@ export default function MediaPage() {
                   </div>
                 </div>
                 <div className="p-2">
-                  <p className="truncate text-xs text-neutral-300" title={asset.filename}>
+                  <p dir="ltr" className="truncate text-left text-xs text-neutral-300" title={asset.filename}>
                     {asset.filename}
                   </p>
                   <p className="text-[11px] text-neutral-500">

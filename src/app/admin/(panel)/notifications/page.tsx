@@ -300,7 +300,7 @@ export default function NotificationsPage() {
 
       {/* Table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="admin-scroll-table w-full text-sm">
           <thead className="bg-neutral-900">
             <tr>
               <th className="text-right p-3">عنوان</th>

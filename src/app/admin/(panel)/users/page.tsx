@@ -385,7 +385,7 @@ export default function UsersPage() {
 
       {/* Search + filters */}
       <div className="flex flex-wrap gap-3 mb-4">
-        <div className="relative flex-1 max-w-md">
+        <div className="relative w-full sm:w-auto sm:flex-1 sm:max-w-md">
           <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500" />
           <input
             type="search"
@@ -443,7 +443,7 @@ export default function UsersPage() {
       ) : (
         <>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="admin-scroll-table w-full text-sm">
           <thead className="bg-neutral-900">
             <tr>
               <th className="text-right p-3">نام کاربری</th>

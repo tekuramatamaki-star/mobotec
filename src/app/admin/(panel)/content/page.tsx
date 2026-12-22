@@ -882,7 +882,7 @@ export default function ContentPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="admin-scroll-table w-full text-sm">
               <thead className="bg-neutral-900">
                 <tr>
                   <th className="text-right p-3">عنوان</th>
@@ -961,7 +961,7 @@ export default function ContentPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="admin-scroll-table w-full text-sm">
               <thead className="bg-neutral-900">
                 <tr>
                   <th className="text-right p-3">عنوان</th>
@@ -1031,7 +1031,7 @@ export default function ContentPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="admin-scroll-table w-full text-sm">
               <thead className="bg-neutral-900">
                 <tr>
                   <th className="text-right p-3">سوال</th>
@@ -1255,6 +1255,7 @@ export default function ContentPage() {
                 <label className="block text-sm text-neutral-400 mb-1">اسلاگ</label>
                 <input
                   type="text"
+                  dir="ltr"
                   value={formData.slug}
                   onChange={(e) => setFormData((p: any) => ({ ...p, slug: e.target.value }))}
                   placeholder="blog-post-title"

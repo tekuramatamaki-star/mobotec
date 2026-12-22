@@ -240,7 +240,7 @@ export default function SettingsPage() {
   // ========================================================================
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -354,7 +354,7 @@ export default function SettingsPage() {
                   type="button"
                   onClick={openGeneralModal}
                   disabled={savingGeneral}
-                  className="flex-1 px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg disabled:opacity-40 transition-colors"
+                  className="flex-1 sm:flex-none sm:px-8 px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg disabled:opacity-40 transition-colors"
                 >
                   {savingGeneral ? "در حال ذخیره..." : "ویرایش تنظیمات"}
                 </button>
@@ -400,7 +400,7 @@ export default function SettingsPage() {
                     setConfirmOpen(true);
                   }}
                   disabled={cacheClearing}
-                  className="flex-1 px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg disabled:opacity-40 transition-colors"
+                  className="flex-1 sm:flex-none sm:px-8 px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg disabled:opacity-40 transition-colors"
                 >
                   {cacheClearing ? "در حال پاکسازی..." : "پاک‌سازی کش"}
                 </button>
@@ -584,6 +584,7 @@ export default function SettingsPage() {
             <label className="block text-sm text-neutral-400 mb-1">دامنه</label>
             <input
               type="text"
+              dir="ltr"
               value={generalForm?.domain ?? ""}
               onChange={(e) =>
                 setGeneralForm((p: any) => ({ ...p, domain: e.target.value }))
@@ -597,6 +598,7 @@ export default function SettingsPage() {
             </label>
             <input
               type="text"
+              dir="ltr"
               value={generalForm?.timezone ?? ""}
               onChange={(e) =>
                 setGeneralForm((p: any) => ({ ...p, timezone: e.target.value }))
@@ -608,6 +610,7 @@ export default function SettingsPage() {
             <label className="block text-sm text-neutral-400 mb-1">واحد پول</label>
             <input
               type="text"
+              dir="ltr"
               value={generalForm?.currency ?? ""}
               onChange={(e) =>
                 setGeneralForm((p: any) => ({ ...p, currency: e.target.value }))

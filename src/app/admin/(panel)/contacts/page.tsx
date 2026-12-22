@@ -542,6 +542,7 @@ export default function ContactsPage() {
                     value={formData.color}
                     onChange={(e) => setFormData({ ...formData, color: e.target.value })}
                     className="flex-1 px-4 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-neutral-100 focus:border-yellow-400 focus:outline-none dir-ltr"
+                    dir="ltr"
                     placeholder="#25D366"
                     maxLength={7}
                   />
@@ -593,8 +594,8 @@ export default function ContactsPage() {
                       value={formData.link}
                       onChange={(e) => setFormData({ ...formData, link: e.target.value })}
                       className="w-full px-4 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-neutral-100 focus:border-yellow-400 focus:outline-none dir-ltr"
-                      placeholder="https://wa.me/989123456789"
                       dir="ltr"
+                      placeholder="https://wa.me/989123456789"
                     />
                     {formErrors.link && <p className="mt-1 text-sm text-red-400">{formErrors.link}</p>}
                   </div>
@@ -610,8 +611,8 @@ export default function ContactsPage() {
                     value={formData.link}
                     onChange={(e) => setFormData({ ...formData, link: e.target.value })}
                     className="w-full px-4 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-neutral-100 focus:border-yellow-400 focus:outline-none dir-ltr"
-                    placeholder="https://example.com/contact"
                     dir="ltr"
+                    placeholder="https://example.com/contact"
                   />
                   {formErrors.link && <p className="mt-1 text-sm text-red-400">{formErrors.link}</p>}
                 </div>

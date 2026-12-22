@@ -32,7 +32,7 @@ import PhoneListEditor from "@/components/admin/PhoneListEditor";
 
 const SECTIONS = [
   { key: "appearance.general", label: "تنظیمات عمومی", icon: Settings },
-  { key: "appearance.homepage", label: "صفحة اصلی", icon: Home },
+  { key: "appearance.homepage", label: "صفحه اصلی", icon: Home },
   { key: "appearance.header", label: "هدر", icon: Menu },
   { key: "appearance.footer", label: "فوتر", icon: FileText },
   { key: "appearance.banners", label: "مدیریت بنرها", icon: Image },
@@ -646,11 +646,11 @@ export default function AppearancePage() {
                       >
                         {generalData[field] ? (
                           <>
-                            <img src={mediaUrl(generalData[field] as string)} alt="" className="h-12 w-auto object-contain" />
-                            <span className="text-sm text-neutral-300 truncate flex-1">{(generalData[field] as string | null)}</span>
+                            <img src={mediaUrl(generalData[field] as string)} alt="" width={96} height={48} className="h-12 w-auto object-contain" />
+                            <span className="text-sm text-neutral-300">تغییر لوگو</span>
                           </>
                         ) : (
-                          <span className="text-neutral-500">انتخاب نشده</span>
+                          <span className="text-neutral-500">انتخاب لوگو</span>
                         )}
                       </button>
                       {(generalData[field] as string | null) && (
@@ -661,10 +661,11 @@ export default function AppearancePage() {
                             if (field === "mobileLogoFileId") setGeneralData((p) => ({ ...p, mobileLogoFileId: null }));
                             if (field === "faviconFileId") setGeneralData((p) => ({ ...p, faviconFileId: null }));
                           }}
-                          className="p-2 text-neutral-500 hover:text-red-400 transition-colors"
+                          className="flex items-center gap-1 rounded-lg border border-neutral-700 px-2.5 py-2 text-xs text-neutral-400 hover:border-red-500/60 hover:text-red-400 transition-colors"
                           aria-label="حذف"
                         >
-                          <Trash2 size={18} />
+                          <Trash2 size={16} />
+                          حذف
                         </button>
                       )}
                     </div>

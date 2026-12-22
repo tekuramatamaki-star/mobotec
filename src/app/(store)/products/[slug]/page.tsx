@@ -32,6 +32,7 @@ import ProductContactActions from "@/components/store/product/ProductContactActi
 import ProductInquiryForm from "@/components/store/product/ProductInquiryForm";
 import JsonLd from "@/components/store/JsonLd";
 import BackButton from "@/components/store/BackButton";
+import MarkdownText from "@/components/store/MarkdownText";
 import { ProductViewTracker } from "@/components/store/AnalyticsTracker";
 
 interface ProductDetailPageProps {
@@ -267,8 +268,8 @@ export default async function ProductDetailPage({
                     <h4 className="text-sm font-bold text-neutral-300 mb-3">
                       توضیحات محصول
                     </h4>
-                    <div className="text-neutral-400 text-sm leading-relaxed whitespace-pre-line">
-                      {product.fullDescription}
+                    <div className="text-neutral-400 text-sm leading-relaxed">
+                      <MarkdownText text={product.fullDescription} />
                     </div>
                   </div>
                 )}

@@ -381,7 +381,7 @@ export default function CategoriesPage() {
         />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-right">
+          <table className="admin-scroll-table w-full text-right">
             <thead>
               <tr className="border-b border-neutral-800">
                 <th className="py-3 px-4 text-sm font-medium text-neutral-400">نام</th>
@@ -454,6 +454,7 @@ export default function CategoriesPage() {
               <label className="block text-sm font-medium text-neutral-300 mb-1">اسلاگ</label>
               <input
                 type="text"
+                dir="ltr"
                 value={formData.slug}
                 onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
                 className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-yellow-400"

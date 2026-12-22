@@ -456,7 +456,7 @@ export default function SeoPage() {
   // ========================================================================
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold text-neutral-50">مدیریت سئو</h1>
@@ -524,6 +524,7 @@ export default function SeoPage() {
                     <input
                       type="text"
                       value={settingsData?.canonicalBaseUrl ?? "https://mobotec.ir"}
+                      dir="ltr"
                       readOnly
                       className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100"
                       placeholder="https://mobotec.ir"
@@ -547,10 +548,11 @@ export default function SeoPage() {
                       دستورالعمل‌های robots.txt (اختیاری)
                     </label>
                     <textarea
-                      value={settingsData?.robotsDirectives ?? ""}
+                      value={(settingsData?.robotsDirectives ?? "").replace(/\\n/g, "\n")}
+                      dir="ltr"
                       readOnly
-                      className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 min-h-[80px]"
-                      placeholder="User-agent: *\nAllow: /"
+                      className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-left font-mono text-sm text-neutral-100 min-h-[80px]"
+                      placeholder={"User-agent: *\nAllow: /"}
                     />
                   </div>
 
@@ -574,7 +576,7 @@ export default function SeoPage() {
                               className="h-12 w-auto object-contain mr-2"
                             />
                             <span className="text-sm text-neutral-300 truncate">
-                              {settingsData.ogImageFileId}
+                              تغییر تصویر OG
                             </span>
                           </>
                         ) : (
@@ -605,7 +607,7 @@ export default function SeoPage() {
                         type="button"
                         onClick={publishSeo}
                         disabled={saving}
-                        className="flex-1 px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg disabled:opacity-40"
+                        className="flex-1 sm:flex-none sm:px-8 px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg disabled:opacity-40"
                       >
                         {saving ? "در حال انتشار..." : "انتشار تغییرات"}
                       </button>
@@ -1025,6 +1027,7 @@ export default function SeoPage() {
               </label>
               <input
                 type="text"
+                dir="ltr"
                 value={formData?.canonicalBaseUrl ?? ""}
                 onChange={(e) =>
                   setFormData((p: any) => ({ ...p, canonicalBaseUrl: e.target.value }))
@@ -1038,11 +1041,13 @@ export default function SeoPage() {
                 دستورالعمل‌های robots.txt
               </label>
               <textarea
-                value={formData?.robotsDirectives ?? ""}
+                value={(formData?.robotsDirectives ?? "").replace(/\\n/g, "\n")}
+                dir="ltr"
                 onChange={(e) =>
                   setFormData((p: any) => ({ ...p, robotsDirectives: e.target.value }))
                 }
-                className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 min-h-[100px]"
+                placeholder={"User-agent: *\nAllow: /"}
+                className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-left font-mono text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 min-h-[100px]"
               />
             </div>
             <div className="flex items-center gap-3">
@@ -1070,7 +1075,7 @@ export default function SeoPage() {
                       className="h-12 w-auto object-contain mr-2"
                     />
                     <span className="text-sm text-neutral-300 truncate">
-                      {formData.ogImageFileId}
+                      تغییر تصویر OG
                     </span>
                   </>
                 ) : (

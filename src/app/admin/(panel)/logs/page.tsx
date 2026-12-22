@@ -21,6 +21,7 @@ import {
 } from "@/components/admin/ui";
 import { formatJalaliDate } from "@/lib/persian";
 import { formatJsonDiff } from "@/lib/format-json-diff";
+import { activityActionLabel } from "@/lib/activity-labels";
 
 interface ActivityLogDto {
   id: string;
@@ -138,7 +139,7 @@ export default function LogsPage() {
       rows.push([
         formatJalaliDate(new Date(item.createdAt)) ?? "",
         item.adminUsername ?? item.adminName ?? "—",
-        item.action,
+        activityActionLabel(item.action),
         item.module,
         item.entityId ?? "",
         item.ip ?? "",
@@ -171,7 +172,7 @@ export default function LogsPage() {
   const formatJalali = (iso: string | null) => {
     if (!iso) return "—";
     try {
-      return formatJalaliDate(new Date(iso));
+      return formatJalaliDate(new Date(iso), true);
     } catch {
       return "—";
     }
@@ -188,7 +189,7 @@ export default function LogsPage() {
             : action === "PUBLISH" || action === "DISCARD"
               ? "blue"
               : "gray";
-    return <Badge tone={tone}>{action}</Badge>;
+    return <Badge tone={tone}>{activityActionLabel(action)}</Badge>;
   };
 
   // ========================================================================
@@ -202,7 +203,7 @@ export default function LogsPage() {
         <div>
           <h1 className="text-2xl font-bold text-neutral-50">تاریخچه فعالیت‌ها</h1>
           <p className="mt-1 text-neutral-400">
-            لاگ تمام تغییرات انجام شده توسط مدیران (ثبت^ و غیرقابل حذف)
+            لاگ تمام تغییرات انجام‌شده توسط مدیران (فقط ثبت می‌شود و غیرقابل حذف است)
           </p>
         </div>
         <button
@@ -270,7 +271,7 @@ export default function LogsPage() {
               <th className="text-right p-3">ماژول</th>
               <th className="text-right p-3">شناسه بخش</th>
               <th className="text-right p-3">آدرس IP</th>
-              <th className="text-right p-3">عملیات</th>
+              <th className="text-right p-3">جزئیات</th>
             </tr>
           </thead>
           <tbody>
@@ -306,10 +307,10 @@ export default function LogsPage() {
                   <td className="py-3 px-4 text-neutral-400 text-xs truncate max-w-xs">
                     {item.module}
                   </td>
-                  <td className="py-3 px-4 text-neutral-500 text-xs truncate max-w-xs">
+                  <td dir="ltr" className="py-3 px-4 text-left text-neutral-500 text-xs truncate max-w-xs">
                     {item.entityId ?? "—"}
                   </td>
-                  <td className="py-3 px-4 text-neutral-500 text-xs truncate max-w-xs">
+                  <td dir="ltr" className="py-3 px-4 text-left text-neutral-500 text-xs truncate max-w-xs">
                     {item.ip ?? "—"}
                   </td>
                   <td className="py-3 px-4 text-right">
@@ -367,7 +368,7 @@ export default function LogsPage() {
                 <label className="block text-xs text-neutral-500 uppercase mb-1">
                   کار
                 </label>
-                <p className="text-sm text-neutral-300">{detailLog.action}</p>
+                <p className="text-sm text-neutral-300">{activityActionLabel(detailLog.action)}</p>
               </div>
               <div>
                 <label className="block text-xs text-neutral-500 uppercase mb-1">

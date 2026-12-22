@@ -16,6 +16,7 @@ import { getDashboardBackupStatus } from "@/services/db/dashboard";
 import { getDashboardLowStockAlerts } from "@/services/db/dashboard";
 import { persianRoleLabel } from "@/lib/auth/roles";
 import { formatJalaliDate, toPersianDigits } from "@/lib/persian";
+import { activityActionLabel } from "@/lib/activity-labels";
 import { requireAdmin } from "@/lib/auth/guard";
 
 import {
@@ -284,7 +285,7 @@ export default async function DashboardPage() {
             ) : (
               recentActivities.map((a) => (
                 <div key={a.id} className="flex items-start gap-2 px-2 py-2 rounded-lg bg-neutral-950/50 hover:bg-neutral-900 transition-colors">
-                  <span className="text-xs text-neutral-500 w-16">{a.action}</span>
+                  <span className="text-xs text-neutral-500 w-16">{activityActionLabel(a.action)}</span>
                   <div className="flex-1">
                     <p className="text-sm text-neutral-300 truncate">{a.module}</p>
                     <p className="text-xs text-neutral-500">
@@ -303,7 +304,7 @@ export default async function DashboardPage() {
             <h3 className="text-sm font-semibold text-neutral-300">وضعیت آخرین بکاپ</h3>
           </div>
           <div className="p-4 rounded-lg bg-neutral-950/50 border border-neutral-800">
-            <p className="text-sm text-neutral-400 mb-1">{backupStatus?.filename ?? "هیچ بکابی ثبت نشده است"}</p>
+            <p className="text-sm text-neutral-400 mb-1">{backupStatus?.filename ?? "هیچ بکاپی ثبت نشده است"}</p>
             <p className="text-xs text-neutral-500">
               {backupStatus ? `${backupStatus.status} • ${formatJalaliDate(backupStatus.createdAt, false)}` : "—"}
             </p>

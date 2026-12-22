@@ -248,14 +248,19 @@ export async function getAnalyticsTopProducts(
     productViews.map((pv) => [pv.productId!, pv._count.productId]),
   );
 
-  return products
-    .map((p) => ({
-      id: p.id,
-      name: p.name,
-      slug: p.slug,
-      views: viewCountMap.get(p.id) ?? 0,
-    }))
-    .sort((a, b) => b.views - a.views);
+  // Aggregate by product (slug) so the same product can never appear in
+  // duplicate rows; groupBy above already sums views per productId.
+  const bySlug = new Map<string, TopProduct>();
+  for (const p of products) {
+    const views = viewCountMap.get(p.id) ?? 0;
+    const existing = bySlug.get(p.slug);
+    if (existing) {
+      existing.views += views;
+    } else {
+      bySlug.set(p.slug, { id: p.id, name: p.name, slug: p.slug, views });
+    }
+  }
+  return Array.from(bySlug.values()).sort((a, b) => b.views - a.views);
 }
 
 export async function getAnalyticsOutOfStockProducts(

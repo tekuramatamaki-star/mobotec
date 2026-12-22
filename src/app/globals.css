@@ -50,3 +50,39 @@ body {
 *::-webkit-scrollbar-corner {
   background: #0a0a0a;
 }
+
+/* Phase 2 QA polish ------------------------------------------------------- */
+
+/* Admin tables that scroll horizontally on mobile: keep a readable minimum
+   width and pin the last (actions) column to the physical left edge — the
+   end side in RTL — so Edit/Delete are never cut off off-screen. */
+.admin-scroll-table {
+  min-width: 640px;
+}
+.admin-scroll-table th:last-child,
+.admin-scroll-table td:last-child {
+  position: sticky;
+  left: 0;
+  background-color: #171717;
+  box-shadow: 8px 0 12px -8px rgb(0 0 0 / 0.8);
+  z-index: 1;
+}
+
+/* Read-only fields must never look editable: muted fill, dashed border,
+   not-allowed cursor. */
+input[readonly],
+textarea[readonly],
+select[readonly] {
+  background-color: #262626 !important;
+  border-style: dashed !important;
+  color: #a3a3a3 !important;
+  cursor: not-allowed;
+}
+
+/* Disabled buttons: clearly inactive — reduced opacity, desaturated (no
+   bright gold fill) and a not-allowed cursor. */
+button:disabled {
+  opacity: 0.45;
+  filter: saturate(0.3);
+  cursor: not-allowed !important;
+}
