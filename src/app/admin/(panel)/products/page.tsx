@@ -396,10 +396,10 @@ export default function ProductsPage() {
         />
       ) : (
         <div className="overflow-x-auto">
-          <table className="admin-scroll-table min-w-[520px] md:min-w-[820px] w-full text-right">
+          <table className="admin-scroll-table admin-products-table min-w-0 md:min-w-[820px] w-full text-right">
             <thead>
               <tr className="border-b border-neutral-800">
-                <th className="py-3 px-4 text-sm font-medium text-neutral-400 w-10 text-center">
+                <th className="hidden md:table-cell py-3 px-4 text-sm font-medium text-neutral-400 w-10 text-center">
                   <input
                     aria-label="انتخاب همه"
                     type="checkbox"
@@ -408,13 +408,13 @@ export default function ProductsPage() {
                     className="w-4 h-4 rounded border-neutral-700 text-yellow-400 focus:ring-yellow-400"
                   />
                 </th>
-                <th className="py-3 px-4 text-sm font-medium text-neutral-400">تصویر</th>
-                <th className="py-3 px-4 text-sm font-medium text-neutral-400 min-w-[160px] whitespace-nowrap">نام / SKU</th>
+                <th className="py-3 px-2 md:px-4 text-sm font-medium text-neutral-400">تصویر</th>
+                <th className="py-3 px-2 md:px-4 text-sm font-medium text-neutral-400 md:min-w-[160px]">نام<span className="hidden md:inline"> / SKU</span></th>
                 <th className="hidden md:table-cell py-3 px-4 text-sm font-medium text-neutral-400 text-center whitespace-nowrap">دسته‌بندی / برند</th>
-                <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center whitespace-nowrap">قیمت</th>
+                <th className="py-3 px-2 md:px-4 text-sm font-medium text-neutral-400 text-center whitespace-nowrap">قیمت</th>
                 <th className="hidden md:table-cell py-3 px-4 text-sm font-medium text-neutral-400 text-center whitespace-nowrap">موجودی</th>
                 <th className="hidden md:table-cell py-3 px-4 text-sm font-medium text-neutral-400 text-center whitespace-nowrap">وضعیت</th>
-                <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center w-[120px] min-w-[120px] whitespace-nowrap">عملیات</th>
+                <th className="py-3 px-2 md:px-4 text-sm font-medium text-neutral-400 text-center md:w-[120px] md:min-w-[120px] whitespace-nowrap">عملیات</th>
               </tr>
             </thead>
             <tbody>
@@ -427,7 +427,7 @@ export default function ProductsPage() {
                     key={item.id}
                     className={`border-b border-neutral-800 ${isSelected ? "bg-yellow-400/5" : ""} ${item.deletedAt ? "opacity-50" : ""}`}
                   >
-                    <td className="py-3 px-4 text-center">
+                    <td className="hidden md:table-cell py-3 px-4 text-center">
                       <input
                         aria-label={`انتخاب ${item.name}`}
                         type="checkbox"
@@ -436,25 +436,25 @@ export default function ProductsPage() {
                         className="w-4 h-4 rounded border-neutral-700 text-yellow-400 focus:ring-yellow-400"
                       />
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-2 md:px-4">
                       {primaryImage ? (
                         <img
                           src={mediaUrl(primaryImage.fileId)}
                           alt={primaryImage.altText ?? item.name}
-                          className="w-16 h-16 object-cover object-top rounded-lg bg-neutral-950"
+                          className="w-12 h-12 sm:w-16 sm:h-16 object-cover object-top rounded-lg bg-neutral-950"
                           loading="lazy"
                         />
                       ) : (
-                        <div className="w-16 h-16 rounded-lg bg-neutral-950 flex items-center justify-center text-neutral-600">
+                        <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-lg bg-neutral-950 flex items-center justify-center text-neutral-600">
                           <span className="text-xs">بدون تصویر</span>
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-4 min-w-[150px]">
-                      <p className="font-medium text-neutral-50 line-clamp-2 break-words max-w-[170px] sm:max-w-[240px]" title={item.name}>
+                    <td className="py-3 px-2 md:px-4 md:min-w-[150px]">
+                      <p className="font-medium text-neutral-50 break-words md:max-w-[240px]" title={item.name}>
                         {item.name}
                       </p>
-                      <p className="text-xs text-neutral-400 font-mono">{item.sku}</p>
+                      <p className="hidden md:block text-xs text-neutral-400 font-mono">{item.sku}</p>
                       {/* Mobile-only status badge (stock/status columns hidden) */}
                       <span className="mt-1 inline-flex md:hidden">
                         <Badge tone={!item.isAvailable || item.stock === 0 ? "red" : STATUS_BADGES[item.status]} className="text-[10px]">
@@ -466,7 +466,7 @@ export default function ProductsPage() {
                       <p className="text-neutral-300">{item.categoryName ?? "—"}</p>
                       <p className="text-neutral-400">{item.brandName ?? "—"}</p>
                     </td>
-                    <td className="py-3 px-4 text-center text-sm">
+                    <td className="py-3 px-2 md:px-4 text-center text-xs sm:text-sm whitespace-nowrap">
                       {item.price !== null ? (
                         <>
                           <p className="font-medium text-neutral-50">{formatToman(item.price)}</p>
@@ -499,7 +499,7 @@ export default function ProductsPage() {
                         <Badge tone="yellow" className="mt-1 inline-block text-xs">ویژه</Badge>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-center w-[120px] min-w-[120px]">
+                    <td className="py-3 px-2 md:px-4 text-center md:w-[120px] md:min-w-[120px]">
                       <div className="flex items-center justify-center gap-1">
                         {!item.deletedAt && (
                           <>

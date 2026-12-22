@@ -51,6 +51,18 @@ body {
   background: #0a0a0a;
 }
 
+/* Hide native scrollbar on slider tracks (custom arrows + swipe instead).
+   !important beats the global thin-scrollbar rules above. */
+.no-scrollbar {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
 /* Phase 2 QA polish ------------------------------------------------------- */
 
 /* Admin tables that scroll horizontally on mobile: keep a readable minimum
@@ -67,6 +79,22 @@ body {
   box-shadow: 8px 0 12px -8px rgb(0 0 0 / 0.8);
   z-index: 2;
   border-inline-start: 1px solid #262626;
+}
+
+/* Admin products table on mobile fits without overlay: no forced min-width
+   and the actions column is a normal static column (sticky only md+), so it
+   never covers product names or hides the price column. */
+@media (max-width: 767px) {
+  .admin-products-table {
+    min-width: 0;
+  }
+  .admin-products-table th:last-child,
+  .admin-products-table td:last-child {
+    position: static;
+    background-color: transparent;
+    box-shadow: none;
+    border-inline-start: none;
+  }
 }
 
 /* Read-only fields must never look editable: muted fill, dashed border,
