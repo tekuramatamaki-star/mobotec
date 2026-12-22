@@ -37,13 +37,13 @@ export default function ProductCard({ product }: ProductCardProps) {
   const hasDiscount = product.discountPercent != null && product.discountPercent > 0;
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-800/90 bg-zinc-900/80 transition-all duration-200 hover:-translate-y-0.5 hover:border-yellow-400/60 hover:shadow-[0_10px_28px_-12px_rgba(250,204,21,0.18)]">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.06] bg-zinc-900/55 hover:bg-zinc-900/80 transition-all duration-200 hover:-translate-y-0.5 hover:border-yellow-400/60 hover:shadow-[0_10px_28px_-12px_rgba(250,204,21,0.18)]">
       <Link href={`/products/${product.slug}`} className="flex h-full flex-col">
         {/* Image frame — inset with margin, rounded, dark backdrop for box
             shots. Fixed square aspect + fill image = CLS-free; object-top
             crops the reflection strip in distant view (full image in zoom). */}
-        <div className="relative aspect-square w-full shrink-0 overflow-hidden border-b border-zinc-800/70 bg-zinc-950/60 p-1.5 sm:p-2">
-          <div className="relative h-full w-full overflow-hidden rounded-xl bg-neutral-800">
+        <div className="relative aspect-square w-full shrink-0 overflow-hidden bg-zinc-950 bg-[radial-gradient(circle_at_50%_40%,rgba(255,255,255,0.06),transparent_70%)]">
+          <div className="relative h-full w-full overflow-hidden">
             {product.imageFileId ? (
               <Image
                 src={`/api/media/${product.imageFileId}`}
@@ -52,7 +52,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                 sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw"
                 quality={75}
                 loading="lazy"
-                className="object-contain object-center rounded-lg p-2 transition-transform duration-300 group-hover:scale-[1.03]"
+                className="object-contain object-center p-2.5 transition-transform duration-500 ease-out group-hover:scale-[1.04]"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center bg-neutral-800 text-neutral-400">
@@ -76,6 +76,10 @@ export default function ProductCard({ product }: ProductCardProps) {
 
         {/* Text block — clearly below the frame, no overlap */}
         <div className="relative z-10 flex flex-1 flex-col gap-2 p-3 sm:p-3.5">
+          <span className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-400/90">
+            <span className={`h-1.5 w-1.5 rounded-full ${product.isAvailable ? "bg-emerald-400" : "bg-zinc-500"}`} />
+            <span className={product.isAvailable ? "" : "text-zinc-500"}>{product.isAvailable ? "موجود" : "ناموجود"}</span>
+          </span>
           {product.brandName && (
             <span className="-mb-1 text-[11px] font-medium leading-4 text-zinc-400">
               {product.brandName}
