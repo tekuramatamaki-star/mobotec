@@ -17,6 +17,7 @@
  */
 import Link from "next/link";
 import SliderArrows from "@/components/store/SliderArrows";
+import SliderScrollbar from "@/components/store/SliderScrollbar";
 
 interface HorizontalSliderProps {
   /** Array of items to display. Each item: { key, children, href? } */
@@ -130,6 +131,8 @@ export default function HorizontalSlider({
             edges (WCAG target size), hidden on mobile where users swipe.
             Rendered by the only client island of this component. */}
         <SliderArrows targetId={sliderId} count={items.length} />
+        {/* Visible scrollbar bar on desktop (Ya request) */}
+        <SliderScrollbar targetId={sliderId} />
       </div>
     </div>
   );

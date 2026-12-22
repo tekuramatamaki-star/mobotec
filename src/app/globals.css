@@ -62,25 +62,8 @@ body {
   width: 0 !important;
   height: 0 !important;
 }
-@media (min-width: 1024px) {
-  .no-scrollbar {
-    scrollbar-width: thin !important;
-    scrollbar-color: #facc15 #262626;
-    padding-bottom: 10px;
-  }
-  .no-scrollbar::-webkit-scrollbar {
-    display: block !important;
-    height: 6px !important;
-  }
-  .no-scrollbar::-webkit-scrollbar-track {
-    background: #262626;
-    border-radius: 999px;
-  }
-  .no-scrollbar::-webkit-scrollbar-thumb {
-    background: #facc15;
-    border-radius: 999px;
-  }
-}
+/* Desktop gets a custom visible bar (SliderScrollbar component) instead of
+   the native one, which some browsers render as overlay/hidden. */
 
 /* Phase 2 QA polish ------------------------------------------------------- */
 
