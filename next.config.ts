@@ -58,6 +58,7 @@ const nextConfig: NextConfig = {
       { source: "/products/product-mxyvo82l", destination: "/products/north-plus-fabric-portable-speaker", permanent: true },
       { source: "/products/product-mxywfls0", destination: "/products/north-plus-led-handle-speaker", permanent: true },
       { source: "/products/product-mxywm1cl", destination: "/products/porodo-vibe-bar-speaker", permanent: true },
+      { source: "/products/product-mxywpyi7", destination: "/products/porodo-mini-vibe-box-speaker", permanent: true },
     ];
   },
   async headers() {
