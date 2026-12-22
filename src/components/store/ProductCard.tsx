@@ -52,7 +52,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                 sizes="(max-width: 639px) 46vw, (max-width: 1023px) 31vw, 280px"
                 quality={75}
                 loading="lazy"
-                className="object-contain object-center p-2 transition-transform duration-300 hover:scale-[1.03]"
+                className="object-contain object-top p-2 scale-[1.22] origin-top transition-transform duration-300 hover:scale-[1.26]"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center bg-neutral-800 text-neutral-400">

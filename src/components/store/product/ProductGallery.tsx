@@ -60,7 +60,7 @@ export default function ProductGallery({ images }: ProductGalleryProps) {
             alt={active.altText ?? ""}
             width={1024}
             height={1280}
-            className="w-full h-full object-contain object-center p-2 transition-transform duration-300 group-hover:scale-[1.03]"
+            className="w-full h-full object-contain object-top p-2 scale-[1.22] origin-top transition-transform duration-300 group-hover:scale-[1.26]"
             loading="lazy"
           />
         ) : (
