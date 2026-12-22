@@ -43,7 +43,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             shots. Fixed square aspect + fill image = CLS-free; object-top
             crops the reflection strip in distant view (full image in zoom). */}
         <div className="shrink-0 p-2 pb-0 sm:p-3 sm:pb-0">
-          <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-neutral-800">
+          <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-neutral-800">
             {product.imageFileId ? (
               <Image
                 src={`/api/media/${product.imageFileId}`}
@@ -52,7 +52,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                 sizes="(max-width: 639px) 46vw, (max-width: 1023px) 31vw, 280px"
                 quality={75}
                 loading="lazy"
-                className="object-cover object-top transition-transform duration-300 hover:scale-105"
+                className="object-contain object-center p-2 transition-transform duration-300 hover:scale-[1.03]"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center bg-neutral-800 text-neutral-400">
