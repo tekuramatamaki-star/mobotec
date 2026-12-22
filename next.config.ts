@@ -54,6 +54,10 @@ const nextConfig: NextConfig = {
       { source: "/products/product-mxys1ka0", destination: "/products/green-lion-palma-pro-speaker", permanent: true },
       { source: "/products/product-mxysq674", destination: "/products/green-lion-wave-20-speaker-powerbank", permanent: true },
       { source: "/products/product-mxyte5yh", destination: "/products/green-lion-parma-speaker", permanent: true },
+      { source: "/products/product-mxyvfnt5", destination: "/products/north-plus-subwoofer-speaker", permanent: true },
+      { source: "/products/product-mxyvo82l", destination: "/products/north-plus-fabric-portable-speaker", permanent: true },
+      { source: "/products/product-mxywfls0", destination: "/products/north-plus-led-handle-speaker", permanent: true },
+      { source: "/products/product-mxywm1cl", destination: "/products/porodo-vibe-bar-speaker", permanent: true },
     ];
   },
   async headers() {
