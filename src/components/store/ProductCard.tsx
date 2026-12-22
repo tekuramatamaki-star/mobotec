@@ -108,10 +108,14 @@ export default function ProductCard({ product }: ProductCardProps) {
                 استعلام قیمت
               </span>
             )}
-            <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-800/90 text-zinc-300 transition-colors group-hover:bg-yellow-400 group-hover:text-zinc-950 sm:flex" aria-hidden="true">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-800/90 text-zinc-300 transition-colors group-hover:bg-yellow-400 group-hover:text-zinc-950 sm:hidden" aria-hidden="true">
               <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
             </span>
           </div>
+          <span className="mt-2 hidden w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-800/80 py-2 text-xs font-medium text-zinc-200 transition-colors group-hover:bg-yellow-400 group-hover:text-zinc-950 sm:flex">
+            مشاهده و استعلام
+            <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+          </span>
         </div>
       </Link>
     </article>
