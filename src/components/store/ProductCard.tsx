@@ -62,7 +62,7 @@ export default function ProductCard({ product }: ProductCardProps) {
               </div>
             )}
             {/* Bottom mask: hides any reflection sliver under the box */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2 bg-neutral-800" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3 bg-neutral-800" />
             {hasDiscount && (
               <span className="absolute right-2 top-2 rounded-md bg-red-500 px-2 py-0.5 text-xs font-bold text-red-50">
                 −{(product.discountPercent ?? 0).toLocaleString("fa-IR")}٪
