@@ -43,7 +43,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             shots. Fixed square aspect + fill image = CLS-free; object-top
             crops the reflection strip in distant view (full image in zoom). */}
         <div className="shrink-0 p-2 pb-0 sm:p-3 sm:pb-0">
-          <div className="relative aspect-[9/10] w-full overflow-hidden rounded-xl bg-neutral-800">
+          <div className="relative aspect-[10/11] w-full overflow-hidden rounded-xl bg-neutral-800">
             {product.imageFileId ? (
               <Image
                 src={`/api/media/${product.imageFileId}`}
