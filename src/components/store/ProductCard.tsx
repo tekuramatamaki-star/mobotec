@@ -37,22 +37,22 @@ export default function ProductCard({ product }: ProductCardProps) {
   const hasDiscount = product.discountPercent != null && product.discountPercent > 0;
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 transition-colors hover:border-yellow-400/60">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-800/90 bg-zinc-900/80 transition-all duration-200 hover:-translate-y-0.5 hover:border-yellow-400/60 hover:shadow-[0_10px_28px_-12px_rgba(250,204,21,0.18)]">
       <Link href={`/products/${product.slug}`} className="flex h-full flex-col">
         {/* Image frame — inset with margin, rounded, dark backdrop for box
             shots. Fixed square aspect + fill image = CLS-free; object-top
             crops the reflection strip in distant view (full image in zoom). */}
-        <div className="shrink-0 p-2 pb-0 sm:p-3 sm:pb-0">
-          <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-neutral-800">
+        <div className="relative aspect-square w-full shrink-0 overflow-hidden border-b border-zinc-800/70 bg-zinc-950/60 p-1.5 sm:p-2">
+          <div className="relative h-full w-full overflow-hidden rounded-xl bg-neutral-800">
             {product.imageFileId ? (
               <Image
                 src={`/api/media/${product.imageFileId}`}
                 alt={product.name}
                 fill
-                sizes="(max-width: 639px) 46vw, (max-width: 1023px) 31vw, 280px"
+                sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw"
                 quality={75}
                 loading="lazy"
-                className="object-contain object-center rounded-lg p-2 transition-transform duration-300 hover:scale-[1.03]"
+                className="object-contain object-center rounded-lg p-2 transition-transform duration-300 group-hover:scale-[1.03]"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center bg-neutral-800 text-neutral-400">
@@ -75,18 +75,18 @@ export default function ProductCard({ product }: ProductCardProps) {
         </div>
 
         {/* Text block — clearly below the frame, no overlap */}
-        <div className="relative z-10 mt-1 flex flex-1 flex-col gap-1.5 bg-neutral-900 p-2.5 pt-2 sm:p-3 sm:pt-2.5">
+        <div className="relative z-10 flex flex-1 flex-col gap-2 p-3 sm:p-3.5">
           {product.brandName && (
-            <span className="text-[10px] font-medium uppercase tracking-wider text-neutral-500">
+            <span className="-mb-1 text-[11px] font-medium leading-4 text-zinc-400">
               {product.brandName}
             </span>
           )}
-          <h3 className="line-clamp-2 min-h-[2.5rem] break-words text-sm font-medium leading-5 text-neutral-100 [unicode-bidi:plaintext]">
+          <h3 className="line-clamp-2 min-h-[2.5rem] break-words text-right text-[13px] font-medium leading-5 text-zinc-100 [unicode-bidi:plaintext] sm:text-sm">
             {product.name}
           </h3>
 
           {/* Price pinned to card bottom in grids; auto height in sliders */}
-          <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 pt-1.5">
+          <div className="mt-auto flex items-center justify-between gap-2 border-t border-zinc-800/80 pt-2.5">
             {showPrice ? (
               <>
                 <span className="text-[15px] font-bold text-neutral-50 sm:text-base">
@@ -104,6 +104,9 @@ export default function ProductCard({ product }: ProductCardProps) {
                 استعلام قیمت
               </span>
             )}
+            <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-800/90 text-zinc-300 transition-colors group-hover:bg-yellow-400 group-hover:text-zinc-950 sm:flex" aria-hidden="true">
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+            </span>
           </div>
         </div>
       </Link>
