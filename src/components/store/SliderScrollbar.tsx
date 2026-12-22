@@ -54,7 +54,7 @@ export default function SliderScrollbar({ targetId }: { targetId: string }) {
       role="scrollbar"
       aria-label="نوار اسلایدر"
       aria-orientation="horizontal"
-      className="relative mx-1 mt-3 hidden h-2 cursor-pointer rounded-full bg-neutral-800 lg:block"
+      className="relative mx-1 mt-3 block h-2 cursor-pointer rounded-full bg-neutral-800"
       onPointerDown={(e) => jump(e.clientX)}
     >
       <div
