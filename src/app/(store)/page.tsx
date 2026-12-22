@@ -8,7 +8,7 @@
  *   3. Newest Products Carousel
  *   4. Popular Brands Grid
  *   5. Featured / Recommended Products Grid
- *   6. 4-Item Trust/Benefits Strip
+ *   6. Quick consultation / buy card (WhatsApp + call)
  *   7. Latest Blog Articles
  *
  * All data fetched server-side from src/services/db/storefront.ts.
@@ -30,6 +30,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getGlobalSeo } from "@/services/db/seo";
+import { parsePhoneNumbers } from "@/lib/contact-template";
 
 /**
  * Homepage `<title>` guarantee (QA-FINAL: `title=""`).
@@ -94,7 +95,7 @@ export default async function HomePage() {
     { key: "newProducts", render: <ProductsSection title="جدیدترین محصولات" href="/products?sort=newest" products={homepage.newestProducts} /> },
     { key: "featuredProducts", render: <ProductsSection title="محصولات ویژه" href="/products?sort=featured" products={homepage.featuredProducts.slice(0, productsPerSection)} /> },
     { key: "recommendedProducts", render: <ProductsSection title="پیشنهاد ما" href="/products?sort=recommended" products={homepage.recommendedProducts.slice(0, productsPerSection)} /> },
-    { key: "contactSection", render: <TrustStripSection /> },
+    { key: "contactSection", render: <TrustStripSection footerContactPhone={shell.footerContactPhone} /> },
   ];
 
   const sameIds = (a: ProductCardDto[], b: ProductCardDto[]) =>
@@ -291,68 +292,64 @@ function ProductsSection({
   );
 }
 
-function TrustStripSection() {
-  const trustItems = [
-    {
-      icon: (
-        <svg className="h-6 w-6 text-[#FACC15]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" />
-          <path d="m9 12 2 2 4-4" />
-        </svg>
-      ),
-      title: "ضمانت اصالت کالا",
-      desc: "همه‌ی محصولات اورجینال",
-    },
-    {
-      icon: (
-        <svg className="h-6 w-6 text-[#FACC15]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
-          <path d="M15 18H9" />
-          <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
-          <circle cx="17" cy="18" r="2" />
-          <circle cx="7" cy="18" r="2" />
-        </svg>
-      ),
-      title: "ارسال سریع",
-      desc: "ارسال به سراسر کشور",
-    },
-    {
-      icon: (
-        <svg className="h-6 w-6 text-[#FACC15]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z" />
-          <path d="M21 16v2a4 4 0 0 1-4 4h-5" />
-        </svg>
-      ),
-      title: "مشاوره تخصصی خرید",
-      desc: "راهنمایی پیش از انتخاب",
-    },
-    {
-      icon: (
-        <svg className="h-6 w-6 text-[#FACC15]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />
-        </svg>
-      ),
-      title: "استعلام قیمت لحظه‌ای",
-      desc: "به‌روزترین قیمت و موجودی بازار",
-    },
-  ];
+function TrustStripSection({ footerContactPhone }: { footerContactPhone: string | null }) {
+  const phone = parsePhoneNumbers(footerContactPhone)[0] ?? null;
+  const digits = phone?.replace(/\D/g, "") ?? "";
+  const waNumber = digits.startsWith("98")
+    ? digits
+    : digits.startsWith("0")
+      ? `98${digits.slice(1)}`
+      : digits
+        ? `98${digits}`
+        : "";
+  const waText = encodeURIComponent("سلام، برای استعلام قیمت و موجودی محصول راهنمایی می‌خواستم.");
 
   return (
     <div className="px-4 sm:px-6 lg:px-8">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 md:gap-6">
-        {trustItems.map((item, idx) => (
-          <div key={idx} className="flex items-center gap-3 p-4 rounded-xl bg-neutral-900 border border-neutral-800">
-            <div className="p-2 rounded-lg bg-[#facc15]/10 text-[#facc15]">
-              {item.icon}
-            </div>
-            <div>
-              <p className="text-sm font-medium text-neutral-200">{item.title}</p>
-              <p className="text-xs text-neutral-400">{item.desc}</p>
-            </div>
+      <div className="relative overflow-hidden rounded-3xl border border-yellow-400/25 bg-neutral-900 px-5 py-7 sm:px-8 sm:py-9 lg:px-12">
+        <div className="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-yellow-400/10 blur-3xl" aria-hidden="true" />
+        <div className="relative flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl">
+            <p className="mb-2 text-xs font-bold tracking-wide text-yellow-400">مشاوره و خرید سریع</p>
+            <h2 className="text-xl font-extrabold leading-8 text-neutral-50 sm:text-2xl sm:leading-9">
+              مدل مورد نظرتان را پیدا نکردید یا قیمت لحظه‌ای می‌خواهید؟
+            </h2>
+            <p className="mt-2 text-sm leading-7 text-neutral-400">
+              قیمت روز و موجودی رنگ را همان لحظه استعلام بگیرید؛ برای خرید نقد و اقساط هم
+              کارشناسان ما راهنمایی‌تان می‌کنند.
+            </p>
+            <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-neutral-800 bg-neutral-950/60 px-3 py-1 text-xs text-neutral-300">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
+              پاسخگویی همه‌روزه
+            </p>
           </div>
-        ))}
+          {phone && (
+            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row lg:flex-col xl:flex-row">
+              <a
+                href={`https://wa.me/${waNumber}?text=${waText}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-yellow-400 px-6 py-3.5 text-sm font-extrabold text-neutral-950 transition hover:bg-yellow-300"
+              >
+                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.91C21.94 6.45 17.5 2 12.04 2Zm0 18.13a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.24-8.23 4.54 0 8.23 3.7 8.23 8.23 0 4.55-3.69 8.24-8.23 8.24Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.4-.12-.56.13-.17.25-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.6.19 1.13.16 1.56.1.47-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.28Z" />
+                </svg>
+                استعلام در واتساپ
+              </a>
+              <a
+                href={`tel:${phone}`}
+                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-neutral-700 bg-neutral-950/60 px-6 py-3.5 text-sm font-bold text-neutral-50 transition hover:border-yellow-400/60 hover:text-yellow-300"
+              >
+                <svg className="h-5 w-5 text-yellow-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
+                </svg>
+                تماس مستقیم
+                <span dir="ltr" className="text-neutral-400">{phone}</span>
+              </a>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
 }
-
