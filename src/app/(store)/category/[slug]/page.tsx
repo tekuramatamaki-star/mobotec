@@ -9,7 +9,11 @@
 import {
   getPublicCategoryBySlug,
   getPublicProducts,
+  type PublicProductsFilters,
 } from "@/services/db/storefront-catalog";
+import { getActiveBrands } from "@/services/db/storefront";
+import { formatToman, toEnglishDigits, toPersianDigits } from "@/lib/persian";
+import ProductsFilterForm from "@/components/store/ProductsFilterForm";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import ProductCard from "@/components/store/ProductCard";
@@ -19,6 +23,26 @@ import Link from "next/link";
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{
+    q?: string;
+    brandSlug?: string;
+    inStockOnly?: string;
+    minPrice?: string;
+    maxPrice?: string;
+    sort?: string;
+    page?: string;
+  }>;
+}
+
+function parseInStockOnly(value: string | undefined): boolean {
+  if (!value) return false;
+  return ["on", "true", "1"].includes(value.trim().toLowerCase());
+}
+
+function parsePrice(value: string | undefined): number | undefined {
+  if (!value) return undefined;
+  const digits = toEnglishDigits(value).replace(/[,\s٬]/g, "");
+  return /^\d+$/.test(digits) ? Number(digits) : undefined;
 }
 
 export async function generateMetadata({
@@ -45,20 +69,37 @@ export async function generateMetadata({
 
 export default async function CategoryPage({
   params,
+  searchParams,
 }: CategoryPageProps) {
   const { slug } = await params;
+  const sp = await searchParams;
+  const inStockOnly = parseInStockOnly(sp.inStockOnly);
+  const sort = (sp.sort ?? "newest") as PublicProductsFilters["sort"];
+  const minPriceValue = parsePrice(sp.minPrice);
+  const maxPriceValue = parsePrice(sp.maxPrice);
 
-  const [category, products] = await Promise.all([
+  const [category, products, brands] = await Promise.all([
     getPublicCategoryBySlug(slug),
     getPublicProducts({
+      search: sp.q ?? undefined,
       categorySlug: slug,
-      page: "1",
+      brandSlug: sp.brandSlug ?? undefined,
+      inStockOnly,
+      minPrice: minPriceValue,
+      maxPrice: maxPriceValue,
+      page: sp.page ?? "1",
       pageSize: "48",
-      sort: "newest",
+      sort,
     }),
+    getActiveBrands(),
   ]);
 
   if (!category) notFound();
+
+  const hasFilters = Boolean(
+    sp.q || sp.brandSlug || inStockOnly || sp.minPrice || sp.maxPrice,
+  );
+  const filterKey = JSON.stringify({ slug, ...sp });
 
   return (
     <div className="flex flex-col h-full bg-[#0A0A0A] text-neutral-50">
@@ -109,6 +150,42 @@ export default async function CategoryPage({
           </div>
         )}
 
+        {/* Model 1 slim toolbar + drawer (category fixed by URL) */}
+        <ProductsFilterForm
+          key={filterKey}
+          basePath={`/category/${slug}`}
+          hideCategory
+          categories={[]}
+          brands={brands.map((b) => ({ id: b.id, name: b.name, slug: b.slug }))}
+          values={{
+            q: sp.q ?? "",
+            categorySlug: slug,
+            brandSlug: sp.brandSlug ?? "",
+            inStockOnly,
+            minPrice: sp.minPrice ?? "",
+            maxPrice: sp.maxPrice ?? "",
+            sort: sort ?? "newest",
+          }}
+          minPriceDisplay={
+            minPriceValue != null
+              ? formatToman(minPriceValue).replace(" تومان", "")
+              : ""
+          }
+          maxPriceDisplay={
+            maxPriceValue != null
+              ? formatToman(maxPriceValue).replace(" تومان", "")
+              : ""
+          }
+          total={products.total}
+          shown={products.items.length}
+        />
+
+        <h2 className="text-lg font-bold text-neutral-100 mb-6">
+          {products.total === 0
+            ? "نتایج فیلترشده"
+            : `${toPersianDigits(products.total)} محصول`}
+        </h2>
+
         {/* Product grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
           {products.items.length === 0 ? (
@@ -122,13 +199,15 @@ export default async function CategoryPage({
                 محصولی یافت نشد
               </h3>
               <p className="text-neutral-500 text-center max-w-md">
-                این دسته‌بندی در حال حاضر محصول فعالی ندارد.
+                {hasFilters
+                  ? "محصولی با معیارهای انتخاب شده یافت نشد. لطفاً فیلترها را تغییر دهید."
+                  : "این دسته‌بندی در حال حاضر محصول فعالی ندارد."}
               </p>
               <Link
-                href="/products"
+                href={hasFilters ? `/category/${slug}` : "/products"}
                 className="mt-4 inline-flex px-5 py-2 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg transition-colors"
               >
-                مشاهده همه محصولات
+                {hasFilters ? "پاک کردن فیلترها" : "مشاهده همه محصولات"}
               </Link>
             </div>
           ) : products.items.map((p) => (

@@ -13,6 +13,7 @@ import {
 import { formatJalaliDate, toPersianDigits } from "@/lib/persian";
 import Link from "next/link";
 import BackButton from "@/components/store/BackButton";
+import BlogFilterForm from "@/components/store/BlogFilterForm";
 
 export const metadata = {
   title: "مقالات وبلاگ | موبوتک",
@@ -69,47 +70,15 @@ export default async function BlogPage({
       </header>
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Filter bar */}
-        <form
-          action=""
-          method="get"
+        {/* Model 1 slim toolbar + drawer */}
+        <BlogFilterForm
           key={JSON.stringify(filters)}
-          className="bg-neutral-900 border border-neutral-800 rounded-xl p-5 sm:p-6 mb-8 space-y-4"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="relative">
-              <input
-                type="search"
-                name="search"
-                aria-label="جستجوی مقالات"
-                defaultValue={filters.search ?? ""}
-                placeholder="جستجوی مقالات..."
-                className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-10 pl-3 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
-              />
-            </div>
-            <select
-              name="category"
-              aria-label="دسته‌بندی مقالات"
-              defaultValue={filters.category ?? ""}
-              className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-3 pl-3 py-2.5 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
-            >
-              <option value="">همه دسته‌بندی‌ها</option>
-              {categories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-            <div className="flex items-end">
-              <button
-                type="submit"
-                className="w-full py-2.5 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg transition-colors"
-              >
-                جستجو
-              </button>
-            </div>
-          </div>
-        </form>
+          categories={categories}
+          search={filters.search ?? ""}
+          category={filters.category ?? ""}
+          total={articlesResult.total}
+          shown={articlesResult.items.length}
+        />
 
         {/* Results header */}
         <div className="flex items-center justify-between mb-6">

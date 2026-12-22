@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * ProductsFilterForm — Model 1 filter UI for `/products`
+ * ProductsFilterForm — Model 1 filter UI for `/products`,
+ * `/category/[slug]` (hideCategory) and `/brand/[slug]` (hideBrand)
  * (slim toolbar + filter drawer, Gemini-approved).
  *
  * The old big filter box (with its duplicate search field — global search
@@ -49,6 +50,12 @@ interface ProductsFilterFormProps {
   /** Total matching products / currently shown count (toolbar, desktop). */
   total: number;
   shown: number;
+  /** Page the filters navigate within (default `/products`). */
+  basePath?: string;
+  /** Category page: category is fixed by the URL, hide its filter. */
+  hideCategory?: boolean;
+  /** Brand page: brand is fixed by the URL, hide its filter. */
+  hideBrand?: boolean;
 }
 
 const SORTS: { value: string; label: string }[] = [
@@ -160,6 +167,9 @@ export default function ProductsFilterForm({
   maxPriceDisplay,
   total,
   shown,
+  basePath = "/products",
+  hideCategory = false,
+  hideBrand = false,
 }: ProductsFilterFormProps) {
   const router = useRouter();
 
@@ -191,8 +201,9 @@ export default function ProductsFilterForm({
       const params = new URLSearchParams();
       const trimmedQ = next.q.trim();
       if (trimmedQ) params.set("q", trimmedQ);
-      if (next.categorySlug) params.set("categorySlug", next.categorySlug);
-      if (next.brandSlug) params.set("brandSlug", next.brandSlug);
+      if (!hideCategory && next.categorySlug)
+        params.set("categorySlug", next.categorySlug);
+      if (!hideBrand && next.brandSlug) params.set("brandSlug", next.brandSlug);
       if (next.inStockOnly) params.set("inStockOnly", "on");
       let min = normalizePrice(next.minPrice);
       let max = normalizePrice(next.maxPrice);
@@ -203,11 +214,11 @@ export default function ProductsFilterForm({
       if (next.sort && next.sort !== "newest") params.set("sort", next.sort);
       // No `page` param: every filter change resets to page 1.
       const query = params.toString();
-      router.push(query ? `/products?${query}` : "/products", {
+      router.push(query ? `${basePath}?${query}` : basePath, {
         scroll: false,
       });
     },
-    [router],
+    [router, basePath, hideCategory, hideBrand],
   );
 
   const current = {
@@ -272,16 +283,16 @@ export default function ProductsFilterForm({
 
   const clearDraft = () =>
     setDraft({
-      categorySlug: "",
-      brandSlug: "",
+      categorySlug: hideCategory ? values.categorySlug : "",
+      brandSlug: hideBrand ? values.brandSlug : "",
       inStockOnly: false,
       minPrice: "",
       maxPrice: "",
     });
 
   const draftHasFilters = Boolean(
-    draft.categorySlug ||
-      draft.brandSlug ||
+    (!hideCategory && draft.categorySlug) ||
+      (!hideBrand && draft.brandSlug) ||
       draft.inStockOnly ||
       normalizePrice(draft.minPrice) ||
       normalizePrice(draft.maxPrice),
@@ -289,8 +300,8 @@ export default function ProductsFilterForm({
 
   // Active filter groups (search lives in the header, sort is not a filter).
   const activeCount =
-    (values.categorySlug ? 1 : 0) +
-    (values.brandSlug ? 1 : 0) +
+    (!hideCategory && values.categorySlug ? 1 : 0) +
+    (!hideBrand && values.brandSlug ? 1 : 0) +
     (values.minPrice || values.maxPrice ? 1 : 0) +
     (values.inStockOnly ? 1 : 0);
 
@@ -316,13 +327,13 @@ export default function ProductsFilterForm({
       label: `جستجو: ${values.q.trim()}`,
       remove: () => pushFilters({ ...current, q: "" }),
     });
-  if (values.categorySlug)
+  if (!hideCategory && values.categorySlug)
     chips.push({
       key: "category",
       label: categoryName ?? values.categorySlug,
       remove: () => pushFilters({ ...current, categorySlug: "" }),
     });
-  if (values.brandSlug)
+  if (!hideBrand && values.brandSlug)
     chips.push({
       key: "brand",
       label: brandName ?? values.brandSlug,
@@ -472,6 +483,7 @@ export default function ProductsFilterForm({
 
             {/* Drawer body (draft state) */}
             <div className="flex-1 overflow-y-auto px-5 py-5">
+              {!hideCategory && (
               <section aria-labelledby="filter-category-title">
                 <h3
                   id="filter-category-title"
@@ -503,8 +515,10 @@ export default function ProductsFilterForm({
                   ))}
                 </div>
               </section>
+              )}
 
-              <section aria-labelledby="filter-brand-title" className="mt-7">
+              {!hideBrand && (
+              <section aria-labelledby="filter-brand-title" className={hideCategory ? "" : "mt-7"}>
                 <h3
                   id="filter-brand-title"
                   className="mb-3 text-sm font-semibold text-neutral-200"
@@ -534,6 +548,7 @@ export default function ProductsFilterForm({
                   ))}
                 </div>
               </section>
+              )}
 
               <section aria-labelledby="filter-price-title" className="mt-7">
                 <h3
