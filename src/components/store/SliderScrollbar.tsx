@@ -29,9 +29,12 @@ export default function SliderScrollbar({ targetId }: { targetId: string }) {
     update();
     el.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
     return () => {
       el.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
+      ro.disconnect();
     };
   }, [targetId]);
 
@@ -54,11 +57,12 @@ export default function SliderScrollbar({ targetId }: { targetId: string }) {
       role="scrollbar"
       aria-label="نوار اسلایدر"
       aria-orientation="horizontal"
-      className="relative mx-1 mt-3 block h-2 cursor-pointer rounded-full bg-neutral-800"
+      className="relative mx-1 mt-1 block cursor-pointer py-2"
       onPointerDown={(e) => jump(e.clientX)}
     >
+      <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-neutral-800 lg:h-2" />
       <div
-        className="absolute top-0 h-2 rounded-full bg-yellow-400"
+        className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-yellow-400 lg:h-2"
         style={{ width: `${thumb.width}%`, right: `${thumb.offset}%` }}
       />
     </div>
