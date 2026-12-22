@@ -37,12 +37,12 @@ export default function ProductCard({ product }: ProductCardProps) {
   const hasDiscount = product.discountPercent != null && product.discountPercent > 0;
 
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-neutral-800 bg-neutral-900 transition-colors hover:border-yellow-400/60">
+    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 transition-colors hover:border-yellow-400/60">
       <Link href={`/products/${product.slug}`} className="flex h-full flex-col">
         {/* Image frame — inset with margin, rounded, dark backdrop for box
             shots. Fixed square aspect + fill image = CLS-free; object-top
             crops the reflection strip in distant view (full image in zoom). */}
-        <div className="p-2 pb-0 sm:p-3 sm:pb-0">
+        <div className="shrink-0 p-2 pb-0 sm:p-3 sm:pb-0">
           <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-neutral-800">
             {product.imageFileId ? (
               <Image
@@ -75,7 +75,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         </div>
 
         {/* Text block — clearly below the frame, no overlap */}
-        <div className="flex flex-1 flex-col gap-1.5 p-2.5 pt-2 sm:p-3 sm:pt-2.5">
+        <div className="relative z-10 mt-1 flex flex-1 flex-col gap-1.5 bg-neutral-900 p-2.5 pt-2 sm:p-3 sm:pt-2.5">
           {product.brandName && (
             <span className="text-[10px] font-medium uppercase tracking-wider text-neutral-500">
               {product.brandName}
