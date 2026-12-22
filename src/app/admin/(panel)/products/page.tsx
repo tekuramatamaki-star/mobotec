@@ -137,6 +137,10 @@ export default function ProductsPage() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
+  const patchProduct = async (id: string, body: Record<string, unknown>) => {
+    await fetch(`/api/admin/products/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    loadProducts();
+  };
   function toggleSelect(id: string) {
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -480,16 +484,10 @@ export default function ProductsPage() {
                       <p className="text-neutral-400">{item.brandName ?? "—"}</p>
                     </td>
                     <td className="py-3 px-2 md:px-4 text-center text-xs sm:text-sm whitespace-nowrap">
-                      {item.price !== null ? (
-                        <>
-                          <p className="font-medium text-neutral-50">{formatToman(item.price)}</p>
-                          {item.compareAtPrice && item.compareAtPrice > item.price && (
-                            <p className="text-xs line-through text-neutral-500">{formatToman(item.compareAtPrice)}</p>
-                          )}
-                        </>
-                      ) : (
-                        <span className="text-neutral-500">—</span>
-                      )}
+                      <input aria-label="قیمت تومان" inputMode="numeric" defaultValue={item.price ?? ""} key={item.price ?? "none"}
+                        onBlur={(e) => { const v = e.target.value.replace(/[^0-9]/g, ""); const n = v ? Number(v) : null; if (n !== item.price) patchProduct(item.id, { price: n }); }}
+                        className="w-28 rounded-lg border border-neutral-800 bg-neutral-950 px-2 py-1.5 text-center text-neutral-50 focus:border-yellow-400 focus:outline-none" />
+                      <p className="mt-1 text-[11px] text-neutral-500">{item.price !== null ? formatToman(item.price) : "بدون قیمت"}</p>
                       {item.pricingStatus !== "REGULAR" && (
                         <Badge tone="yellow" className="mt-1 inline-block text-xs">
                           {item.pricingStatus}
@@ -497,14 +495,17 @@ export default function ProductsPage() {
                       )}
                     </td>
                     <td className="hidden md:table-cell py-3 px-4 text-center">
-                      <Badge tone={stockInfo.tone} className="text-xs">
-                        {stockInfo.label}
-                      </Badge>
+                      <div className="flex items-center justify-center gap-1">
+                        <button type="button" aria-label="کم کردن موجودی" onClick={() => patchProduct(item.id, { stock: Math.max(0, item.stock - 1) })} className="h-7 w-7 rounded-lg bg-zinc-800 text-neutral-200 hover:bg-zinc-700">−</button>
+                        <span className="min-w-8 font-medium text-neutral-50">{item.stock.toLocaleString("fa-IR")}</span>
+                        <button type="button" aria-label="زیاد کردن موجودی" onClick={() => patchProduct(item.id, { stock: item.stock + 1 })} className="h-7 w-7 rounded-lg bg-zinc-800 text-neutral-200 hover:bg-zinc-700">+</button>
+                      </div>
+                      <Badge tone={stockInfo.tone} className="mt-1 text-xs">{stockInfo.label}</Badge>
                     </td>
                     <td className="hidden md:table-cell py-3 px-4 text-center">
-                      <Badge tone={STATUS_BADGES[item.status]}>
-                        {statusLabel(item.status)}
-                      </Badge>
+                      <button type="button" onClick={() => patchProduct(item.id, { status: item.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED" })} title="برای تغییر وضعیت کلیک کنید">
+                        <Badge tone={STATUS_BADGES[item.status]}>{statusLabel(item.status)}</Badge>
+                      </button>
                       {!item.isAvailable && (
                         <Badge tone="red" className="mt-1 inline-block text-xs">قیمت مخفی</Badge>
                       )}
