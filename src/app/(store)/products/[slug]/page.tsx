@@ -57,11 +57,13 @@ export async function generateMetadata({
     ? formatToman(product.price)
     : "استعلام قیمت";
 
+  const seo = (product.seo ?? {}) as { title?: string; description?: string };
   return {
-    title: brandTitle(product.name),
+    title: seo.title || brandTitle(product.name),
     alternates: { canonical: `/products/${product.slug}` },
     description:
-      product.shortDescription ??
+      seo.description ||
+      product.shortDescription ||
       `خرید ${product.name} با قیمت ${priceText} از فروشگاه موبوتک.`,
     openGraph: {
       images: product.images[0]?.fileId
