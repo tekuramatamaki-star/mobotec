@@ -37,6 +37,23 @@ const nextConfig: NextConfig = {
       { source: "/brands/:slug", destination: "/brand/:slug", permanent: true },
       // Article → blog post
       { source: "/articles/:slug", destination: "/blog/:slug", permanent: true },
+      // Product slugs renamed for SEO (2026-12-22): old slug → clean slug
+      { source: "/products/product-mxxfjmpb", destination: "/products/anker-k20i", permanent: true },
+      { source: "/products/product-mxyf0zxn", destination: "/products/anker-r50i-nc", permanent: true },
+      { source: "/products/r50i", destination: "/products/anker-r50i", permanent: true },
+      { source: "/products/t13-anc", destination: "/products/qcy-t13-anc", permanent: true },
+      { source: "/products/t13x", destination: "/products/qcy-t13x", permanent: true },
+      { source: "/products/t13-anc2", destination: "/products/qcy-t13-anc2", permanent: true },
+      { source: "/products/50000", destination: "/products/porodo-pb061-powerbank-50000mah", permanent: true },
+      { source: "/products/30000", destination: "/products/porodo-piano-powerbank-30000mah", permanent: true },
+      { source: "/products/20000", destination: "/products/green-lion-rome-powerbank-10000mah", permanent: true },
+      { source: "/products/20000-2", destination: "/products/green-lion-boston-powerbank-20000mah", permanent: true },
+      { source: "/products/20000-3", destination: "/products/green-lion-container-powerbank-20000mah", permanent: true },
+      { source: "/products/10000", destination: "/products/green-lion-container-powerbank-10000mah", permanent: true },
+      { source: "/products/product-mxyrt84z", destination: "/products/green-lion-thunder-3d-speaker", permanent: true },
+      { source: "/products/product-mxys1ka0", destination: "/products/green-lion-palma-pro-speaker", permanent: true },
+      { source: "/products/product-mxysq674", destination: "/products/green-lion-wave-20-speaker-powerbank", permanent: true },
+      { source: "/products/product-mxyte5yh", destination: "/products/green-lion-parma-speaker", permanent: true },
     ];
   },
   async headers() {
