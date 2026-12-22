@@ -118,6 +118,22 @@ button:disabled {
   cursor: not-allowed !important;
 }
 
+/* Header search marquee placeholder: RTL track of two copies scrolls
+   right by half its width so the second copy seamlessly takes over. */
+@keyframes search-placeholder-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(50%);
+  }
+}
+
+.search-placeholder-marquee {
+  animation: search-placeholder-marquee 14s linear infinite;
+  will-change: transform;
+}
+
 /* Respect reduced-motion: kill decorative transitions/animations. */
 @media (prefers-reduced-motion: reduce) {
   *,

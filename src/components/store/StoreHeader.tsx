@@ -23,6 +23,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { parsePhoneNumbers } from "@/lib/contact-template";
+import { HeaderSearchField } from "@/components/store/HeaderSearchField";
 
 /** Intrinsic size of the bundled fallback logo (`public/brand/logo-full.jpg`). */
 const LOGO_WIDTH = 3584;
@@ -211,16 +212,12 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
           <div className="hidden md:flex md:flex-1 max-w-xl">
             <form
               onSubmit={handleSearchSubmit}
-              className="relative"
+              className="group relative"
             >
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-              <input
-                type="search"
+              <HeaderSearchField
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="جستجوی گوشی، برند، لوازم جانبی..."
-                aria-label="جستجوی محصولات"
-                className="w-full bg-neutral-900 border border-neutral-700 rounded-full pl-10 pr-4 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 placeholder-neutral-400"
+                onChange={setSearchQuery}
+                inputClassName="w-full bg-neutral-900 border border-neutral-700 rounded-full pl-10 pr-4 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
               />
             </form>
           </div>
@@ -263,19 +260,12 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
           id="mobile-search-bar"
           className="md:hidden border-t border-neutral-800 bg-[#0A0A0A] px-4 py-2.5"
         >
-          <form onSubmit={handleSearchSubmit} className="relative">
-            <Search
-              size={18}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none"
-            />
-            <input
-              type="search"
+          <form onSubmit={handleSearchSubmit} className="group relative">
+            <HeaderSearchField
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="جستجوی گوشی، برند، لوازم جانبی..."
-              aria-label="جستجوی محصولات"
+              onChange={setSearchQuery}
               autoFocus
-              className="w-full bg-neutral-900 border border-neutral-700 rounded-full pl-10 pr-4 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 placeholder-neutral-400"
+              inputClassName="w-full bg-neutral-900 border border-neutral-700 rounded-full pl-10 pr-4 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
             />
           </form>
         </div>
