@@ -210,8 +210,9 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
     goToSlide(activeIndex + 1);
   }, [activeIndex, goToSlide]);
 
-  // Auto-play with pause on hover/touch
+  // Auto-play with pause on hover/touch (disabled for reduced-motion users)
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     intervalRef.current = setInterval(() => {
       if (!isPausedRef.current) {
         nextSlide();
@@ -422,6 +423,8 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
                 <div
                   key={slide.id}
                   className="w-full min-w-full max-w-full shrink-0 grow-0 basis-full flex flex-col"
+                  aria-hidden={index !== activeIndex}
+                  inert={index !== activeIndex}
                 >
                   {/* Top image area — anchored so overlays never leak onto other slides */}
                   <div className="relative w-full">
@@ -446,9 +449,9 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
                           className="absolute inset-0 z-20 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 flex flex-col justify-center pt-4 md:pt-8 pointer-events-none"
                         >
                           <div className="max-w-2xl">
-                            <h1 className="text-2xl md:text-3xl font-bold text-neutral-50 mb-2 leading-tight line-clamp-2">
+                            <h2 className="text-2xl md:text-3xl font-bold text-neutral-50 mb-2 leading-tight line-clamp-2">
                               {slide.title}
-                            </h1>
+                            </h2>
                             {slide.description && (
                               <p className="text-sm md:text-base text-neutral-300 mb-4 line-clamp-2">
                                 {slide.description}

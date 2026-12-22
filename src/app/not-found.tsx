@@ -35,7 +35,7 @@ export default async function NotFound() {
   ]);
 
   return (
-    <div className="flex-1 min-h-dvh flex-col bg-[#0A0A0A] text-neutral-100 pb-14 md:pb-0">
+    <div className="flex-1 min-h-dvh flex-col bg-[#0A0A0A] text-neutral-100 pb-20 md:pb-0">
       <StoreHeader
         shell={shell}
         headerChannels={channels.header}

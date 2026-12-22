@@ -229,7 +229,7 @@ export default function ProductsFilterForm({
             inputMode="numeric"
             value={minPrice}
             onChange={(event) => setMinPrice(formatPriceInput(event.target.value))}
-            placeholder="مثلاً ۱٬۰۰۰٬۰۰۰ تومان"
+            placeholder="مثلاً ۵۰۰٬۰۰۰ تومان"
             className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-3 pl-3 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
           />
         </div>
@@ -246,7 +246,7 @@ export default function ProductsFilterForm({
             inputMode="numeric"
             value={maxPrice}
             onChange={(event) => setMaxPrice(formatPriceInput(event.target.value))}
-            placeholder="مثلاً ۱٬۰۰۰٬۰۰۰ تومان"
+            placeholder="مثلاً ۵۰٬۰۰۰٬۰۰۰ تومان"
             className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-3 pl-3 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
           />
         </div>

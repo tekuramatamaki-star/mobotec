@@ -44,7 +44,7 @@ import { z } from "zod";
 import { createFaq } from "@/services/db/content";
 
 const createFaqSchema = z.object({
-  question: z.string().trim().min(1, "سوال الزامی است").max(500),
+  question: z.string().trim().min(1, "سؤال الزامی است").max(500),
   answer: z.string().trim().min(1, "پاسخ الزامی است").max(5000),
   category: z.string().trim().max(120).nullable().optional(),
   sortOrder: z.number().int().min(0).optional(),
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, item: faq }, { status: 201 });
   } catch (error) {
     const message =
-      error instanceof Error ? error.message : "ایجاد سوال متداول ناموفق بود";
+      error instanceof Error ? error.message : "ایجاد سؤال متداول ناموفق بود";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

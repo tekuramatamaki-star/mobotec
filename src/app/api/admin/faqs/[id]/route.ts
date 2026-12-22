@@ -21,7 +21,7 @@ import {
 import type { FaqInput } from "@/services/db/content";
 
 const patchFaqSchema = z.object({
-  question: z.string().trim().min(1, "سوال الزامی است").max(500).optional(),
+  question: z.string().trim().min(1, "سؤال الزامی است").max(500).optional(),
   answer: z.string().trim().min(1, "پاسخ الزامی است").max(5000).optional(),
   category: z.string().trim().max(120).nullable().optional(),
   sortOrder: z.number().int().min(0).optional(),
@@ -39,7 +39,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   const faq = await getFaq(id);
   if (!faq) {
-    return NextResponse.json({ error: "سوال متداول مورد نظر یافت نشد" }, { status: 404 });
+    return NextResponse.json({ error: "سؤال متداول مورد نظر یافت نشد" }, { status: 404 });
   }
   return NextResponse.json({ item: faq });
 }
@@ -75,7 +75,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const message =
       error instanceof Error && error.message.includes("یافت نشد")
         ? error.message
-        : "بروزرسانی سوال متداول ناموفق بود";
+        : "بروزرسانی سؤال متداول ناموفق بود";
     const status = message.includes("یافت نشد") ? 404 : 500;
     return NextResponse.json({ error: message }, { status });
   }
@@ -95,7 +95,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
     if (!result.ok) {
       return NextResponse.json(
-        { error: "سوال متداول مورد نظر یافت نشد" },
+        { error: "سؤال متداول مورد نظر یافت نشد" },
         { status: 404 },
       );
     }
@@ -104,7 +104,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
   } catch (error) {
     console.error("DELETE /api/admin/faqs/[id] failed:", error);
     return NextResponse.json(
-      { error: "حذف سوال ناموفق بود؛ لطفاً دوباره تلاش کنید" },
+      { error: "حذف سؤال ناموفق بود؛ لطفاً دوباره تلاش کنید" },
       { status: 500 },
     );
   }

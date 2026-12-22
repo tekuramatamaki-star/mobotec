@@ -130,12 +130,15 @@ export default async function BlogArticlePage({
         <article>
           {/* Cover image — uncropped: natural aspect ratio, zero clipping */}
           {article.coverFileId && (
-            <div className="w-full overflow-hidden rounded-2xl bg-black mb-6">
+            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-black mb-6">
               <img
                 src={`/api/media/${article.coverFileId}`}
                 alt={article.title}
-                className="block w-full h-auto select-none"
+                width={1200}
+                height={750}
+                className="block h-full w-full select-none object-cover"
                 loading="eager"
+                fetchPriority="high"
                 draggable={false}
               />
             </div>

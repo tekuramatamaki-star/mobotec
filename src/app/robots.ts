@@ -38,7 +38,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       {
         userAgent: "*",
         ...(indexEnabled
-          ? { allow: "/" }
+          ? { allow: "/", disallow: ["/admin/", "/api/"] }
           : { disallow: "/" }),
       },
     ],

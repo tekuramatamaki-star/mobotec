@@ -124,6 +124,7 @@ export default async function HomePage() {
       />
       {/* Header / footer / bottom nav are rendered by `(store)/layout.tsx`. */}
       <main className="flex-1">
+        <h1 className="sr-only">{shell.siteName} | فروشگاه موبایل و لوازم جانبی</h1>
         {orderedSections.map((section) => (
           <section key={section.key} className="my-8 md:my-12">
             {section.render}

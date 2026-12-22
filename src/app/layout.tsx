@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Vazirmatn } from "next/font/google";
 import "./globals.css";
 
@@ -38,8 +38,21 @@ export const metadata: Metadata = {
     siteName: "موبوتک",
     title: "موبوتک | فروشگاه موبایل و لوازم جانبی",
     description: "فروشگاه موبایل، تبلت و لوازم جانبی موبوتک",
+    images: [
+      {
+        url: "/brand/logo-full.jpg",
+        width: 3584,
+        height: 1184,
+        alt: "موبوتک",
+      },
+    ],
   },
-  twitter: { card: "summary_large_image" },
+  twitter: { card: "summary_large_image", images: ["/brand/logo-full.jpg"] },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0A0A0A",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({

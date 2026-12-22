@@ -1605,7 +1605,7 @@ export default function AppearancePage() {
                   <option value="/">صفحه اصلی</option>
                   <option value="/products">صفحه محصولات</option>
                   <option value="/blog">صفحه مقالات</option>
-                  <option value="/faq">سوالات متداول</option>
+                  <option value="/faq">سؤالات متداول</option>
                   <option value="/contact">تماس با ما</option>
                 </select>
               )}

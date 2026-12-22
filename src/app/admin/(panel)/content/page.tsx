@@ -545,7 +545,7 @@ export default function ContentPage() {
             });
 
         const payloadJson = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(payloadJson.error ?? "ذخیره سوال ناموفق بود");
+        if (!res.ok) throw new Error(payloadJson.error ?? "ذخیره سؤال ناموفق بود");
         setFaqsData((d) => {
           if (!d) return d;
           return {
@@ -575,7 +575,7 @@ export default function ContentPage() {
     const id = deletingId;
     const type = deletingType;
     const label =
-      type === "pages" ? "صفحه" : type === "articles" ? "مقاله" : "سوال";
+      type === "pages" ? "صفحه" : type === "articles" ? "مقاله" : "سؤال";
 
     setDeleting(true);
     setDeleteError(null);
@@ -815,7 +815,7 @@ export default function ContentPage() {
             className="flex items-center gap-2 px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg transition-colors"
           >
             <Plus size={18} />
-            {activeTab === "pages" ? "افزودن صفحه" : activeTab === "articles" ? "افزودن مقاله" : "افزودن سوال"}
+            {activeTab === "pages" ? "افزودن صفحه" : activeTab === "articles" ? "افزودن مقاله" : "افزودن سؤال"}
           </button>
         </div>
       </div>
@@ -1034,7 +1034,7 @@ export default function ContentPage() {
             <table className="admin-scroll-table w-full text-sm">
               <thead className="bg-neutral-900">
                 <tr>
-                  <th className="text-right p-3">سوال</th>
+                  <th className="text-right p-3">سؤال</th>
                   <th className="text-right p-3">دسته‌بندی</th>
                   <th className="text-right p-3">ترتیب</th>
                   <th className="text-right p-3">فعال</th>
@@ -1051,7 +1051,7 @@ export default function ContentPage() {
                 ) : faqsData.items.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-10 text-center text-neutral-500">
-                      <EmptyState title="سوالی یافت نشد" hint="ابتدا یک سوال متداول بسازید" />
+                      <EmptyState title="سؤالی یافت نشد" hint="ابتدا یک سؤال متداول بسازید" />
                     </td>
                   </tr>
                 ) : (
@@ -1075,7 +1075,7 @@ export default function ContentPage() {
         open={modalOpen}
         onClose={closeModal}
         title={
-          editingItem ? "ویرایش" : activeTab === "pages" ? "افزودن صفحه ثابت" : activeTab === "articles" ? "افزودن مقاله" : "افزودن سوال متداول"
+          editingItem ? "ویرایش" : activeTab === "pages" ? "افزودن صفحه ثابت" : activeTab === "articles" ? "افزودن مقاله" : "افزودن سؤال متداول"
         }
         size="2xl"
         tall
@@ -1408,7 +1408,7 @@ export default function ContentPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="lg:col-span-2">
               <div className="mb-4">
-                <label className="block text-sm text-neutral-400 mb-1">سوال</label>
+                <label className="block text-sm text-neutral-400 mb-1">سؤال</label>
                 <input
                   type="text"
                   value={formData.question}

@@ -317,7 +317,7 @@ export interface FaqInput {
 }
 
 const faqInputSchema = z.object({
-  question: z.string().trim().min(1, "سوال الزامی است").max(500),
+  question: z.string().trim().min(1, "سؤال الزامی است").max(500),
   answer: z.string().trim().min(1, "پاسخ الزامی است").max(5000),
   category: z.string().trim().max(120).nullable().optional(),
   sortOrder: intSchema.optional(),
@@ -1195,7 +1195,7 @@ export async function updateFaq(
   const prisma = getPrisma();
   const existing = await getFaq(id);
   if (!existing) {
-    throw new ServiceError("سوال متداول مورد نظر یافت نشد", "NOT_FOUND");
+    throw new ServiceError("سؤال متداول مورد نظر یافت نشد", "NOT_FOUND");
   }
 
   const data = parseFaqInput(input);
@@ -1235,7 +1235,7 @@ export async function toggleFaq(
   const prisma = getPrisma();
   const existing = await getFaq(id);
   if (!existing) {
-    throw new ServiceError("سوال متداول مورد نظر یافت نشد", "NOT_FOUND");
+    throw new ServiceError("سؤال متداول مورد نظر یافت نشد", "NOT_FOUND");
   }
 
   const updated = await prisma.faq.update({
@@ -1268,7 +1268,7 @@ export async function updateFaqSortOrder(
   const prisma = getPrisma();
   const existing = await getFaq(id);
   if (!existing) {
-    throw new ServiceError("سوال متداول مورد نظر یافت نشد", "NOT_FOUND");
+    throw new ServiceError("سؤال متداول مورد نظر یافت نشد", "NOT_FOUND");
   }
 
   const updated = await prisma.faq.update({

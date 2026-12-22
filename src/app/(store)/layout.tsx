@@ -87,13 +87,21 @@ export default async function StoreLayout({
   return (
     <div className="flex-1 min-h-dvh flex-col bg-[#0A0A0A] text-neutral-100 pb-20 md:pb-0">
       {/* Non-blocking analytics (PAGE_VIEW on every route change) */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:right-2 focus:z-[100] focus:rounded-lg focus:bg-yellow-400 focus:px-4 focus:py-2 focus:font-semibold focus:text-neutral-950"
+      >
+        پرش به محتوای اصلی
+      </a>
       <AnalyticsTracker />
       <StoreHeader
         shell={shell}
         headerChannels={channels.header}
         navCategories={navCategories}
       />
-      {children}
+      <div id="main-content" tabIndex={-1}>
+        {children}
+      </div>
       <StoreFooter shell={shell} footerChannels={channels.footer} />
       <MobileBottomNav />
       <FloatingContactWidget channels={channels.floating} />

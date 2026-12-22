@@ -93,9 +93,9 @@ export default function FaqAccordion({ faqs }: FaqAccordionProps) {
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="جستجو در سوالات متداول..."
+          placeholder="جستجو در سؤالات متداول..."
           className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-10 pl-10 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
-          aria-label="جستجو در سوالات متداول"
+          aria-label="جستجو در سؤالات متداول"
         />
         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none">
           ⌕
@@ -112,13 +112,13 @@ export default function FaqAccordion({ faqs }: FaqAccordionProps) {
         )}
       </div>
 
-      {/* Groups — «هنوز سوالی ثبت نشده است» when the FAQ list itself is
+      {/* Groups — «هنوز سؤالی ثبت نشده است» when the FAQ list itself is
           empty; the search-no-match copy only when a query is typed. */}
       {groups.length === 0 ? (
         <div className="text-center py-20 text-neutral-500">
           {search.trim()
-            ? "سوالی با این عبارت یافت نشد."
-            : "هنوز سوالی ثبت نشده است."}
+            ? "سؤالی با این عبارت یافت نشد."
+            : "هنوز سؤالی ثبت نشده است."}
         </div>
       ) : (
         groups.map((group) => (

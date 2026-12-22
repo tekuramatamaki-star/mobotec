@@ -6,7 +6,7 @@
  *            (desktop), compact search trigger + collapsible search bar
  *            (mobile), quick contact button(s) from header ContactChannels.
  *   Bottom nav row (desktop): «دسته‌بندی کالاها» dropdown + links
- *   (پیشنهادهای ویژه, محصولات, وبلاگ, سوالات متداول, تماس با ما).
+ *   (پیشنهادهای ویژه, محصولات, وبلاگ, سؤالات متداول, تماس با ما).
  *
  * Every search submits straight to `/products?q=<query>`.
  * The back arrow is NOT rendered here: each internal page already carries
@@ -355,7 +355,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
           href="/faq"
           className="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors text-neutral-400 hover:text-neutral-100 hover:bg-neutral-800"
         >
-          سوالات متداول
+          سؤالات متداول
         </Link>
         <Link
           href="/contact"
@@ -471,7 +471,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
                 وبلاگ
               </Link>
               <Link href="/faq" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
-                سوالات متداول
+                سؤالات متداول
               </Link>
               <Link href="/contact" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
                 تماس با ما

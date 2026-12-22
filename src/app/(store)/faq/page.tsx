@@ -16,10 +16,10 @@ import { getPublicFaqs } from "@/services/db/storefront-content";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "سوالات متداول | موبوتک",
+  title: "سؤالات متداول | موبوتک",
   alternates: { canonical: "/faq" },
   description:
-    "پاسخ سوالات متداول مشتریان موبوتک درباره خرید، ارسال، گارانتی، بازگشت کالا و پرداخت.",
+    "پاسخ سؤالات متداول مشتریان موبوتک درباره خرید، ارسال، گارانتی، بازگشت کالا و پرداخت.",
 };
 
 export default async function FaqPage() {
@@ -45,11 +45,11 @@ export default async function FaqPage() {
                 خانه
               </Link>
               <span className="text-neutral-700">/</span>
-              <span className="text-neutral-100 font-bold">سوالات متداول</span>
+              <span className="text-neutral-100 font-bold">سؤالات متداول</span>
             </nav>
-            <h1 className="text-2xl font-bold text-neutral-50">سوالات متداول</h1>
+            <h1 className="text-2xl font-bold text-neutral-50">سؤالات متداول</h1>
             <p className="text-sm text-neutral-400 mt-1">
-              پاسخ به سوالات رایج مشتریان موبوتک
+              پاسخ به سؤالات رایج مشتریان موبوتک
             </p>
           </div>
           <BackButton />

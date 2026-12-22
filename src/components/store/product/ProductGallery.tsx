@@ -8,11 +8,13 @@
  *   - Zoom/lightbox modal on main image click
  *   - Dark placeholder when no image
  */
-import { useState } from "react";
-import { Search, X, Maximize } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { X, Maximize, ChevronLeft, ChevronRight } from "lucide-react";
 import { toPersianDigits } from "@/lib/persian";
 
 interface ProductGalleryProps {
+  /** Product name — alt-text fallback when an image has no altText. */
+  productName?: string;
   images: Array<{
     id: string;
     fileId: string;
@@ -23,9 +25,32 @@ interface ProductGalleryProps {
   }>;
 }
 
-export default function ProductGallery({ images }: ProductGalleryProps) {
+export default function ProductGallery({ images, productName }: ProductGalleryProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const mainRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  const closeLightbox = () => {
+    setLightboxOpen(false);
+    // Return focus to the gallery trigger (keyboard users land back here).
+    mainRef.current?.focus();
+  };
+
+  // Lightbox keyboard: Escape closes, arrows navigate (RTL: left = next).
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeLightbox();
+      else if (e.key === "ArrowLeft")
+        setSelectedIndex((i) => (i + 1) % images.length);
+      else if (e.key === "ArrowRight")
+        setSelectedIndex((i) => (i - 1 + images.length) % images.length);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [lightboxOpen, images.length]);
 
   const primary = images.find((img) => img.isPrimary) ?? images[0];
   const active = images[selectedIndex] ?? primary;
@@ -45,23 +70,28 @@ export default function ProductGallery({ images }: ProductGalleryProps) {
       {/* Main image — standard fixed frame (max 480px square); the image
           fits/crops inside the frame, the frame never grows for the image. */}
       <div
+        ref={mainRef}
         className="relative aspect-[4/5] w-full rounded-xl border border-neutral-800 bg-neutral-800 overflow-hidden cursor-pointer group"
         onClick={() => setLightboxOpen(true)}
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {
-          if (e.key === "Enter") setLightboxOpen(true);
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setLightboxOpen(true);
+          }
         }}
         aria-label="بزرگنمایی تصویر محصول"
       >
         {active.fileId ? (
           <img
             src={`/api/media/${active.fileId}`}
-            alt={active.altText ?? ""}
+            alt={active.altText ?? productName ?? ""}
             width={1024}
             height={1280}
             className="w-full h-full object-contain object-center p-2 transition-transform duration-300 group-hover:scale-[1.03]"
-            loading="lazy"
+            loading="eager"
+            fetchPriority="high"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-neutral-600">
@@ -103,7 +133,7 @@ export default function ProductGallery({ images }: ProductGalleryProps) {
             {img.fileId ? (
               <img
                 src={`/api/media/${img.fileId}`}
-                alt={img.altText ?? ""}
+                alt={img.altText ?? productName ?? ""}
                 className="w-full h-full object-cover object-top"
               />
             ) : (
@@ -121,7 +151,7 @@ export default function ProductGallery({ images }: ProductGalleryProps) {
       {lightboxOpen && (
         <div
           className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
-          onClick={() => setLightboxOpen(false)}
+          onClick={closeLightbox}
           role="dialog"
           aria-modal="true"
         >
@@ -130,8 +160,9 @@ export default function ProductGallery({ images }: ProductGalleryProps) {
             onClick={(e) => e.stopPropagation()}
           >
             <button
+              ref={closeRef}
               type="button"
-              onClick={() => setLightboxOpen(false)}
+              onClick={closeLightbox}
               className="absolute top-0 right-0 z-10 p-2 text-neutral-400 hover:text-white"
               aria-label="بستن"
             >
@@ -140,19 +171,34 @@ export default function ProductGallery({ images }: ProductGalleryProps) {
             {active.fileId ? (
               <img
                 src={`/api/media/${active.fileId}`}
-                alt={active.altText ?? ""}
+                alt={active.altText ?? productName ?? ""}
                 className="max-w-full max-h-[85vh] object-contain"
                 loading="lazy"
               />
             ) : null}
-            <button
-              type="button"
-              onClick={() => setSelectedIndex((i) => (i + 1) % images.length)}
-              className="absolute right-8 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center"
-              aria-label="تصویر بعدی"
-            >
-              <Search size={20} className="text-neutral-200" />
-            </button>
+            {images.length > 1 && (
+              <>
+                {/* RTL: next is on the left (ChevronLeft), prev on the right. */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedIndex((i) => (i + 1) % images.length)}
+                  className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center"
+                  aria-label="تصویر بعدی"
+                >
+                  <ChevronLeft size={22} className="text-neutral-200" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedIndex((i) => (i - 1 + images.length) % images.length)
+                  }
+                  className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center"
+                  aria-label="تصویر قبلی"
+                >
+                  <ChevronRight size={22} className="text-neutral-200" />
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}

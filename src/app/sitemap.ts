@@ -40,11 +40,11 @@ const formatUrl = (entry: Entry): MetadataRoute.Sitemap[number] => ({
 
 /** Static, always-live storefront routes. */
 const STATIC_ENTRIES: Entry[] = [
-  { path: "/", priority: 1.0, lastModified: new Date(), changeFrequency: "weekly" },
-  { path: "/products", priority: 0.9, lastModified: new Date(), changeFrequency: "weekly" },
-  { path: "/blog", priority: 0.9, lastModified: new Date(), changeFrequency: "weekly" },
-  { path: "/faq", priority: 0.9, lastModified: new Date(), changeFrequency: "weekly" },
-  { path: "/contact", priority: 0.9, lastModified: new Date(), changeFrequency: "weekly" },
+  { path: "/", priority: 1.0, changeFrequency: "weekly" },
+  { path: "/products", priority: 0.9, changeFrequency: "weekly" },
+  { path: "/blog", priority: 0.9, changeFrequency: "weekly" },
+  { path: "/faq", priority: 0.9, changeFrequency: "weekly" },
+  { path: "/contact", priority: 0.9, changeFrequency: "weekly" },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

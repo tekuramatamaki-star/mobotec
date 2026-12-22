@@ -155,13 +155,17 @@ function renderImage(block: ContentBlock): ReactNode {
   // never cropped by a fixed height / `object-cover`.
   return (
     <figure className="w-full overflow-hidden rounded-2xl bg-black">
-      <img
-        src={mediaUrl(fileId)}
-        alt={alt}
-        className="block w-full h-auto select-none"
-        loading="lazy"
-        draggable={false}
-      />
+      <div className="relative aspect-[16/9] w-full">
+        <img
+          src={mediaUrl(fileId)}
+          alt={alt}
+          width={1200}
+          height={675}
+          className="block h-full w-full select-none object-contain"
+          loading="lazy"
+          draggable={false}
+        />
+      </div>
       {caption && (
         <figcaption className="px-4 py-2.5 text-sm text-neutral-400 border-t border-neutral-800">
           {caption}

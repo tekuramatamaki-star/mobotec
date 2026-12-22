@@ -22,14 +22,14 @@ export interface ContactChannelDto {
 }
 
 export const CONTACT_CHANNEL_TYPES = [
-  { value: "WHATSAPP", label: "WhatsApp", icon: "MessageCircle", defaultColor: "#25D366" },
-  { value: "INSTAGRAM", label: "Instagram", icon: "Heart", defaultColor: "#E4405F" },
-  { value: "TELEGRAM", label: "Telegram", icon: "Send", defaultColor: "#0088CC" },
-  { value: "EITAA", label: "Eitaa", icon: "MessageSquare", defaultColor: "#00A8E8" },
-  { value: "BALE", label: "Bale", icon: "MessageSquare", defaultColor: "#00B0F0" },
-  { value: "RUBIKA", label: "Rubika", icon: "MessageSquare", defaultColor: "#00A8E8" },
-  { value: "PHONE", label: "Phone", icon: "Phone", defaultColor: "#34C759" },
-  { value: "OTHER", label: "Other", icon: "Globe", defaultColor: "#8E8E93" },
+  { value: "WHATSAPP", label: "واتس‌اپ", icon: "MessageCircle", defaultColor: "#25D366" },
+  { value: "INSTAGRAM", label: "اینستاگرام", icon: "Heart", defaultColor: "#E4405F" },
+  { value: "TELEGRAM", label: "تلگرام", icon: "Send", defaultColor: "#0088CC" },
+  { value: "EITAA", label: "ایتا", icon: "MessageSquare", defaultColor: "#00A8E8" },
+  { value: "BALE", label: "بله", icon: "MessageSquare", defaultColor: "#00B0F0" },
+  { value: "RUBIKA", label: "روبیکا", icon: "MessageSquare", defaultColor: "#00A8E8" },
+  { value: "PHONE", label: "تلفن", icon: "Phone", defaultColor: "#34C759" },
+  { value: "OTHER", label: "سایر", icon: "Globe", defaultColor: "#8E8E93" },
 ] as const;
 
 export type ContactChannelTypeValue = typeof CONTACT_CHANNEL_TYPES[number]["value"];

@@ -261,7 +261,7 @@ export function AdminShell({
                 <span className="text-sm font-medium text-neutral-200">
                   {session?.username}
                 </span>
-                <span className="text-xs text-neutral-500">{session?.role}</span>
+                <span className="text-xs text-neutral-500">{persianRoleLabel(session?.role)}</span>
               </div>
               <div className="w-8 h-8 rounded-full bg-yellow-400 flex items-center justify-center text-neutral-950 font-semibold text-xs">
                 {session?.username?.charAt(0) ?? '—'}
