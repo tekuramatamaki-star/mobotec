@@ -43,7 +43,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             shots. Fixed square aspect + fill image = CLS-free; object-top
             crops the reflection strip in distant view (full image in zoom). */}
         <div className="shrink-0 p-2 pb-0 sm:p-3 sm:pb-0">
-          <div className="relative aspect-[10/11] w-full overflow-hidden rounded-xl bg-neutral-800">
+          <div className="relative aspect-[9/10] w-full overflow-hidden rounded-xl bg-neutral-800">
             {product.imageFileId ? (
               <Image
                 src={`/api/media/${product.imageFileId}`}
@@ -62,7 +62,7 @@ export default function ProductCard({ product }: ProductCardProps) {
               </div>
             )}
             {/* Bottom mask: hides any reflection sliver under the box */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-neutral-800" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2 bg-neutral-800" />
             {hasDiscount && (
               <span className="absolute right-2 top-2 rounded-md bg-red-500 px-2 py-0.5 text-xs font-bold text-red-50">
                 −{(product.discountPercent ?? 0).toLocaleString("fa-IR")}٪
