@@ -2,19 +2,19 @@
  * Public Catalog Listing — `/products`
  *
  * Full Persian filterable catalog:
- *   - Search bar (normalized Persian search across name / slug / SKU / tags)
- *   - Category filter (dropdown of active categories)
- *   - Brand filter (dropdown of active brands)
- *   - «فقط کالاهای موجود» toggle
- *   - Price range filter (Toman, min / max)
- *   - Sort dropdown (جدیدترین، ارزان‌ترین،گران‌ترین،پربازدیدترین)
+ *   - Slim toolbar + filter drawer (Model 1): «فیلترها» with active-count
+ *     badge, instant «فقط موجود» toggle, result count, instant sort
+ *   - Active-filter chips with instant removal
+ *   - Drawer: category/brand pills, price presets + manual min/max (Toman)
  *   - Responsive product grid using ProductCard
  *   - Persian pagination + clean empty state
  *
- * All data fetched server-side from src/services/db/storefront-catalog.ts
- * and src/services/db/storefront.ts. The filter panel itself lives in the
- * client component `ProductsFilterForm` so submitted URLs never carry empty
- * query parameters (AGENTS.md: pages stay handler-free server components).
+ * Search itself lives in the global header (no duplicate field here); the
+ * `q` param is preserved across filter changes. All data fetched
+ * server-side from src/services/db/storefront-catalog.ts and
+ * src/services/db/storefront.ts. The toolbar/drawer lives in the client
+ * component `ProductsFilterForm` so URLs never carry empty query
+ * parameters (AGENTS.md: pages stay handler-free server components).
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -140,7 +140,7 @@ export default async function ProductsPage({
           <div className="min-w-0">
             <h1 className="text-2xl font-bold text-neutral-50">کالاها و محصولات</h1>
             <p className="text-sm text-neutral-400 mt-1">
-              جستجو و فیلتر‌سازی میان محصولات منتشر شده و موجود در انبار
+              محصولات موجود در فروشگاه موبوتک؛ با فیلترها سریع‌تر پیداشون کن
             </p>
           </div>
           <BackButton />
@@ -148,7 +148,7 @@ export default async function ProductsPage({
       </header>
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Filter bar (client component — builds a clean query string) */}
+        {/* Slim toolbar + filter drawer (client component) */}
         <ProductsFilterForm
           key={filterKey}
           categories={flatCategories}
@@ -164,6 +164,8 @@ export default async function ProductsPage({
           }}
           minPriceDisplay={minPriceDisplay}
           maxPriceDisplay={maxPriceDisplay}
+          total={products.total}
+          shown={products.items.length}
         />
 
         {/* Results header — the count/heading only; the empty state below
@@ -180,12 +182,6 @@ export default async function ProductsPage({
                 نتایج برای «{filters.search}»
               </p>
             )}
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-neutral-500">
-              نمایش {toPersianDigits(products.items.length)} از{" "}
-              {toPersianDigits(products.total)}
-            </span>
           </div>
         </div>
 
