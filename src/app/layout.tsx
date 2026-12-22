@@ -27,8 +27,19 @@ const FONT_WARMUP_SCRIPT =
   "try{document.fonts&&document.fonts.load('400 16px Vazirmatn').catch(function(){})}catch(e){}";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://mobotec.ir"),
   title: "موبوتک | فروشگاه موبایل و لوازم جانبی",
   description: "فروشگاه موبایل، تبلت و لوازم جانبی موبوتک",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "fa_IR",
+    url: "https://mobotec.ir",
+    siteName: "موبوتک",
+    title: "موبوتک | فروشگاه موبایل و لوازم جانبی",
+    description: "فروشگاه موبایل، تبلت و لوازم جانبی موبوتک",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

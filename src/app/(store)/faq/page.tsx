@@ -17,6 +17,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "سوالات متداول | موبوتک",
+  alternates: { canonical: "/faq" },
   description:
     "پاسخ سوالات متداول مشتریان موبوتک درباره خرید، ارسال، گارانتی، بازگشت کالا و پرداخت.",
 };

@@ -70,7 +70,7 @@ export async function generateMetadata(): Promise<Metadata> {
   } catch {
     // Keep the hardcoded Persian fallback — metadata must never fail or go empty.
   }
-  return { title: FALLBACK_TITLE, description };
+  return { title: FALLBACK_TITLE, description, alternates: { canonical: "/" } };
 }
 
 interface HomepageSectionConfig {
@@ -150,7 +150,7 @@ function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
   const visible = categories.slice(0, 8);
   if (visible.length === 0) {
     return (
-      <div className="px-4 sm:px-6 lg:px-8">
+      <div id="categories" className="scroll-mt-24 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-neutral-100">دسته‌بندی‌ها</h2>
         </div>
@@ -162,7 +162,7 @@ function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
   }
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8">
+    <div id="categories" className="scroll-mt-24 px-4 sm:px-6 lg:px-8">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-bold text-neutral-100">دسته‌بندی‌ها</h2>
       </div>

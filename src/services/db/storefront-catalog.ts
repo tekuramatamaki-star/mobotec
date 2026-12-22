@@ -217,18 +217,38 @@ async function matchProductIds(
   const trimmed = term?.trim();
   if (!trimmed) return null;
 
-  const pattern = likePattern(trimmed);
+  const ALIASES: Record<string, string[]> = {
+    qcy: ["کیو سی وای", "کیوسیوای"],
+    anker: ["انکر"],
+    soundcore: ["ساندکور", "انکر"],
+    xiaomi: ["شیائومی"],
+    samsung: ["سامسونگ"],
+    apple: ["اپل"],
+    realme: ["ریلمی"],
+    huawei: ["هواوی"],
+    honor: ["آنر", "هانر"],
+    airpod: ["ایرپاد"],
+    airpods: ["ایرپاد"],
+  };
+  const terms = [trimmed, ...(ALIASES[trimmed.toLowerCase()] ?? [])];
+  const patterns = terms.map(likePattern);
   const rows = await getPrisma().$queryRaw<Array<{ id: string }>>`
-    SELECT "id" FROM "Product"
-    WHERE "deletedAt" IS NULL
-      AND (
-        ${fold(Prisma.sql`"name"`)} ILIKE ${pattern}
-        OR ${fold(Prisma.sql`"slug"`)} ILIKE ${pattern}
-        OR lower("sku") ILIKE ${pattern}
-        OR EXISTS (
-          SELECT 1 FROM unnest("tags") AS t(tag)
-          WHERE ${fold(Prisma.sql`t.tag`)} ILIKE ${pattern}
-        )
+    SELECT p."id" FROM "Product" p
+    LEFT JOIN "Brand" b ON b."id" = p."brandId"
+    LEFT JOIN "Category" c ON c."id" = p."categoryId"
+    WHERE p."deletedAt" IS NULL
+      AND EXISTS (
+        SELECT 1 FROM unnest(${patterns}::text[]) AS pat(pattern)
+        WHERE ${fold(Prisma.sql`p."name"`)} ILIKE pat.pattern
+          OR ${fold(Prisma.sql`p."slug"`)} ILIKE pat.pattern
+          OR lower(p."sku") ILIKE pat.pattern
+          OR ${fold(Prisma.sql`coalesce(b."name", '')`)} ILIKE pat.pattern
+          OR lower(coalesce(b."slug", '')) ILIKE pat.pattern
+          OR ${fold(Prisma.sql`coalesce(c."name", '')`)} ILIKE pat.pattern
+          OR EXISTS (
+            SELECT 1 FROM unnest(p."tags") AS t(tag)
+            WHERE ${fold(Prisma.sql`t.tag`)} ILIKE pat.pattern
+          )
       )
   `;
   return rows.map((row) => row.id);

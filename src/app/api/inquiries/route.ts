@@ -38,7 +38,29 @@ const inquirySchema = z.object({
   inquiryType: z
     .enum(["PRODUCT_QUESTION", "PRICE_INQUIRY", "ORDER_SUPPORT", "TECHNICAL_SUPPORT", "COMPLAINT", "PARTNERSHIP", "OTHER"])
     .default("PRODUCT_QUESTION"),
+  // Honeypot: hidden field real users never fill.
+  website: z.string().max(200).optional().or(z.literal("")),
+  company: z.string().max(200).optional().or(z.literal("")),
 });
+
+// Simple in-memory per-IP rate limit (best-effort, per instance).
+const RATE_LIMIT_MAX = 5;
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const rateLimitHits = new Map<string, number[]>();
+
+function isRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const hits = (rateLimitHits.get(ip) ?? []).filter(
+    (t) => now - t < RATE_LIMIT_WINDOW_MS,
+  );
+  if (hits.length >= RATE_LIMIT_MAX) {
+    rateLimitHits.set(ip, hits);
+    return true;
+  }
+  hits.push(now);
+  rateLimitHits.set(ip, hits);
+  return false;
+}
 
 export type PublicInquiryInput = z.infer<typeof inquirySchema>;
 
@@ -47,6 +69,17 @@ export type PublicInquiryInput = z.infer<typeof inquirySchema>;
 // ---------------------------------------------------------------------------
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip") ||
+    "unknown";
+  if (isRateLimited(ip)) {
+    return NextResponse.json(
+      { error: "تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره تلاش کنید" },
+      { status: 429 },
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -67,6 +100,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const { customerName, customerPhone, message, productId, inquiryType } =
     parsed.data;
+
+  if (parsed.data.website || parsed.data.company) {
+    // Honeypot tripped: fake success, save nothing.
+    return NextResponse.json({ ok: true }, { status: 200 });
+  }
 
   const prisma = getPrisma();
 

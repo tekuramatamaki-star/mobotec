@@ -23,6 +23,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "تماس با ما | موبوتک",
+  alternates: { canonical: "/contact" },
   description:
     "راه‌های تماس با فروشگاه موبوتک: واتس‌اپ، تلگرام، اینستاگرام، تلفن و ثبت درخواست استعلام آنلاین.",
 };

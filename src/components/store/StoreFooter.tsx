@@ -255,7 +255,7 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
             <h3 className="text-sm font-semibold text-neutral-200 mb-4">راهنمای خرید</h3>
             <ul className="space-y-3">
               <li><Link href="/products" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">جستجو و خرید محصول</Link></li>
-              <li><Link href="/products" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">دسته‌بندی کالاها</Link></li>
+              <li><Link href="/#categories" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">دسته‌بندی کالاها</Link></li>
               <li><Link href="/blog" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">مقالات و راهنما</Link></li>
               <li><Link href="/faq" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">سوالات متداول</Link></li>
             </ul>

@@ -39,6 +39,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "محصولات | موبوتک",
+  alternates: { canonical: "/products" },
   description:
     "خرید موبایل، تبلت و لوازم جانبی با بهترین قیمت در فروشگاه موبوتک؛ جستجو و فیلتر میان محصولات موجود.",
 };

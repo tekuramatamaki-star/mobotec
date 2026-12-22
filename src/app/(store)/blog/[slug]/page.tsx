@@ -54,6 +54,7 @@ export async function generateMetadata({
 
   return {
     title: brandTitle(title),
+    alternates: { canonical: `/blog/${slug}` },
     description:
       seoString(article.seo.description) ??
       `${title} — مقاله از فروشگاه موبوتک.`,

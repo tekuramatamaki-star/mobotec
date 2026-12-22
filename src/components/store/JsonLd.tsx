@@ -114,7 +114,8 @@ function buildProduct(data: Record<string, unknown>): Record<string, unknown> {
 
   const offer: Record<string, unknown> = {
     "@type": "Offer",
-    price: price ?? 0,
+    // Site prices are Toman; IRR (Rial) = Toman x10.
+    price: price != null ? price * 10 : 0,
     priceCurrency: "IRR",
     itemCondition: "https://schema.org/NewCondition",
     availability: data.isAvailable
@@ -126,7 +127,7 @@ function buildProduct(data: Record<string, unknown>): Record<string, unknown> {
   if (compareAtPrice != null && price != null && compareAtPrice > price) {
     offer.priceSpecification = {
       "@type": "PriceSpecification",
-      price: compareAtPrice,
+      price: compareAtPrice * 10,
       priceCurrency: "IRR",
     };
   }

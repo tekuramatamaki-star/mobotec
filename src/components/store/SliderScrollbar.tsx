@@ -5,10 +5,10 @@
  * Drag the yellow thumb with mouse/touch (RTL-aware), or click the track
  * to jump. Thumb reflects scroll position.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export default function SliderScrollbar({ targetId }: { targetId: string }) {
-  const [thumb, setThumb] = useState<{ width: number; offset: number } | null>(null);
+  const [thumb, setThumb] = useState<{ width: number; offset: number; progress: number } | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ startX: number; startOffset: number } | null>(null);
 
@@ -23,7 +23,7 @@ export default function SliderScrollbar({ targetId }: { targetId: string }) {
       }
       const width = Math.max(12, (el.clientWidth / el.scrollWidth) * 100);
       const progress = Math.min(1, Math.abs(el.scrollLeft) / max);
-      setThumb({ width, offset: progress * (100 - width) });
+      setThumb({ width, offset: progress * (100 - width), progress });
     };
     update();
     el.addEventListener("scroll", update, { passive: true });
@@ -37,19 +37,6 @@ export default function SliderScrollbar({ targetId }: { targetId: string }) {
     };
   }, [targetId]);
 
-  const scrollToClientX = useCallback(
-    (clientX: number, smooth: boolean) => {
-      const el = document.getElementById(targetId);
-      const track = trackRef.current;
-      if (!el || !track) return;
-      const rect = track.getBoundingClientRect();
-      // RTL: right edge of track = start of list.
-      const ratio = Math.min(1, Math.max(0, 1 - (clientX - rect.left) / rect.width));
-      const max = el.scrollWidth - el.clientWidth;
-      el.scrollTo({ left: -ratio * max, behavior: smooth ? "smooth" : "auto" });
-    },
-    [targetId],
-  );
 
   if (!thumb) return null;
 
@@ -59,7 +46,23 @@ export default function SliderScrollbar({ targetId }: { targetId: string }) {
       role="scrollbar"
       aria-label="نوار اسلایدر"
       aria-orientation="horizontal"
-      className="relative mx-1 mt-1 block cursor-grab touch-none select-none py-2.5 active:cursor-grabbing"
+      aria-controls={targetId}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(thumb.progress * 100)}
+      tabIndex={0}
+      onKeyDown={(e) => {
+        const el = document.getElementById(targetId);
+        if (!el) return;
+        const max = el.scrollWidth - el.clientWidth;
+        const step = el.clientWidth * 0.8;
+        // RTL: ArrowLeft moves toward end of list, ArrowRight toward start.
+        if (e.key === "ArrowLeft") { e.preventDefault(); el.scrollBy({ left: -step, behavior: "smooth" }); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); el.scrollBy({ left: step, behavior: "smooth" }); }
+        else if (e.key === "Home") { e.preventDefault(); el.scrollTo({ left: 0, behavior: "smooth" }); }
+        else if (e.key === "End") { e.preventDefault(); el.scrollTo({ left: -max, behavior: "smooth" }); }
+      }}
+      className="relative mx-1 mt-1 block cursor-grab touch-none select-none py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-yellow-400/70 active:cursor-grabbing"
       onPointerDown={(e) => {
         const el = document.getElementById(targetId);
         if (!el) return;
@@ -90,10 +93,6 @@ export default function SliderScrollbar({ targetId }: { targetId: string }) {
       }}
       onPointerCancel={() => {
         drag.current = null;
-      }}
-      onClick={(e) => {
-        // Click on rail (not a drag) jumps; drag already handled above.
-        if (Math.abs(e.clientX - (drag.current?.startX ?? e.clientX)) < 2) return;
       }}
     >
       <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-neutral-800 lg:h-2" />

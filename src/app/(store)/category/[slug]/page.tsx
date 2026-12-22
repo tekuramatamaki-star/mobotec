@@ -36,6 +36,7 @@ export async function generateMetadata({
 
   return {
     title: brandTitle(`خرید ${category.name}`),
+    alternates: { canonical: `/category/${slug}` },
     description:
       category.description ||
       `خرید ${category.name} با بهترین قیمت و ارسال سریع از فروشگاه موبوتک.`,

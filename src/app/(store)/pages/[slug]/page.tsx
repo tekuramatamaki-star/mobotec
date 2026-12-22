@@ -41,6 +41,7 @@ export async function generateMetadata({
 
   return {
     title: brandTitle(page.title),
+    alternates: { canonical: `/pages/${slug}` },
     description: seoString(page.seo.description) ?? page.title,
     openGraph: {
       title: page.title,

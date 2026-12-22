@@ -16,6 +16,7 @@ import BackButton from "@/components/store/BackButton";
 
 export const metadata = {
   title: "مقالات وبلاگ | موبوتک",
+  alternates: { canonical: "/blog" },
   description:
     "آخرین مقالات و راهنماهای خرید گوشی موبایل، لوازم جانبی و تکنولوژی از فروشگاه موبوتک.",
 };
