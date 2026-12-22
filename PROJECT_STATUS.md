@@ -869,3 +869,11 @@ Two mobile (390px) storefront issues:
 - **Reflection strip, final crop:** `aspect-[7/8]` still showed a strip on some Anker images (reflection starts higher). `ProductCard` and `ProductGallery` main image now `aspect-square object-cover object-top` (Gemini-approved 1:1, shows ~67% of source height, CLS=0 with fixed aspect + `sizes`); gallery thumbnails square `w-16 h-16`, admin product thumbnails square too; lightbox stays `object-contain`.
 - **Admin products table (mobile):** name wraps up to 2 lines (`line-clamp-2 break-words`, no truncation under sticky actions), stock/status columns hidden below `md` (price + actions reachable, table `min-w-[520px]` mobile), tiny mobile-only status badge under the name (ناموجود when unavailable/out of stock, else پیش‌نویس/منتشر شده/بایگانی).
 - **Verification:** `npx next typegen`, `npm run typecheck`, `npm run lint`, `npx next build --experimental-build-mode compile` — all exit 0.
+
+### QA Round 5 — Standard Card/Frame Sizes (2026-12-22, implemented locally — pending commit/push + Vercel verification)
+
+- **Ya's direction:** fixed standard frame sizes everywhere; the image fits inside the frame, the frame never grows for the image («عکس باید خیلی خوب جا بگیره توی قاب، نه اینکه قاب برای عکس تغییر کنه»). Round 4's 78%-wide mobile slider cards were too big.
+- **Product slider cards (homepage + related):** `HorizontalSlider` default item width is now the standard `basis-[46%] sm:basis-[31%] lg:basis-[23%]` (mobile 2 cards + peek ≈170px, sm 3 + peek, lg 4 + peek, arrows on overflow > 4). Image frame stays `aspect-square object-cover object-top` (reflection cropped, CLS=0); `ProductCard` `sizes` updated to `46vw / 31vw / 280px`.
+- **Category/brand sliders:** standardized smaller via `itemClassName="basis-[62%] sm:basis-[40%] lg:basis-[23%]"`; banner frame stays `aspect-[16/10] object-contain bg-black` (full artwork uncropped), `sizes` updated to `62vw / 40vw / 280px`.
+- **ProductGallery:** main frame capped at `max-w-[480px] mx-auto w-full aspect-square object-cover object-top` (was full-bleed up to 560px tall); empty state and thumbnail row share the same 480px cap. Lightbox stays `object-contain`.
+- **/products grid:** already standard (`grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5`) with the same square `ProductCard` frame — unchanged.

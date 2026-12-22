@@ -47,7 +47,7 @@ export default function ProductCard({ product }: ProductCardProps) {
               src={`/api/media/${product.imageFileId}`}
               alt={product.name}
               fill
-              sizes="(max-width: 639px) 78vw, (max-width: 1023px) 45vw, 320px"
+              sizes="(max-width: 639px) 46vw, (max-width: 1023px) 31vw, 280px"
               quality={75}
               loading="lazy"
               className="object-cover object-top transition-transform hover:scale-105"

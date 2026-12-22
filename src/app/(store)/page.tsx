@@ -167,6 +167,7 @@ function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
       </div>
       <HorizontalSlider
         id="slider-categories"
+        itemClassName="basis-[62%] sm:basis-[40%] lg:basis-[23%]"
         items={visible.map((cat) => (
           <Link
             key={cat.id}
@@ -179,7 +180,7 @@ function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
                   src={`/api/media/${cat.imageFileId}`}
                   alt={cat.name}
                   fill
-                  sizes="(max-width: 639px) 78vw, (max-width: 1023px) 45vw, 25vw"
+                  sizes="(max-width: 639px) 62vw, (max-width: 1023px) 40vw, 280px"
                   quality={75}
                   loading="lazy"
                   className="object-contain transition-opacity duration-300 group-hover:opacity-90"
@@ -222,6 +223,7 @@ function BrandsSection({ brands }: { brands: BrandDto[] }) {
       </div>
       <HorizontalSlider
         id="slider-brands"
+        itemClassName="basis-[62%] sm:basis-[40%] lg:basis-[23%]"
         items={visible.map((brand) => (
           <Link
             key={brand.id}
@@ -234,7 +236,7 @@ function BrandsSection({ brands }: { brands: BrandDto[] }) {
                   src={`/api/media/${brand.logoFileId}`}
                   alt={brand.name}
                   fill
-                  sizes="(max-width: 639px) 78vw, (max-width: 1023px) 45vw, 25vw"
+                  sizes="(max-width: 639px) 62vw, (max-width: 1023px) 40vw, 280px"
                   quality={75}
                   loading="lazy"
                   className="object-contain transition-opacity duration-300"

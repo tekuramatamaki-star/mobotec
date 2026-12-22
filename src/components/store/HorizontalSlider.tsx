@@ -70,7 +70,9 @@ function ItemWrapper({
   href,
   itemClassName,
 }: { children: React.ReactNode; index: number; href?: string; itemClassName?: string }) {
-  const width = `shrink-0 snap-start ${itemClassName ?? "basis-[78%] sm:basis-[45%] lg:basis-[calc(25%-0.75rem)]"}`;
+  // Standard product-card size (Round 5): fixed frame, image fits inside it.
+  // Mobile ~46% = 2 cards + peek, sm ~31% = 3 + peek, lg ~23% = 4 + peek.
+  const width = `shrink-0 snap-start ${itemClassName ?? "basis-[46%] sm:basis-[31%] lg:basis-[23%]"}`;
   if (href) {
     return (
       <Link
