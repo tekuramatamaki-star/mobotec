@@ -23,7 +23,6 @@ import {
   type ProductCardDto,
 } from "@/services/db/storefront";
 import HeroSlider from "@/components/store/HeroSlider";
-import HorizontalSlider from "@/components/store/HorizontalSlider";
 import ProductCard from "@/components/store/ProductCard";
 import JsonLd from "@/components/store/JsonLd";
 import Image from "next/image";
@@ -146,7 +145,7 @@ function HeroSection({ banners }: { banners: BannerDto[] }) {
 }
 
 function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
-  const visible = categories.slice(0, 7);
+  const visible = categories.slice(0, 8);
   if (visible.length === 0) {
     return (
       <div className="px-4 sm:px-6 lg:px-8">
@@ -165,23 +164,23 @@ function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-bold text-neutral-100">دسته‌بندی‌ها</h2>
       </div>
-      <HorizontalSlider
-        items={visible.map((cat) => (
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {visible.map((cat) => (
           <Link
             key={cat.id}
             href={`/category/${cat.slug}`}
-            className="shrink-0 flex-none snap-start w-[72vw] min-w-[230px] max-w-[280px] md:w-[250px] flex flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900/90"
+            className="group flex flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900/90 transition-colors hover:border-yellow-400/50"
           >
-            <div className="relative w-full aspect-[4/3] overflow-hidden bg-neutral-800">
+            <div className="relative w-full aspect-[16/10] overflow-hidden bg-black">
               {cat.imageFileId ? (
                 <Image
                   src={`/api/media/${cat.imageFileId}`}
                   alt={cat.name}
                   fill
-                  sizes="(max-width: 767px) 72vw, 250px"
+                  sizes="(max-width: 1023px) 50vw, 25vw"
                   quality={75}
                   loading="lazy"
-                  className="object-cover object-top transition-opacity duration-300 group-hover:opacity-90"
+                  className="object-contain transition-opacity duration-300 group-hover:opacity-90"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-xs text-neutral-400">
@@ -194,7 +193,7 @@ function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
             </div>
           </Link>
         ))}
-      />
+      </div>
     </div>
   );
 }
@@ -219,23 +218,23 @@ function BrandsSection({ brands }: { brands: BrandDto[] }) {
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-bold text-neutral-100">محبوب‌ترین برندها</h2>
       </div>
-      <HorizontalSlider
-        items={visible.map((brand) => (
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {visible.map((brand) => (
           <Link
             key={brand.id}
             href={`/brand/${brand.slug}`}
-            className="shrink-0 flex-none snap-start w-[72vw] min-w-[230px] max-w-[280px] md:w-[250px] flex flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900/90"
+            className="group flex flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900/90 transition-colors hover:border-yellow-400/50"
           >
-            <div className="relative w-full aspect-[4/3] overflow-hidden bg-neutral-800">
+            <div className="relative w-full aspect-[16/10] overflow-hidden bg-black">
               {brand.logoFileId ? (
                 <Image
                   src={`/api/media/${brand.logoFileId}`}
                   alt={brand.name}
                   fill
-                  sizes="(max-width: 767px) 72vw, 250px"
+                  sizes="(max-width: 1023px) 50vw, 25vw"
                   quality={75}
                   loading="lazy"
-                  className="object-contain p-4 transition-opacity duration-300"
+                  className="object-contain transition-opacity duration-300"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-xs text-neutral-400">
@@ -248,7 +247,7 @@ function BrandsSection({ brands }: { brands: BrandDto[] }) {
             </div>
           </Link>
         ))}
-      />
+      </div>
     </div>
   );
 }

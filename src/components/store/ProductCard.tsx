@@ -41,7 +41,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       <Link href={`/products/${product.slug}`} className="block">
         {/* Image container — fixed height + `fill` image reserves the exact
             box before load, so cards never shift (CLS-free). */}
-        <div className="relative aspect-[4/5] w-full overflow-hidden bg-neutral-800">
+        <div className="relative aspect-[7/8] w-full overflow-hidden bg-neutral-800">
           {product.imageFileId ? (
             <Image
               src={`/api/media/${product.imageFileId}`}

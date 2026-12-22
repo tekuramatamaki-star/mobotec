@@ -396,7 +396,7 @@ export default function ProductsPage() {
         />
       ) : (
         <div className="overflow-x-auto">
-          <table className="admin-scroll-table min-w-[820px] w-full text-right">
+          <table className="admin-scroll-table min-w-[600px] md:min-w-[820px] w-full text-right">
             <thead>
               <tr className="border-b border-neutral-800">
                 <th className="py-3 px-4 text-sm font-medium text-neutral-400 w-10 text-center">
@@ -409,12 +409,12 @@ export default function ProductsPage() {
                   />
                 </th>
                 <th className="py-3 px-4 text-sm font-medium text-neutral-400">تصویر</th>
-                <th className="py-3 px-4 text-sm font-medium text-neutral-400">نام / SKU</th>
-                <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center">دسته‌بندی / برند</th>
-                <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center">قیمت</th>
-                <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center">موجودی</th>
-                <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center">وضعیت</th>
-                <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center w-40">عملیات</th>
+                <th className="py-3 px-4 text-sm font-medium text-neutral-400 min-w-[160px] whitespace-nowrap">نام / SKU</th>
+                <th className="hidden md:table-cell py-3 px-4 text-sm font-medium text-neutral-400 text-center whitespace-nowrap">دسته‌بندی / برند</th>
+                <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center whitespace-nowrap">قیمت</th>
+                <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center whitespace-nowrap">موجودی</th>
+                <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center whitespace-nowrap">وضعیت</th>
+                <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center w-[120px] min-w-[120px] whitespace-nowrap">عملیات</th>
               </tr>
             </thead>
             <tbody>
@@ -441,22 +441,22 @@ export default function ProductsPage() {
                         <img
                           src={mediaUrl(primaryImage.fileId)}
                           alt={primaryImage.altText ?? item.name}
-                          className="w-14 h-[70px] object-cover object-top rounded-lg bg-neutral-950"
+                          className="w-14 h-16 object-cover object-top rounded-lg bg-neutral-950"
                           loading="lazy"
                         />
                       ) : (
-                        <div className="w-14 h-[70px] rounded-lg bg-neutral-950 flex items-center justify-center text-neutral-600">
+                        <div className="w-14 h-16 rounded-lg bg-neutral-950 flex items-center justify-center text-neutral-600">
                           <span className="text-xs">بدون تصویر</span>
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-4">
-                      <p className="font-medium text-neutral-50 truncate max-w-[200px]" title={item.name}>
+                    <td className="py-3 px-4 min-w-[160px]">
+                      <p className="font-medium text-neutral-50 truncate max-w-[160px] sm:max-w-[220px]" title={item.name}>
                         {item.name}
                       </p>
                       <p className="text-xs text-neutral-400 font-mono">{item.sku}</p>
                     </td>
-                    <td className="py-3 px-4 text-center text-sm">
+                    <td className="hidden md:table-cell py-3 px-4 text-center text-sm">
                       <p className="text-neutral-300">{item.categoryName ?? "—"}</p>
                       <p className="text-neutral-400">{item.brandName ?? "—"}</p>
                     </td>
@@ -493,7 +493,7 @@ export default function ProductsPage() {
                         <Badge tone="yellow" className="mt-1 inline-block text-xs">ویژه</Badge>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-center">
+                    <td className="py-3 px-4 text-center w-[120px] min-w-[120px]">
                       <div className="flex items-center justify-center gap-1">
                         {!item.deletedAt && (
                           <>

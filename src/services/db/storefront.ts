@@ -536,7 +536,7 @@ async function getProductsCardDto({
       id: r.id,
       name: r.name,
       slug: r.slug,
-      brandName: r.brand?.name ?? null,
+      brandName: r.brand && r.brand.name.trim() !== "بدون برند" ? r.brand.name : null,
       price,
       compareAtPrice,
       showPrice: r.showPrice,

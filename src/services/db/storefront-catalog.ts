@@ -162,7 +162,8 @@ function parseSpecValues(value: unknown): PublicProductDetail["specs"] {
     if (
       typeof record.key !== "string" ||
       typeof record.label !== "string" ||
-      typeof record.value !== "string"
+      typeof record.value !== "string" ||
+      record.value.trim() === "بدون برند"
     ) {
       return [];
     }
@@ -326,7 +327,7 @@ export async function getPublicProducts(
       showPrice: row.showPrice,
       isAvailable: row.isAvailable,
       stock: row.stock,
-      brandName: row.brand?.name ?? null,
+      brandName: row.brand && row.brand.name.trim() !== "بدون برند" ? row.brand.name : null,
       categoryName: row.category?.name ?? null,
       imageFileId: mediaFileId(row.images[0]?.fileId),
       imageStorageProvider: row.images[0]?.storageProvider ?? "telegram",
@@ -591,7 +592,7 @@ export async function getPublicProductBySlug(
       }
     : null;
 
-  const brand = row.brand
+  const brand = row.brand && row.brand.name.trim() !== "بدون برند"
     ? {
         id: row.brand.id,
         name: row.brand.name,
@@ -676,7 +677,7 @@ export async function getPublicProductBySlug(
       showPrice: r.showPrice,
       isAvailable: r.isAvailable,
       stock: r.stock,
-      brandName: r.brand?.name ?? null,
+      brandName: r.brand && r.brand.name.trim() !== "بدون برند" ? r.brand.name : null,
       categoryName: null,
       imageFileId: mediaFileId(r.images[0]?.fileId),
       imageStorageProvider: r.images[0]?.storageProvider ?? "telegram",
