@@ -371,7 +371,7 @@ export default function ContentPage() {
         title: page.title,
         slug: page.slug,
         content: page.content ?? [],
-        seo: page.seo ?? { title: "", description: "" },
+        seo: { title: page.seo?.title ?? "", description: page.seo?.description ?? "" },
         status: page.status,
       });
     } else if (activeTab === "articles") {
@@ -387,7 +387,7 @@ export default function ContentPage() {
         videoCaption: article.videoCaption ?? null,
         category: article.category,
         tags: article.tags ?? [],
-        seo: article.seo ?? { title: "", description: "" },
+        seo: { title: article.seo?.title ?? "", description: article.seo?.description ?? "" },
         publishedAt: article.publishedAt,
         status: article.status,
       });
@@ -1191,7 +1191,7 @@ export default function ContentPage() {
                     <label className="block text-xs text-neutral-500">عنوان سئو</label>
                     <input
                       type="text"
-                      value={formData.seo.title}
+                      value={formData.seo?.title ?? ""}
                       onChange={(e) =>
                         setFormData((p: any) => ({ ...p, seo: { ...p.seo, title: e.target.value } }))
                       }
@@ -1387,7 +1387,7 @@ export default function ContentPage() {
                 <label className="block text-sm text-neutral-400 mb-1">سئو (SEO)</label>
                 <input
                   type="text"
-                  value={formData.seo.title}
+                  value={formData.seo?.title ?? ""}
                   onChange={(e) => setFormData((p: any) => ({ ...p, seo: { ...p.seo, title: e.target.value } }))}
                   placeholder="عنوان سئو"
                   className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
