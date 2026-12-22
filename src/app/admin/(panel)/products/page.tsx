@@ -242,7 +242,7 @@ export default function ProductsPage() {
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-neutral-50">مدیریت محصولات</h1>
-          <p className="mt-1 text-neutral-400">لیست، جستجو، فیلتر و عملیات انبوه</p>
+          <p className="mt-1 text-neutral-400">مدیریت سریع قیمت، موجودی و وضعیت نمایش محصولات</p>
         </div>
         <button
           type="button"
@@ -251,6 +251,19 @@ export default function ProductsPage() {
         >
           <Plus size={18} /> افزودن محصول
         </button>
+      </div>
+
+      {/* Quick status tabs */}
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {[
+          { label: "همه", active: !status && !onlyDeleted && stock !== "out", onClick: () => { setStatus(""); setOnlyDeleted(false); setStock(""); setPage(1); } },
+          { label: "منتشرشده", active: status === "PUBLISHED" && !onlyDeleted, onClick: () => { setStatus("PUBLISHED"); setOnlyDeleted(false); setPage(1); } },
+          { label: "پیش‌نویس", active: status === "DRAFT" && !onlyDeleted, onClick: () => { setStatus("DRAFT"); setOnlyDeleted(false); setPage(1); } },
+          { label: "ناموجود", active: stock === "out" && !onlyDeleted, onClick: () => { setStock("out"); setOnlyDeleted(false); setPage(1); } },
+          { label: "سطل زباله", active: onlyDeleted, onClick: () => { setOnlyDeleted(true); setPage(1); } },
+        ].map((tab) => (
+          <button key={tab.label} type="button" onClick={tab.onClick} className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${tab.active ? "border-yellow-400 bg-yellow-400 text-neutral-950" : "border-neutral-700 bg-neutral-900 text-neutral-300 hover:border-yellow-400/60"}`}>{tab.label}</button>
+        ))}
       </div>
 
       {/* Filters */}
@@ -262,11 +275,11 @@ export default function ProductsPage() {
               className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500"
             />
             <input
-              aria-label="جستجوی نام، اسلاگ، SKU، برچسب‌ها"
+              aria-label="جستجوی نام محصول، برند یا کد کالا"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="جستجوی نام، اسلاگ، SKU، برچسب‌ها..."
+              placeholder="جستجوی نام محصول، برند یا کد کالا..."
               className="w-full max-w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-9 pl-3 py-2 text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-yellow-400"
             />
           </div>
@@ -409,7 +422,7 @@ export default function ProductsPage() {
                   />
                 </th>
                 <th className="py-3 px-2 md:px-4 text-sm font-medium text-neutral-400">تصویر</th>
-                <th className="py-3 px-2 md:px-4 text-sm font-medium text-neutral-400 md:min-w-[160px]">نام<span className="hidden md:inline"> / SKU</span></th>
+                <th className="py-3 px-2 md:px-4 text-sm font-medium text-neutral-400 md:min-w-[160px]">محصول</th>
                 <th className="hidden md:table-cell py-3 px-4 text-sm font-medium text-neutral-400 text-center whitespace-nowrap">دسته‌بندی / برند</th>
                 <th className="py-3 px-2 md:px-4 text-sm font-medium text-neutral-400 text-center whitespace-nowrap">قیمت</th>
                 <th className="hidden md:table-cell py-3 px-4 text-sm font-medium text-neutral-400 text-center whitespace-nowrap">موجودی</th>
@@ -506,10 +519,10 @@ export default function ProductsPage() {
                             <button
                               type="button"
                               onClick={() => router.push(`/admin/products/${item.id}/edit`)}
-                              className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-neutral-800 transition-colors"
+                              className="flex items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1.5 text-xs font-medium text-neutral-200 transition-colors hover:bg-yellow-400 hover:text-neutral-950"
                               title="ویرایش"
                             >
-                              <Edit size={16} />
+                              <Edit size={14} /> ویرایش
                             </button>
                             <button
                               type="button"
@@ -522,7 +535,7 @@ export default function ProductsPage() {
                             <button
                               type="button"
                               onClick={() => openDeleteModal(item.id)}
-                              className="p-1.5 rounded-lg text-neutral-400 hover:text-red-400 hover:bg-red-900/20 transition-colors"
+                              className="mr-2 border-r border-neutral-800 p-1.5 pr-2.5 rounded-lg text-red-400/80 hover:text-red-300 hover:bg-red-900/20 transition-colors"
                               title="حذف"
                             >
                               <Trash2 size={16} />
