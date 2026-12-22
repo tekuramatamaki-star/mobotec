@@ -16,7 +16,7 @@ import { getDashboardBackupStatus } from "@/services/db/dashboard";
 import { getDashboardLowStockAlerts } from "@/services/db/dashboard";
 import { persianRoleLabel } from "@/lib/auth/roles";
 import { formatJalaliDate, toPersianDigits } from "@/lib/persian";
-import { activityActionLabel } from "@/lib/activity-labels";
+import { activityActionLabel, activityEntityLabel, statusFaLabel } from "@/lib/activity-labels";
 import { requireAdmin } from "@/lib/auth/guard";
 
 import {
@@ -103,7 +103,7 @@ export default async function DashboardPage() {
 
   const statCards = [
     { label: "کل محصولات", value: toPersianDigits(kpi.totalProducts), icon: <LayoutDashboard size={20} className="text-yellow-400" /> },
-    { label: "منتشرشده", value: toPersianDigits(kpi.publishedProducts), icon: <TrendingUp size={20} className="text-green-400" /> },
+    { label: "منتشر شده", value: toPersianDigits(kpi.publishedProducts), icon: <TrendingUp size={20} className="text-green-400" /> },
     { label: "پیش‌نویس", value: toPersianDigits(kpi.draftProducts), icon: <Save size={20} className="text-neutral-400" /> },
     { label: "ناموجود", value: toPersianDigits(kpi.outOfStock), icon: <AlertTriangle size={20} className="text-red-400" /> },
     { label: "کم‌موجود", value: toPersianDigits(kpi.lowStock), icon: <AlertTriangle size={20} className="text-yellow-400" /> },
@@ -123,9 +123,9 @@ export default async function DashboardPage() {
       </div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         {statCards.map((card) => (
-          <div key={card.label} className="bg-neutral-900 border border-neutral-800 rounded-xl p-5">
+          <div key={card.label} className="bg-neutral-900 border border-neutral-800 rounded-xl p-4 sm:p-5">
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm text-neutral-400">{card.label}</p>
               <div className="w-8 h-8 rounded-lg bg-yellow-400/10 flex items-center justify-center text-yellow-400">
@@ -190,7 +190,7 @@ export default async function DashboardPage() {
                     <tr key={p.id} className="border-b border-neutral-800/30">
                       <td className="py-2 p-2 text-neutral-300 truncate max-w-xs">{p.name}</td>
                       <td className="py-2 p-2 text-neutral-100">{toPersianDigits(String(p.viewCount))}</td>
-                      <td className="py-2 p-2 text-neutral-500">{p.stock}</td>
+                      <td className="py-2 p-2 text-neutral-500">{toPersianDigits(String(p.stock))}</td>
                     </tr>
                   ))
                 )}
@@ -224,7 +224,7 @@ export default async function DashboardPage() {
                   recentProducts.map((p) => (
                     <tr key={p.id} className="border-b border-neutral-800/30">
                       <td className="py-2 p-2 text-neutral-300 truncate max-w-xs">{p.name}</td>
-                      <td className="py-2 p-2 text-neutral-500 text-xs">{p.status}</td>
+                      <td className="py-2 p-2 text-neutral-500 text-xs">{statusFaLabel(p.status)}</td>
                       <td className="py-2 p-2 text-neutral-400 text-xs">{formatJalaliDate(p.createdAt, false)}</td>
                     </tr>
                   ))
@@ -259,7 +259,7 @@ export default async function DashboardPage() {
                   recentInquiries.map((i) => (
                     <tr key={i.id} className="border-b border-neutral-800/30">
                       <td className="py-2 p-2 text-neutral-300 truncate max-w-xs">{i.customerName}</td>
-                      <td className="py-2 p-2 text-neutral-500 text-xs">{i.status}</td>
+                      <td className="py-2 p-2 text-neutral-500 text-xs">{statusFaLabel(i.status)}</td>
                       <td className="py-2 p-2 text-neutral-400 text-xs">{formatJalaliDate(i.createdAt, false)}</td>
                     </tr>
                   ))
@@ -280,16 +280,16 @@ export default async function DashboardPage() {
           <div className="space-y-3">
             {recentActivities.length === 0 ? (
               <div className="py-6 text-center text-neutral-500">
-                فعالیت‌ای ثبت نشده است.
+                فعالیتی ثبت نشده است.
               </div>
             ) : (
               recentActivities.map((a) => (
                 <div key={a.id} className="flex items-start gap-2 px-2 py-2 rounded-lg bg-neutral-950/50 hover:bg-neutral-900 transition-colors">
                   <span className="text-xs text-neutral-500 w-16">{activityActionLabel(a.action)}</span>
                   <div className="flex-1">
-                    <p className="text-sm text-neutral-300 truncate">{a.module}</p>
+                    <p className="text-sm text-neutral-300 truncate">{activityEntityLabel(a.module)}</p>
                     <p className="text-xs text-neutral-500">
-                      {a.adminName} • {formatJalaliDate(a.createdAt, false)}
+                      {a.adminName === "admin" ? "مدیر" : a.adminName} • {formatJalaliDate(a.createdAt, false)}
                     </p>
                   </div>
                 </div>
@@ -306,7 +306,7 @@ export default async function DashboardPage() {
           <div className="p-4 rounded-lg bg-neutral-950/50 border border-neutral-800">
             <p className="text-sm text-neutral-400 mb-1">{backupStatus?.filename ?? "هیچ بکاپی ثبت نشده است"}</p>
             <p className="text-xs text-neutral-500">
-              {backupStatus ? `${backupStatus.status} • ${formatJalaliDate(backupStatus.createdAt, false)}` : "—"}
+              {backupStatus ? `${statusFaLabel(backupStatus.status)} • ${formatJalaliDate(backupStatus.createdAt, false)}` : "—"}
             </p>
           </div>
         </div>

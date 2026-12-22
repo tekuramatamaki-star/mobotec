@@ -555,7 +555,7 @@ export default function NewProductPage() {
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-neutral-100 focus:outline-none focus:border-yellow-400"
                   >
                     <option value="DRAFT">پیش‌نویس</option>
-                    <option value="PUBLISHED">منتشرشده</option>
+                    <option value="PUBLISHED">منتشر شده</option>
                     <option value="ARCHIVED">بایگانی</option>
                   </select>
                 </div>

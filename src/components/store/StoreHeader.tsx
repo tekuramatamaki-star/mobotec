@@ -189,7 +189,8 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
               height={shell.logoHeight ?? LOGO_HEIGHT}
               quality={75}
               sizes="(max-width: 640px) 130px, 145px"
-              className="h-10 sm:h-11 w-auto object-contain"
+              className="h-10 sm:h-11 w-auto object-contain rounded-md"
+              style={{ mixBlendMode: "lighten" }}
             />
           ) : (
             <Image
@@ -248,9 +249,10 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
             aria-expanded={mobileSearchOpen}
             aria-controls="mobile-search-bar"
             aria-label="جستجوی محصولات"
-            className="md:hidden flex min-h-[44px] min-w-[44px] items-center justify-center p-2 rounded-lg text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100 transition-colors"
+            className="md:hidden flex min-h-[44px] items-center gap-1.5 px-3 rounded-full border border-neutral-700 bg-neutral-900 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-neutral-100 transition-colors"
           >
-            <Search size={20} />
+            <Search size={18} />
+            جستجو
           </button>
         )}
       </div>

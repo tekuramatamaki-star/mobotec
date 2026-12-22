@@ -123,6 +123,7 @@ export interface HomepageData {
   brands: BrandDto[];
   newestProducts: ProductCardDto[];
   featuredProducts: ProductCardDto[];
+  recommendedProducts: ProductCardDto[];
   latestArticles: ArticleSummaryDto[];
 }
 
@@ -577,7 +578,7 @@ export async function getLatestArticles(limit = 3): Promise<ArticleSummaryDto[]>
 // ---------------------------------------------------------------------------
 
 export async function getHomepageData(): Promise<HomepageData> {
-  const [config, banners, categories, brands, newestProducts, featuredProducts, latestArticles] =
+  const [config, banners, categories, brands, newestProducts, featuredProducts, recommendedProducts, latestArticles] =
     await Promise.all([
       Promise.resolve({}),
       getActiveBanners(),
@@ -585,6 +586,7 @@ export async function getHomepageData(): Promise<HomepageData> {
       getActiveBrands(),
       getNewestProducts(8),
       getFeaturedProducts(8),
+      getRecommendedProducts(8),
       getLatestArticles(3),
     ]);
 
@@ -595,6 +597,7 @@ export async function getHomepageData(): Promise<HomepageData> {
     brands,
     newestProducts,
     featuredProducts,
+    recommendedProducts,
     latestArticles,
   };
 }

@@ -75,6 +75,7 @@ export default function ProductsFilterForm({
   const [minPrice, setMinPrice] = useState(minPriceDisplay);
   const [maxPrice, setMaxPrice] = useState(maxPriceDisplay);
   const [sort, setSort] = useState(values.sort);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -113,9 +114,19 @@ export default function ProductsFilterForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-neutral-900 border border-neutral-800 rounded-xl p-5 sm:p-6 mb-8"
+      className="bg-neutral-900 border border-neutral-800 rounded-xl p-4 sm:p-6 mb-8"
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <button
+        type="button"
+        onClick={() => setMobileOpen((o) => !o)}
+        aria-expanded={mobileOpen}
+        className="sm:hidden flex w-full min-h-[44px] items-center justify-between text-sm font-semibold text-neutral-100"
+      >
+        جستجو و فیلترها
+        <span aria-hidden="true">{mobileOpen ? "▴" : "▾"}</span>
+      </button>
+      <div className={`${mobileOpen ? "block" : "hidden"} sm:block`}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4 sm:mt-0">
         <div className="col-span-2 lg:col-span-2">
           <label
             htmlFor="products-search"
@@ -218,7 +229,7 @@ export default function ProductsFilterForm({
             inputMode="numeric"
             value={minPrice}
             onChange={(event) => setMinPrice(formatPriceInput(event.target.value))}
-            placeholder="۰"
+            placeholder="مثلاً ۱٬۰۰۰٬۰۰۰ تومان"
             className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-3 pl-3 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
           />
         </div>
@@ -235,11 +246,14 @@ export default function ProductsFilterForm({
             inputMode="numeric"
             value={maxPrice}
             onChange={(event) => setMaxPrice(formatPriceInput(event.target.value))}
-            placeholder="۰"
+            placeholder="مثلاً ۱٬۰۰۰٬۰۰۰ تومان"
             className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-3 pl-3 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
           />
         </div>
-        <div className="flex items-end">
+        <div>
+          <label htmlFor="products-sort" className="block text-sm text-neutral-400 mb-1.5">
+            مرتب‌سازی
+          </label>
           <select
             id="products-sort"
             aria-label="مرتب‌سازی محصولات"
@@ -262,6 +276,7 @@ export default function ProductsFilterForm({
             اعمال فیلترها
           </button>
         </div>
+      </div>
       </div>
     </form>
   );

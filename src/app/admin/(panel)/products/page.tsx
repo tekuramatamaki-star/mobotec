@@ -225,7 +225,7 @@ export default function ProductsPage() {
   function statusLabel(status: ProductStatusValue): string {
     switch (status) {
       case "DRAFT": return "پیش‌نویس";
-      case "PUBLISHED": return "منتشرشده";
+      case "PUBLISHED": return "منتشر شده";
       case "ARCHIVED": return "بایگانی";
       default: return status;
     }
@@ -296,7 +296,7 @@ export default function ProductsPage() {
           >
             <option value="">همه وضعیت‌ها</option>
             <option value="DRAFT">پیش‌نویس</option>
-            <option value="PUBLISHED">منتشرشده</option>
+            <option value="PUBLISHED">منتشر شده</option>
             <option value="ARCHIVED">بایگانی</option>
           </select>
           <select
@@ -337,7 +337,7 @@ export default function ProductsPage() {
             checked={onlyDeleted}
             onChange={setOnlyDeleted}
             label="سطل زباله"
-            ariaLabel="نمایش محصولات حذفشده"
+            ariaLabel="نمایش محصولات حذف‌شده"
           />
         </div>
 
@@ -392,11 +392,11 @@ export default function ProductsPage() {
       ) : items.length === 0 && !loading ? (
         <EmptyState
           title={onlyDeleted ? "محصولی در سطل زباله نیست" : "محصولی یافت نشد"}
-          hint={onlyDeleted ? "محصولات حذفشده اینجا نمایش داده می‌شوند" : "اولین محصول را با دکمه بالا ایجاد کنید"}
+          hint={onlyDeleted ? "محصولات حذف‌شده اینجا نمایش داده می‌شوند" : "اولین محصول را با دکمه بالا ایجاد کنید"}
         />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-right">
+          <table className="admin-scroll-table min-w-[820px] w-full text-right">
             <thead>
               <tr className="border-b border-neutral-800">
                 <th className="py-3 px-4 text-sm font-medium text-neutral-400 w-10 text-center">
@@ -441,11 +441,11 @@ export default function ProductsPage() {
                         <img
                           src={mediaUrl(primaryImage.fileId)}
                           alt={primaryImage.altText ?? item.name}
-                          className="w-16 h-16 object-contain rounded-lg bg-neutral-950"
+                          className="w-14 h-[70px] object-cover object-top rounded-lg bg-neutral-950"
                           loading="lazy"
                         />
                       ) : (
-                        <div className="w-16 h-16 rounded-lg bg-neutral-950 flex items-center justify-center text-neutral-600">
+                        <div className="w-14 h-[70px] rounded-lg bg-neutral-950 flex items-center justify-center text-neutral-600">
                           <span className="text-xs">بدون تصویر</span>
                         </div>
                       )}

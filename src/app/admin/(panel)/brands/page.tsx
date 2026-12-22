@@ -251,7 +251,7 @@ export default function BrandsPage() {
             checked={includeDeleted}
             onChange={setIncludeDeleted}
             label="نمایش سطل زباله"
-            ariaLabel="نمایش برندهای حذفشده"
+            ariaLabel="نمایش برندهای حذف‌شده"
           />
         </div>
         <span className="text-xs text-neutral-500 whitespace-nowrap">

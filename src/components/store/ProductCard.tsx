@@ -41,16 +41,16 @@ export default function ProductCard({ product }: ProductCardProps) {
       <Link href={`/products/${product.slug}`} className="block">
         {/* Image container — fixed height + `fill` image reserves the exact
             box before load, so cards never shift (CLS-free). */}
-        <div className="relative h-48 w-full overflow-hidden bg-neutral-800">
+        <div className="relative aspect-[4/5] w-full overflow-hidden bg-neutral-800">
           {product.imageFileId ? (
             <Image
               src={`/api/media/${product.imageFileId}`}
               alt={product.name}
               fill
-              sizes="(max-width: 767px) 50vw, 320px"
+              sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 320px"
               quality={75}
               loading="lazy"
-              className="object-cover transition-transform hover:scale-105"
+              className="object-cover object-top transition-transform hover:scale-105"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-neutral-400">
@@ -61,7 +61,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           )}
           {hasDiscount && (
             <span className="absolute top-2 right-2 px-2 py-1 bg-red-500 text-red-50 text-xs font-bold rounded">
-              −{product.discountPercent}%
+              −{(product.discountPercent ?? 0).toLocaleString("fa-IR")}%
             </span>
           )}
           {!product.isAvailable && (
@@ -82,13 +82,13 @@ export default function ProductCard({ product }: ProductCardProps) {
 
         {/* Title */}
         <div className="px-4 py-1">
-          <h3 className="text-sm font-medium text-neutral-200 line-clamp-2 leading-tight">
+          <h3 className="text-sm font-medium text-neutral-200 line-clamp-2 leading-relaxed break-words [unicode-bidi:plaintext]">
             {product.name}
           </h3>
         </div>
 
         {/* Price / CTA */}
-        <div className="px-4 pb-3 flex items-end justify-between gap-2">
+        <div className="px-4 pb-3 pt-1 flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
           {showPrice ? (
             <>
               <span className="text-base font-bold text-neutral-100">

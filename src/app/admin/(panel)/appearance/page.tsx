@@ -1361,7 +1361,7 @@ export default function AppearancePage() {
               </Badge>
             ) : (
               <Badge className="bg-green-900/30 text-green-400 border-green-700/50">
-                منتشرشده
+                منتشر شده
               </Badge>
             )}
           </div>

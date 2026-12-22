@@ -139,7 +139,7 @@ export default async function ProductsPage({
           <div className="min-w-0">
             <h1 className="text-2xl font-bold text-neutral-50">کالاها و محصولات</h1>
             <p className="text-sm text-neutral-400 mt-1">
-              جستجو و فیلتر‌سازی میان محصولات منتشرشده و موجود در انبار
+              جستجو و فیلتر‌سازی میان محصولات منتشر شده و موجود در انبار
             </p>
           </div>
           <BackButton />

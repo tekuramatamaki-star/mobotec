@@ -448,7 +448,7 @@ export default function EditProductPage({ params }: ProductIdParams) {
   function statusLabel(status: ProductStatusValue): string {
     switch (status) {
       case "DRAFT": return "پیش‌نویس";
-      case "PUBLISHED": return "منتشرشده";
+      case "PUBLISHED": return "منتشر شده";
       case "ARCHIVED": return "بایگانی";
       default: return status;
     }
@@ -503,14 +503,14 @@ export default function EditProductPage({ params }: ProductIdParams) {
 
       {/* Tab Navigation */}
       <div className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden">
-        <div className="border-b border-neutral-800 overflow-x-auto">
-          <nav className="flex" aria-label="برگه‌های فرم محصول">
+        <div className="border-b border-neutral-800 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <nav className="flex min-w-max" aria-label="برگه‌های فرم محصول">
             {TABS.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-3 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap ${
+                className={`snap-start px-3 sm:px-4 py-3 text-xs sm:text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap ${
                   activeTab === tab.id
                     ? "border-yellow-400 text-yellow-400"
                     : "border-transparent text-neutral-400 hover:text-neutral-200"
@@ -609,7 +609,7 @@ export default function EditProductPage({ params }: ProductIdParams) {
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-neutral-100 focus:outline-none focus:border-yellow-400"
                   >
                     <option value="DRAFT">پیش‌نویس</option>
-                    <option value="PUBLISHED">منتشرشده</option>
+                    <option value="PUBLISHED">منتشر شده</option>
                     <option value="ARCHIVED">بایگانی</option>
                   </select>
                 </div>
@@ -629,6 +629,7 @@ export default function EditProductPage({ params }: ProductIdParams) {
 
               <div>
                 <label htmlFor="product-full-description" className="block text-sm font-medium text-neutral-300 mb-1">توضیح کامل</label>
+                <p className="text-xs text-neutral-500 mb-1.5">قالب‌بندی مارک‌داون پشتیبانی می‌شود؛ مثلاً ## تیتر و **متن پررنگ**</p>
                 <textarea
                   id="product-full-description"
                   value={formData.fullDescription}
@@ -821,7 +822,7 @@ export default function EditProductPage({ params }: ProductIdParams) {
                             }))
                           }
                           className="w-full bg-neutral-950 border border-neutral-700 rounded px-2 py-1 text-xs text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-yellow-400"
-                          placeholder="متن جایگزین (alt)"
+                          placeholder="متن جایگزین تصویر"
                         />
                         <div className="flex items-center justify-between mt-1 text-[11px] text-neutral-500">
                           <span>ترتیب: {toPersianDigits(index + 1)}</span>

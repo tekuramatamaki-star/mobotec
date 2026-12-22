@@ -22,7 +22,7 @@ import { getPublicProductBySlug } from "@/services/db/storefront-catalog";
 import { getPublicSocialSettings } from "@/services/db/storefront";
 import { collectSocialChannels } from "@/lib/contact-template";
 import { notFound } from "next/navigation";
-import { formatToman } from "@/lib/persian";
+import { formatToman, toPersianDigits } from "@/lib/persian";
 import { brandTitle } from "@/lib/seo";
 import Link from "next/link";
 
@@ -155,15 +155,22 @@ export default async function ProductDetailPage({
             {/* Product header */}
             <div className="flex flex-col lg:flex-row lg:items-start gap-6">
               <div className="flex-1">
-                <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-yellow-400/10 text-yellow-400 text-xs font-semibold border border-yellow-400/20 mb-3">
-                  {product.brand?.name || "بدون برند"}
-                </span>
+                {product.brand?.name && (
+                  <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-yellow-400/10 text-yellow-400 text-xs font-semibold border border-yellow-400/20 mb-3">
+                    {product.brand.name}
+                  </span>
+                )}
                 <h1 className="text-2xl md:text-3xl font-bold text-neutral-50 mb-2 leading-tight">
                   {product.name}
                 </h1>
                 {product.sku && (
-                  <p className="text-xs text-neutral-500 dir-ltr">
-                    کد کالا: {product.sku}
+                  <p className="text-xs text-neutral-500">
+                    کد کالا:{" "}
+                    {/^\d+$/.test(product.sku.trim()) ? (
+                      toPersianDigits(product.sku.trim())
+                    ) : (
+                      <span dir="ltr" className="inline-block">{product.sku}</span>
+                    )}
                   </p>
                 )}
               </div>
@@ -224,7 +231,7 @@ export default async function ProductDetailPage({
                 product.fullDescription.length > 0)) && (
               <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6">
                 <h3 className="text-lg font-bold text-neutral-300 mb-4">
-                  مشخصات فنی
+                  {product.specs.length > 0 ? "مشخصات فنی" : "توضیحات محصول"}
                 </h3>
                 {product.specs.length > 0 && (
                   <table className="w-full text-sm">
@@ -264,10 +271,12 @@ export default async function ProductDetailPage({
                   </table>
                 )}
                 {product.fullDescription && (
-                  <div className="mt-6 pt-6 border-t border-neutral-800">
-                    <h4 className="text-sm font-bold text-neutral-300 mb-3">
-                      توضیحات محصول
-                    </h4>
+                  <div className={product.specs.length > 0 ? "mt-6 pt-6 border-t border-neutral-800" : ""}>
+                    {product.specs.length > 0 && (
+                      <h4 className="text-sm font-bold text-neutral-300 mb-3">
+                        توضیحات محصول
+                      </h4>
+                    )}
                     <div className="text-neutral-400 text-sm leading-relaxed">
                       <MarkdownText text={product.fullDescription} />
                     </div>
@@ -290,7 +299,7 @@ export default async function ProductDetailPage({
                     مشاهده همه
                   </Link>
                 </div>
-                <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {product.relatedProducts.map((rp) => (
                     <ProductCard key={rp.id} product={rp} />
                   ))}

@@ -21,7 +21,7 @@ import {
 } from "@/components/admin/ui";
 import { formatJalaliDate } from "@/lib/persian";
 import { formatJsonDiff } from "@/lib/format-json-diff";
-import { activityActionLabel } from "@/lib/activity-labels";
+import { activityActionLabel, activityEntityLabel } from "@/lib/activity-labels";
 
 interface ActivityLogDto {
   id: string;
@@ -158,7 +158,7 @@ export default function LogsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `لاگ_فعالیتها.csv`;
+    a.download = `لاگ_فعالیت‌ها.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -305,7 +305,7 @@ export default function LogsPage() {
                   </td>
                   <td className="py-3 px-4">{actionBadge(item.action)}</td>
                   <td className="py-3 px-4 text-neutral-400 text-xs truncate max-w-xs">
-                    {item.module}
+                    {activityEntityLabel(item.module)}
                   </td>
                   <td dir="ltr" className="py-3 px-4 text-left text-neutral-500 text-xs truncate max-w-xs">
                     {item.entityId ?? "—"}

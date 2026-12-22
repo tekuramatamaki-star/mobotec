@@ -93,11 +93,22 @@ export default async function HomePage() {
     { key: "selectedBrands", render: <BrandsSection brands={homepage.brands} /> },
     { key: "newProducts", render: <ProductsSection title="جدیدترین محصولات" href="/products?sort=newest" products={homepage.newestProducts} /> },
     { key: "featuredProducts", render: <ProductsSection title="محصولات ویژه" href="/products?sort=featured" products={homepage.featuredProducts.slice(0, productsPerSection)} /> },
-    { key: "recommendedProducts", render: <ProductsSection title="پیشنهاد ما" href="/products?sort=recommended" products={homepage.newestProducts.slice(0, productsPerSection)} /> },
+    { key: "recommendedProducts", render: <ProductsSection title="پیشنهاد ما" href="/products?sort=recommended" products={homepage.recommendedProducts.slice(0, productsPerSection)} /> },
     { key: "contactSection", render: <TrustStripSection /> },
   ];
 
-  const orderedSections = sections.filter((s) => sectionVisibility[s.key] !== false);
+  const sameIds = (a: ProductCardDto[], b: ProductCardDto[]) =>
+    a.length > 0 && a.length === b.length && a.every((p, i) => p.id === b[i]?.id);
+  const orderedSections = sections.filter((s) => {
+    if (sectionVisibility[s.key] === false) return false;
+    // Never show the same products twice under two headings.
+    if (s.key === "recommendedProducts" &&
+        (sameIds(homepage.recommendedProducts, homepage.newestProducts) ||
+         sameIds(homepage.recommendedProducts, homepage.featuredProducts))) return false;
+    if (s.key === "featuredProducts" &&
+        sameIds(homepage.featuredProducts, homepage.newestProducts)) return false;
+    return true;
+  });
 
   return (
     <div className="flex flex-col h-full bg-[#0A0A0A] text-neutral-50">
@@ -161,7 +172,7 @@ function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
             href={`/category/${cat.slug}`}
             className="shrink-0 flex-none snap-start w-[72vw] min-w-[230px] max-w-[280px] md:w-[250px] flex flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900/90"
           >
-            <div className="relative w-full aspect-[16/9] overflow-hidden bg-black">
+            <div className="relative w-full aspect-[4/3] overflow-hidden bg-neutral-800">
               {cat.imageFileId ? (
                 <Image
                   src={`/api/media/${cat.imageFileId}`}
@@ -170,7 +181,7 @@ function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
                   sizes="(max-width: 767px) 72vw, 250px"
                   quality={75}
                   loading="lazy"
-                  className="object-cover transition-opacity duration-300 group-hover:opacity-90"
+                  className="object-cover object-top transition-opacity duration-300 group-hover:opacity-90"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-xs text-neutral-400">
@@ -215,7 +226,7 @@ function BrandsSection({ brands }: { brands: BrandDto[] }) {
             href={`/brand/${brand.slug}`}
             className="shrink-0 flex-none snap-start w-[72vw] min-w-[230px] max-w-[280px] md:w-[250px] flex flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900/90"
           >
-            <div className="relative w-full aspect-[16/9] overflow-hidden bg-black">
+            <div className="relative w-full aspect-[4/3] overflow-hidden bg-neutral-800">
               {brand.logoFileId ? (
                 <Image
                   src={`/api/media/${brand.logoFileId}`}
@@ -224,7 +235,7 @@ function BrandsSection({ brands }: { brands: BrandDto[] }) {
                   sizes="(max-width: 767px) 72vw, 250px"
                   quality={75}
                   loading="lazy"
-                  className="object-cover transition-opacity duration-300"
+                  className="object-contain p-4 transition-opacity duration-300"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-xs text-neutral-400">
@@ -266,7 +277,7 @@ function ProductsSection({
           مشاهده همه
         </Link>
       </div>
-      <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide sm:flex-nowrap md:flex-wrap">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {products.map((p) => (
           <ProductCard key={p.id} product={p} />
         ))}
