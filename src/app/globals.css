@@ -51,8 +51,8 @@ body {
   background: #0a0a0a;
 }
 
-/* Hide native scrollbar on slider tracks (custom arrows + swipe instead).
-   !important beats the global thin-scrollbar rules above. */
+/* Slider tracks: no native scrollbar on mobile (swipe), but a thin visible
+   scrollbar bar on desktop (lg+) — Ya asked for it back for desktop users. */
 .no-scrollbar {
   scrollbar-width: none !important;
   -ms-overflow-style: none;
@@ -61,6 +61,25 @@ body {
   display: none !important;
   width: 0 !important;
   height: 0 !important;
+}
+@media (min-width: 1024px) {
+  .no-scrollbar {
+    scrollbar-width: thin !important;
+    scrollbar-color: #facc15 #262626;
+    padding-bottom: 10px;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: block !important;
+    height: 6px !important;
+  }
+  .no-scrollbar::-webkit-scrollbar-track {
+    background: #262626;
+    border-radius: 999px;
+  }
+  .no-scrollbar::-webkit-scrollbar-thumb {
+    background: #facc15;
+    border-radius: 999px;
+  }
 }
 
 /* Phase 2 QA polish ------------------------------------------------------- */
