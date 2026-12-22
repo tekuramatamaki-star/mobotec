@@ -52,7 +52,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                 sizes="(max-width: 639px) 46vw, (max-width: 1023px) 31vw, 280px"
                 quality={75}
                 loading="lazy"
-                className="object-cover object-top scale-[0.95] origin-top transition-transform duration-300 hover:scale-[1.0]"
+                className="object-cover object-top scale-[0.93] origin-top transition-transform duration-300 hover:scale-[1.0]"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center bg-neutral-800 text-neutral-400">
@@ -62,7 +62,7 @@ export default function ProductCard({ product }: ProductCardProps) {
               </div>
             )}
             {/* Bottom mask: hides any reflection sliver under the box */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3 bg-neutral-800" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-neutral-800" />
             {hasDiscount && (
               <span className="absolute right-2 top-2 rounded-md bg-red-500 px-2 py-0.5 text-xs font-bold text-red-50">
                 −{(product.discountPercent ?? 0).toLocaleString("fa-IR")}٪
