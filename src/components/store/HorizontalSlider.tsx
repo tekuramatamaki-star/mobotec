@@ -29,6 +29,10 @@ interface HorizontalSliderProps {
   className?: string;
   /** Render custom content per item — receives index and returns ReactNode */
   renderItem?: (index: number) => React.ReactNode;
+  /** Explicit DOM id for the track (when the heading is rendered outside). */
+  id?: string;
+  /** Width classes for each item wrapper (basis-… per breakpoint). */
+  itemClassName?: string;
 }
 
 /**
@@ -64,19 +68,25 @@ function ItemWrapper({
   children,
   index,
   href,
-}: { children: React.ReactNode; index: number; href?: string }) {
+  itemClassName,
+}: { children: React.ReactNode; index: number; href?: string; itemClassName?: string }) {
+  const width = `shrink-0 snap-start ${itemClassName ?? "basis-[78%] sm:basis-[45%] lg:basis-[calc(25%-0.75rem)]"}`;
   if (href) {
     return (
       <Link
         key={index}
         href={href}
-        className="flex flex-col items-center gap-2 rounded-xl border border-neutral-800 hover:border-yellow-500/60 transition-colors p-4"
+        className={`${width} flex flex-col items-center gap-2 rounded-xl border border-neutral-800 hover:border-yellow-500/60 transition-colors p-4`}
       >
         {children}
       </Link>
     );
   }
-  return <div key={index}>{children}</div>;
+  return (
+    <div key={index} className={width}>
+      {children}
+    </div>
+  );
 }
 
 export default function HorizontalSlider({
@@ -85,8 +95,10 @@ export default function HorizontalSlider({
   itemHrefs,
   className: appendedClassName,
   renderItem,
+  id,
+  itemClassName,
 }: HorizontalSliderProps) {
-  const sliderId = buildSliderId(title);
+  const sliderId = id ?? buildSliderId(title);
 
   return (
     <div className="space-y-4">
@@ -98,20 +110,18 @@ export default function HorizontalSlider({
       <div className="relative">
         <div
           id={sliderId}
-          className={`relative flex flex-nowrap overflow-x-auto snap-x snap-mandatory scroll-smooth gap-3.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${appendedClassName ?? ""}`}
+          className={`relative flex flex-nowrap overflow-x-auto snap-x snap-mandatory scroll-smooth gap-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${appendedClassName ?? ""}`}
         >
           {items.map((child, index) => {
             const href = itemHrefs?.[index];
             const item = renderItem ? renderItem(index) : child;
             return (
-              <ItemWrapper key={index} index={index} href={href}>
+              <ItemWrapper key={index} index={index} href={href} itemClassName={itemClassName}>
                 {item}
               </ItemWrapper>
             );
           })}
 
-          {/* Optional: invisible scroll buttons area for mouse wheel precision */}
-          <div className="absolute top-0 left-0 right-0 bottom-0 pointer-events-none" />
         </div>
 
         {/* Navigation arrows — two independent 44×44px circles at the slider

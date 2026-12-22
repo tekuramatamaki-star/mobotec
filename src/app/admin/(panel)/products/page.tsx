@@ -396,7 +396,7 @@ export default function ProductsPage() {
         />
       ) : (
         <div className="overflow-x-auto">
-          <table className="admin-scroll-table min-w-[600px] md:min-w-[820px] w-full text-right">
+          <table className="admin-scroll-table min-w-[520px] md:min-w-[820px] w-full text-right">
             <thead>
               <tr className="border-b border-neutral-800">
                 <th className="py-3 px-4 text-sm font-medium text-neutral-400 w-10 text-center">
@@ -412,8 +412,8 @@ export default function ProductsPage() {
                 <th className="py-3 px-4 text-sm font-medium text-neutral-400 min-w-[160px] whitespace-nowrap">نام / SKU</th>
                 <th className="hidden md:table-cell py-3 px-4 text-sm font-medium text-neutral-400 text-center whitespace-nowrap">دسته‌بندی / برند</th>
                 <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center whitespace-nowrap">قیمت</th>
-                <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center whitespace-nowrap">موجودی</th>
-                <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center whitespace-nowrap">وضعیت</th>
+                <th className="hidden md:table-cell py-3 px-4 text-sm font-medium text-neutral-400 text-center whitespace-nowrap">موجودی</th>
+                <th className="hidden md:table-cell py-3 px-4 text-sm font-medium text-neutral-400 text-center whitespace-nowrap">وضعیت</th>
                 <th className="py-3 px-4 text-sm font-medium text-neutral-400 text-center w-[120px] min-w-[120px] whitespace-nowrap">عملیات</th>
               </tr>
             </thead>
@@ -441,20 +441,26 @@ export default function ProductsPage() {
                         <img
                           src={mediaUrl(primaryImage.fileId)}
                           alt={primaryImage.altText ?? item.name}
-                          className="w-14 h-16 object-cover object-top rounded-lg bg-neutral-950"
+                          className="w-16 h-16 object-cover object-top rounded-lg bg-neutral-950"
                           loading="lazy"
                         />
                       ) : (
-                        <div className="w-14 h-16 rounded-lg bg-neutral-950 flex items-center justify-center text-neutral-600">
+                        <div className="w-16 h-16 rounded-lg bg-neutral-950 flex items-center justify-center text-neutral-600">
                           <span className="text-xs">بدون تصویر</span>
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-4 min-w-[160px]">
-                      <p className="font-medium text-neutral-50 truncate max-w-[160px] sm:max-w-[220px]" title={item.name}>
+                    <td className="py-3 px-4 min-w-[150px]">
+                      <p className="font-medium text-neutral-50 line-clamp-2 break-words max-w-[170px] sm:max-w-[240px]" title={item.name}>
                         {item.name}
                       </p>
                       <p className="text-xs text-neutral-400 font-mono">{item.sku}</p>
+                      {/* Mobile-only status badge (stock/status columns hidden) */}
+                      <span className="mt-1 inline-flex md:hidden">
+                        <Badge tone={!item.isAvailable || item.stock === 0 ? "red" : STATUS_BADGES[item.status]} className="text-[10px]">
+                          {!item.isAvailable || item.stock === 0 ? "ناموجود" : statusLabel(item.status)}
+                        </Badge>
+                      </span>
                     </td>
                     <td className="hidden md:table-cell py-3 px-4 text-center text-sm">
                       <p className="text-neutral-300">{item.categoryName ?? "—"}</p>
@@ -477,12 +483,12 @@ export default function ProductsPage() {
                         </Badge>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-center">
+                    <td className="hidden md:table-cell py-3 px-4 text-center">
                       <Badge tone={stockInfo.tone} className="text-xs">
                         {stockInfo.label}
                       </Badge>
                     </td>
-                    <td className="py-3 px-4 text-center">
+                    <td className="hidden md:table-cell py-3 px-4 text-center">
                       <Badge tone={STATUS_BADGES[item.status]}>
                         {statusLabel(item.status)}
                       </Badge>

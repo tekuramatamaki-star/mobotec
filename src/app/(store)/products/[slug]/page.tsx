@@ -27,6 +27,7 @@ import { brandTitle } from "@/lib/seo";
 import Link from "next/link";
 
 import ProductCard from "@/components/store/ProductCard";
+import HorizontalSlider from "@/components/store/HorizontalSlider";
 import ProductGallery from "@/components/store/product/ProductGallery";
 import ProductContactActions from "@/components/store/product/ProductContactActions";
 import ProductInquiryForm from "@/components/store/product/ProductInquiryForm";
@@ -299,11 +300,12 @@ export default async function ProductDetailPage({
                     مشاهده همه
                   </Link>
                 </div>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {product.relatedProducts.map((rp) => (
+                <HorizontalSlider
+                  id="slider-related-products"
+                  items={product.relatedProducts.map((rp) => (
                     <ProductCard key={rp.id} product={rp} />
                   ))}
-                </div>
+                />
               </div>
             )}
           </div>

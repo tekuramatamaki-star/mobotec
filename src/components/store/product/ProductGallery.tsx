@@ -32,7 +32,7 @@ export default function ProductGallery({ images }: ProductGalleryProps) {
 
   if (!images || images.length === 0) {
     return (
-      <div className="aspect-[7/8] max-h-[560px] w-full rounded-xl border border-neutral-800 bg-neutral-800 flex items-center justify-center">
+      <div className="aspect-square max-h-[560px] w-full rounded-xl border border-neutral-800 bg-neutral-800 flex items-center justify-center">
         <svg className="w-16 h-16 text-neutral-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2-2v12a2 2 0 002 2z" />
         </svg>
@@ -44,7 +44,7 @@ export default function ProductGallery({ images }: ProductGalleryProps) {
     <div className="space-y-4">
       {/* Main image */}
       <div
-        className="relative aspect-[7/8] max-h-[560px] w-full rounded-xl border border-neutral-800 bg-neutral-800 overflow-hidden cursor-pointer group"
+        className="relative aspect-square max-h-[560px] w-full rounded-xl border border-neutral-800 bg-neutral-800 overflow-hidden cursor-pointer group"
         onClick={() => setLightboxOpen(true)}
         role="button"
         tabIndex={0}
@@ -91,7 +91,7 @@ export default function ProductGallery({ images }: ProductGalleryProps) {
             key={img.id}
             type="button"
             onClick={() => setSelectedIndex(idx)}
-            className={`flex-shrink-0 w-14 h-16 rounded-lg border-2 overflow-hidden ${
+            className={`flex-shrink-0 w-16 h-16 rounded-lg border-2 overflow-hidden ${
               selectedIndex === idx
                 ? "border-yellow-400 bg-yellow-400/10"
                 : "border-transparent hover:border-neutral-600"

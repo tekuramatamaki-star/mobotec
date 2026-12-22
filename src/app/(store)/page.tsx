@@ -24,6 +24,7 @@ import {
 } from "@/services/db/storefront";
 import HeroSlider from "@/components/store/HeroSlider";
 import ProductCard from "@/components/store/ProductCard";
+import HorizontalSlider from "@/components/store/HorizontalSlider";
 import JsonLd from "@/components/store/JsonLd";
 import Image from "next/image";
 import Link from "next/link";
@@ -164,8 +165,9 @@ function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-bold text-neutral-100">دسته‌بندی‌ها</h2>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {visible.map((cat) => (
+      <HorizontalSlider
+        id="slider-categories"
+        items={visible.map((cat) => (
           <Link
             key={cat.id}
             href={`/category/${cat.slug}`}
@@ -177,7 +179,7 @@ function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
                   src={`/api/media/${cat.imageFileId}`}
                   alt={cat.name}
                   fill
-                  sizes="(max-width: 1023px) 50vw, 25vw"
+                  sizes="(max-width: 639px) 78vw, (max-width: 1023px) 45vw, 25vw"
                   quality={75}
                   loading="lazy"
                   className="object-contain transition-opacity duration-300 group-hover:opacity-90"
@@ -193,7 +195,7 @@ function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
             </div>
           </Link>
         ))}
-      </div>
+      />
     </div>
   );
 }
@@ -218,8 +220,9 @@ function BrandsSection({ brands }: { brands: BrandDto[] }) {
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-bold text-neutral-100">محبوب‌ترین برندها</h2>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {visible.map((brand) => (
+      <HorizontalSlider
+        id="slider-brands"
+        items={visible.map((brand) => (
           <Link
             key={brand.id}
             href={`/brand/${brand.slug}`}
@@ -231,7 +234,7 @@ function BrandsSection({ brands }: { brands: BrandDto[] }) {
                   src={`/api/media/${brand.logoFileId}`}
                   alt={brand.name}
                   fill
-                  sizes="(max-width: 1023px) 50vw, 25vw"
+                  sizes="(max-width: 639px) 78vw, (max-width: 1023px) 45vw, 25vw"
                   quality={75}
                   loading="lazy"
                   className="object-contain transition-opacity duration-300"
@@ -247,7 +250,7 @@ function BrandsSection({ brands }: { brands: BrandDto[] }) {
             </div>
           </Link>
         ))}
-      </div>
+      />
     </div>
   );
 }
@@ -276,11 +279,12 @@ function ProductsSection({
           مشاهده همه
         </Link>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {products.map((p) => (
+      <HorizontalSlider
+        id={`slider-products-${href.split("sort=")[1] ?? "all"}`}
+        items={products.map((p) => (
           <ProductCard key={p.id} product={p} />
         ))}
-      </div>
+      />
     </div>
   );
 }
