@@ -857,7 +857,7 @@ export default function ContentPage() {
       )}
 
       {/* Active tab content */}
-      {activeTab === "pages" && (
+      {formData && activeTab === "pages" && (
         <section>
           {/* Search bar */}
           <div className="flex gap-3 mb-4">
@@ -921,7 +921,7 @@ export default function ContentPage() {
         </section>
       )}
 
-      {activeTab === "articles" && (
+      {formData && activeTab === "articles" && (
         <section>
           {/* Search + category filter */}
           <div className="flex gap-3 mb-4">
@@ -1002,7 +1002,7 @@ export default function ContentPage() {
         </section>
       )}
 
-      {activeTab === "faqs" && (
+      {formData && activeTab === "faqs" && (
         <section>
           <div className="flex gap-3 mb-4">
             <select
@@ -1106,7 +1106,7 @@ export default function ContentPage() {
           </div>
         )}
 
-        {activeTab === "pages" && (
+        {formData && activeTab === "pages" && (
           <div className="space-y-6">
             {/* Top row: title / slug (+ live URL copy) / status */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1239,7 +1239,7 @@ export default function ContentPage() {
           </div>
         )}
 
-        {activeTab === "articles" && (
+        {formData && activeTab === "articles" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2">
               <div className="mb-4">
@@ -1404,7 +1404,7 @@ export default function ContentPage() {
           </div>
         )}
 
-        {activeTab === "faqs" && (
+        {formData && activeTab === "faqs" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="lg:col-span-2">
               <div className="mb-4">
