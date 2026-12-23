@@ -10,7 +10,7 @@
  * All data fetched through src/services/db/storefront-content.ts (AGENTS.md §1).
  */
 import Link from "next/link";
-import { MapPin, Phone, Mail, Store, Clock } from "lucide-react";
+import { MapPin, Phone, Mail, Store, } from "lucide-react";
 
 import ContactChannels from "@/components/store/contact/ContactChannels";
 import ContactInquiryForm from "@/components/store/contact/ContactInquiryForm";
@@ -149,15 +149,15 @@ export default async function ContactPage() {
             )}
           </div>
 
-          <section className="lg:col-span-12 grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-5"><h3 className="font-bold flex gap-2"><MapPin className="text-yellow-400"/>شعبه اول</h3><p className="mt-2 text-sm text-neutral-300">بومهن، پاساژ مرکزی خسروتاش، لاین موبایل‌فروش‌ها، پلاک ۲۸۸</p></div>
-            <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-5"><h3 className="font-bold flex gap-2"><MapPin className="text-yellow-400"/>شعبه دوم</h3><p className="mt-2 text-sm text-neutral-300">بومهن، پاساژ مرکزی خسروتاش، لاین موبایل‌فروش‌ها، پلاک ۲۳۴</p></div>
-            <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-5 sm:col-span-2"><h3 className="font-bold flex gap-2"><Clock className="text-yellow-400"/>ساعت کاری</h3><p className="mt-2 text-sm text-neutral-300">شنبه تا پنجشنبه، ۹ صبح تا ۷ شب</p></div>
-          </section>
           {/* Inquiry form */}
           <div className="lg:col-span-8">
             <ContactInquiryForm shopName={shell.shopName} />
           </div>
+          <section className="lg:col-span-12 grid gap-4 sm:grid-cols-3">
+            <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-5"><h3 className="font-bold">شعبه اول</h3><p className="mt-2 text-sm text-neutral-300">بومهن، پاساژ مرکزی خسروتاش، لاین موبایل‌فروش‌ها، پلاک ۲۸۸</p></div>
+            <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-5"><h3 className="font-bold">شعبه دوم</h3><p className="mt-2 text-sm text-neutral-300">بومهن، پاساژ مرکزی خسروتاش، لاین موبایل‌فروش‌ها، پلاک ۲۳۴</p></div>
+            <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-5"><h3 className="font-bold">ساعت کاری</h3><p className="mt-2 text-sm text-neutral-300">شنبه تا جمعه، ۹ صبح تا ۷ شب</p></div>
+          </section>
         </div>
       </main>
     </div>
