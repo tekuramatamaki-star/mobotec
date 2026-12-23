@@ -59,6 +59,13 @@ const nextConfig: NextConfig = {
       { source: "/products/product-mxywfls0", destination: "/products/north-plus-led-handle-speaker", permanent: true },
       { source: "/products/product-mxywm1cl", destination: "/products/porodo-vibe-bar-speaker", permanent: true },
       { source: "/products/product-mxywpyi7", destination: "/products/porodo-mini-vibe-box-speaker", permanent: true },
+      { source: "/products/product-mxzub2l6", destination: "/products/green-lion-gt-fit-smartwatch-black", permanent: true },
+      { source: "/products/product-mxzuhkot", destination: "/products/green-lion-gt-fit-smartwatch-purple", permanent: true },
+      { source: "/products/product-mxzutpvi", destination: "/products/green-lion-ultra-lite-smartwatch", permanent: true },
+      { source: "/products/product-mxzv24r5", destination: "/products/green-lion-ultra-curve-smartwatch", permanent: true },
+      { source: "/products/product-mxzv8nn0", destination: "/products/green-lion-ultimate-41-smartwatch-pink", permanent: true },
+      { source: "/products/product-mxzvezcl", destination: "/products/green-lion-ultimate-41-smartwatch-black", permanent: true },
+      { source: "/products/product-mxzvn73t", destination: "/products/green-lion-ultimate-46-smartwatch", permanent: true },
     ];
   },
   async headers() {
