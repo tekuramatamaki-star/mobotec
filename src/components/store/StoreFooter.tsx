@@ -1,3 +1,4 @@
+import { mediaUrl } from "@/lib/media";
 /**
  * StoreFooter — Matches the reference footer layout:
  *   - 4-item trust strip (اصالت کالا، ارسال سریع، مشاوره تخصصی خرید، استعلام قیمت لحظه‌ای)
@@ -182,7 +183,7 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
             >
               {shell.logoFileId ? (
                 <Image
-                  src={`/api/media/${shell.logoFileId}`}
+                  src={mediaUrl(shell.logoFileId)}
                   alt="موبوتک - فروشگاه موبایل و لوازم جانبی"
                   width={shell.logoWidth ?? LOGO_WIDTH}
                   height={shell.logoHeight ?? LOGO_HEIGHT}
@@ -257,7 +258,7 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
               <li><Link href="/products" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">جستجو و خرید محصول</Link></li>
               <li><Link href="/#categories" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">دسته‌بندی کالاها</Link></li>
               <li><Link href="/blog" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">مقالات و راهنما</Link></li>
-              <li><Link href="/faq" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">سؤالات متداول</Link></li>
+              <li></li>
             </ul>
           </div>
           <div>

@@ -1,4 +1,5 @@
 "use client";
+import { mediaUrl } from "@/lib/media";
 
 /**
  * StoreHeader — Sticky header matching the reference two-row layout:
@@ -184,7 +185,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
         >
           {shell.logoFileId ? (
             <Image
-              src={`/api/media/${shell.logoFileId}`}
+              src={mediaUrl(shell.logoFileId)}
               alt={shell.siteName}
               width={shell.logoWidth ?? LOGO_WIDTH}
               height={shell.logoHeight ?? LOGO_HEIGHT}
@@ -342,12 +343,6 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
           وبلاگ
         </Link>
         <Link
-          href="/faq"
-          className="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors text-neutral-400 hover:text-neutral-100 hover:bg-neutral-800"
-        >
-          سؤالات متداول
-        </Link>
-        <Link
           href="/contact"
           className="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors text-neutral-400 hover:text-neutral-100 hover:bg-neutral-800"
         >
@@ -459,9 +454,6 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
 
               <Link href="/blog" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
                 وبلاگ
-              </Link>
-              <Link href="/faq" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
-                سؤالات متداول
               </Link>
               <Link href="/contact" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
                 تماس با ما
