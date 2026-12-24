@@ -172,14 +172,18 @@ export default function SeoPage() {
       if (!summaryRes.ok) throw new Error(summary.error ?? "بارگذاری خلاصه ممیزی سئو ناموفق بود");
       setAuditSummary(summary as SeoAuditSummary);
 
-      if (auditType) {
-        const detailRes = await fetch(`/api/admin/seo/audit?detail=1&type=${auditType}`);
-        const detail = await detailRes.json().catch(() => ([]));
-        if (!detailRes.ok) throw new Error(detail.error ?? "بارگذاری جزئیات ممیزی ناموفق بود");
-        setAuditDetail(detail as SeoAuditDetail[]);
-      } else {
-        setAuditDetail(null);
-      }
+      const detailUrl = auditType
+        ? `/api/admin/seo/audit?detail=1&type=${auditType}`
+        : "/api/admin/seo/audit?detail=1";
+      const detailRes = await fetch(detailUrl);
+      const detail = await detailRes.json().catch(() => ([]));
+      if (!detailRes.ok) throw new Error(detail.error ?? "بارگذاری جزئیات ممیزی ناموفق بود");
+      // Without a type the API returns a map keyed by entity type.
+      setAuditDetail(
+        Array.isArray(detail)
+          ? (detail as SeoAuditDetail[])
+          : (Object.values(detail as Record<string, SeoAuditDetail[]>).flat() as SeoAuditDetail[]),
+      );
     } catch (err) {
       setAuditError(err instanceof Error ? err.message : "خطای ناشناخته");
     } finally {
@@ -748,7 +752,7 @@ export default function SeoPage() {
                           type="button"
                           onClick={() => openRedirectModal(rule)}
                           className="text-neutral-400 hover:text-yellow-400 ml-3"
-                          aria-label="ویرایش"
+                          aria-label={`ویرایش ریدایرکت ${rule.fromPath}`}
                         >
                           <Edit3 size={16} />
                         </button>
@@ -797,11 +801,7 @@ export default function SeoPage() {
             </div>
             <button
               type="button"
-              onClick={() => {
-                setAuditType(null);
-                setAuditDetail(null);
-                loadAudit();
-              }}
+              onClick={() => loadAudit()}
               className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800 text-sm"
             >
               <RefreshCw size={16} className="whitespace-nowrap shrink-0 inline-flex items-center gap-2 mr-2" />
@@ -816,7 +816,7 @@ export default function SeoPage() {
                 کل صفحات ناقص
               </div>
               <div className="text-2xl font-bold text-yellow-400">
-                {toPersianDigits(auditSummary?.totalMissing ?? 0)}
+                {auditSummary ? toPersianDigits(auditSummary.totalMissing) : "…"}
               </div>
             </div>
             <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-4">
@@ -824,7 +824,7 @@ export default function SeoPage() {
                 محصولات
               </div>
               <div className="text-xl font-bold text-neutral-100">
-                {toPersianDigits(auditSummary?.byType?.product ?? 0)}
+                {auditSummary ? toPersianDigits(auditSummary.byType?.product ?? 0) : "…"}
               </div>
             </div>
             <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-4">
@@ -832,7 +832,7 @@ export default function SeoPage() {
                 دسته‌بندی‌ها
               </div>
               <div className="text-xl font-bold text-neutral-100">
-                {toPersianDigits(auditSummary?.byType?.category ?? 0)}
+                {auditSummary ? toPersianDigits(auditSummary.byType?.category ?? 0) : "…"}
               </div>
             </div>
             <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-4">
@@ -840,7 +840,7 @@ export default function SeoPage() {
                 برندها
               </div>
               <div className="text-xl font-bold text-neutral-100">
-                {toPersianDigits(auditSummary?.byType?.brand ?? 0)}
+                {auditSummary ? toPersianDigits(auditSummary.byType?.brand ?? 0) : "…"}
               </div>
             </div>
             <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-4">
@@ -848,9 +848,11 @@ export default function SeoPage() {
                 صفحات و مقالات
               </div>
               <div className="text-xl font-bold text-neutral-100">
-                {toPersianDigits(
-                  (auditSummary?.byType?.page ?? 0) + (auditSummary?.byType?.article ?? 0),
-                )}
+                {auditSummary
+                  ? toPersianDigits(
+                      (auditSummary.byType?.page ?? 0) + (auditSummary.byType?.article ?? 0),
+                    )
+                  : "…"}
               </div>
             </div>
           </div>
@@ -859,9 +861,10 @@ export default function SeoPage() {
             <select
               value={auditType ?? ""}
               onChange={(e) => {
+                // loadAudit identity changes with auditType; the effect reloads.
+                // Calling it here would use the stale previous filter.
                 setAuditType(e.target.value || null);
                 setAuditDetail(null);
-                loadAudit();
               }}
               className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
             >
@@ -941,7 +944,7 @@ export default function SeoPage() {
                         <a
                           href={item.editUrl}
                           className="text-neutral-400 hover:text-yellow-400 underline underline-offset-2"
-                          aria-label="ویرایش"
+                          aria-label={`ویرایش ${item.title}`}
                         >
                           <Edit3 size={16} />
                         </a>

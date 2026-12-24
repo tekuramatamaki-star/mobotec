@@ -452,7 +452,7 @@ export default function UsersPage() {
               <th className="text-right p-3">مجوزها</th>
               <th className="text-right p-3">وضعیت</th>
               <th className="text-right p-3">آخرین ورود</th>
-              <th className="text-right p-3">جلسات فعال</th>
+              <th className="text-right p-3">نشست‌های فعال</th>
               <th className="text-right p-3">عملیات</th>
             </tr>
           </thead>
@@ -460,7 +460,7 @@ export default function UsersPage() {
             {(data?.items.length ?? 0) === 0 ? (
               <tr>
                 <td colSpan={8} className="py-10 text-center text-neutral-500">
-                  <EmptyState title="کاربری یافت نشد" hint="ابتدا یک مدیر جدید بسازید" />
+                  <EmptyState title="کاربری یافت نشد" hint={search || roleFilter || activeFilter !== "all" ? "عبارت جستجو یا فیلترها را تغییر دهید" : "ابتدا یک مدیر جدید بسازید"} />
                 </td>
               </tr>
             ) : (
@@ -486,7 +486,7 @@ export default function UsersPage() {
                     {u.role === "SUPER_ADMIN"
                       ? "همه مجوزها"
                       : Object.keys(u.permissions).length > 0
-                        ? Object.keys(u.permissions).length + " مجوز تکمیلی"
+                        ? `${toPersianDigits(Object.keys(u.permissions).length)} مجوز تکمیلی`
                         : "مجوز تکمیلی ندارد"}
                   </td>
                   <td className="py-3 px-4">{statusCell(u)}</td>

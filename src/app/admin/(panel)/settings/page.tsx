@@ -65,6 +65,7 @@ export default function SettingsPage() {
 
   // General state
   const [general, setGeneral] = useState<GeneralSettings | null>(null);
+  const [settingsLoading, setSettingsLoading] = useState(true);
   const [generalForm, setGeneralForm] = useState<any>(null);
   const [generalModalOpen, setGeneralModalOpen] = useState(false);
   const [savingGeneral, setSavingGeneral] = useState(false);
@@ -89,6 +90,7 @@ export default function SettingsPage() {
   // ========================================================================
 
   const loadSettings = useCallback(async () => {
+    setSettingsLoading(true);
     try {
       const res = await fetch("/api/admin/settings");
       const payload = await res.json().catch(() => ({}));
@@ -97,6 +99,8 @@ export default function SettingsPage() {
       setTechnical(payload.technical as TechnicalSettings);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "خطای ناشناخته");
+    } finally {
+      setSettingsLoading(false);
     }
   }, []);
 
@@ -229,11 +233,13 @@ export default function SettingsPage() {
       tone={connected ? "green" : "red"}
       className="px-2 py-1 text-xs"
     >
-      {connected ? "متصل" : "غير متصل"}
+      {connected ? "متصل" : "غیرمتصل"}
     </Badge>
   );
 
   const savedPhones = parsePhoneNumbers(general?.contactPhone);
+  const generalValue = (value: string | null | undefined) =>
+    settingsLoading && !general ? "…" : (value ?? "—");
 
   // ========================================================================
   // RENDER
@@ -283,7 +289,7 @@ export default function SettingsPage() {
                     نام فروشگاه
                   </label>
                   <p className="text-neutral-300 bg-neutral-950 p-3 rounded-lg">
-                    {general?.shopName ?? "—"}
+                    {generalValue(general?.shopName)}
                   </p>
                 </div>
                 <div>
@@ -291,7 +297,7 @@ export default function SettingsPage() {
                     دامنه
                   </label>
                   <p className="text-neutral-300 bg-neutral-950 p-3 rounded-lg">
-                    {general?.domain ?? "—"}
+                    {generalValue(general?.domain)}
                   </p>
                 </div>
                 <div>
@@ -299,7 +305,7 @@ export default function SettingsPage() {
                     منطقه زمانی
                   </label>
                   <p className="text-neutral-300 bg-neutral-950 p-3 rounded-lg">
-                    {general?.timezone ?? "—"}
+                    {generalValue(general?.timezone)}
                   </p>
                 </div>
                 <div>
@@ -307,7 +313,7 @@ export default function SettingsPage() {
                     واحد پول
                   </label>
                   <p className="text-neutral-300 bg-neutral-950 p-3 rounded-lg">
-                    {general?.currency ?? "—"}
+                    {generalValue(general?.currency)}
                   </p>
                 </div>
                 <div>
@@ -327,6 +333,8 @@ export default function SettingsPage() {
                           </span>
                         ))}
                       </div>
+                    ) : settingsLoading && !general ? (
+                      "…"
                     ) : (
                       "—"
                     )}
@@ -337,7 +345,7 @@ export default function SettingsPage() {
                     ایمیل تماس
                   </label>
                   <p className="text-neutral-300 bg-neutral-950 p-3 rounded-lg dir-ltr">
-                    {general?.contactEmail ?? "—"}
+                    {generalValue(general?.contactEmail)}
                   </p>
                 </div>
                 <div>
@@ -345,7 +353,7 @@ export default function SettingsPage() {
                     آدرس
                   </label>
                   <p className="text-neutral-300 bg-neutral-950 p-3 rounded-lg">
-                    {general?.contactAddress ?? "—"}
+                    {generalValue(general?.contactAddress)}
                   </p>
                 </div>
               </div>
@@ -353,7 +361,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={openGeneralModal}
-                  disabled={savingGeneral}
+                  disabled={savingGeneral || settingsLoading || !general}
                   className="flex-1 sm:flex-none sm:px-8 px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg disabled:opacity-40 transition-colors"
                 >
                   {savingGeneral ? "در حال ذخیره..." : "ویرایش تنظیمات"}
@@ -384,12 +392,14 @@ export default function SettingsPage() {
                 <div>
                   <p className="text-neutral-400 text-sm">حالت تعمیر و نگهداری</p>
                   <p className="text-neutral-300 text-sm font-medium">
-                    {technical?.maintenanceMode ? "فعال" : "غیرفعال"}
+                    {settingsLoading && !technical ? "…" : technical?.maintenanceMode ? "فعال" : "غیرفعال"}
                   </p>
                 </div>
                 <Toggle
                   checked={technical?.maintenanceMode ?? false}
                   onChange={toggleMaintenance}
+                  disabled={settingsLoading || !technical}
+                  ariaLabel="حالت تعمیر و نگهداری"
                 />
               </div>
               <div className="flex gap-2">
@@ -440,7 +450,7 @@ export default function SettingsPage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  {healthLoading ? (
+                  {healthLoading || !health ? (
                     <span className="text-neutral-500 text-sm">بررسی...</span>
                   ) : (
                     statusBadge(health?.dbConnected ?? false)
@@ -458,7 +468,7 @@ export default function SettingsPage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  {statusBadge(health?.storageConfigured ?? false)}
+                  {healthLoading || !health ? <span className="text-neutral-500 text-sm">بررسی...</span> : statusBadge(health.storageConfigured)}
                 </div>
               </div>
               <div className="flex items-center justify-between p-4 rounded-lg bg-neutral-950 border border-neutral-800">
@@ -472,7 +482,7 @@ export default function SettingsPage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  {statusBadge(health?.telegramConfigured ?? false)}
+                  {healthLoading || !health ? <span className="text-neutral-500 text-sm">بررسی...</span> : statusBadge(health.telegramConfigured)}
                 </div>
               </div>
             </div>
@@ -485,25 +495,25 @@ export default function SettingsPage() {
                 <div className="p-3 rounded bg-neutral-950 border border-neutral-800">
                   <p className="text-xs text-neutral-500">محصولات</p>
                   <p className="text-neutral-100 font-mono text-sm">
-                    {health?.records.products?.toLocaleString("fa-IR") ?? "—"}
+                    {health ? (health.records.products?.toLocaleString("fa-IR") ?? "—") : "…"}
                   </p>
                 </div>
                 <div className="p-3 rounded bg-neutral-950 border border-neutral-800">
                   <p className="text-xs text-neutral-500">دسته‌بندی‌ها</p>
                   <p className="text-neutral-100 font-mono text-sm">
-                    {health?.records.categories?.toLocaleString("fa-IR") ?? "—"}
+                    {health ? (health.records.categories?.toLocaleString("fa-IR") ?? "—") : "…"}
                   </p>
                 </div>
                 <div className="p-3 rounded bg-neutral-950 border border-neutral-800">
                   <p className="text-xs text-neutral-500">برندها</p>
                   <p className="text-neutral-100 font-mono text-sm">
-                    {health?.records.brands?.toLocaleString("fa-IR") ?? "—"}
+                    {health ? (health.records.brands?.toLocaleString("fa-IR") ?? "—") : "…"}
                   </p>
                 </div>
                 <div className="p-3 rounded bg-neutral-950 border border-neutral-800">
                   <p className="text-xs text-neutral-500">کاربران مدیر</p>
                   <p className="text-neutral-100 font-mono text-sm">
-                    {health?.records.users?.toLocaleString("fa-IR") ?? "—"}
+                    {health ? (health.records.users?.toLocaleString("fa-IR") ?? "—") : "…"}
                   </p>
                 </div>
               </div>

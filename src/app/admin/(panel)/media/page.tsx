@@ -392,7 +392,7 @@ export default function MediaPage() {
           </select>
         </div>
         <span className="text-xs text-neutral-500 whitespace-nowrap">
-          {data ? toPersianDigits(data.total) : "—"} مورد
+          {`${data ? toPersianDigits(data.total) : "—"} مورد`}
         </span>
       </div>
 
@@ -412,7 +412,7 @@ export default function MediaPage() {
           {selected.size > 0 && (
             <div className="flex items-center gap-3">
               <span className="text-xs text-neutral-400">
-                {toPersianDigits(selected.size)} مورد انتخاب شده
+                {`${toPersianDigits(selected.size)} مورد انتخاب‌شده`}
               </span>
               <button
                 type="button"
@@ -454,7 +454,7 @@ export default function MediaPage() {
         />
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
-          {items.map((asset) => {
+          {items.map((asset, index) => {
             const dimensions = formatDimensions(asset.width, asset.height);
             const isSelected = selected.has(asset.id);
             return (
@@ -469,7 +469,7 @@ export default function MediaPage() {
                 <div className="relative bg-neutral-950">
                   <input
                     type="checkbox"
-                    aria-label={`انتخاب ${displayFilename(asset)}`}
+                    aria-label={`انتخاب ${displayFilename(asset)}، مورد ${toPersianDigits(index + 1)} این صفحه`}
                     checked={isSelected}
                     onChange={() => toggleSelect(asset.id)}
                     className="absolute top-2 right-2 z-10 w-4 h-4 rounded border-neutral-600 bg-neutral-950/90 text-yellow-400 focus:ring-yellow-400 cursor-pointer"
@@ -486,6 +486,7 @@ export default function MediaPage() {
                       onClick={() => copyUrl(asset.fileId)}
                       className="p-2 rounded-lg bg-neutral-900/80 hover:bg-neutral-800 text-neutral-100 transition-colors"
                       title="کپی لینک"
+                      aria-label={`کپی لینک ${displayFilename(asset)}، مورد ${toPersianDigits(index + 1)} این صفحه`}
                     >
                       <Copy size={16} />
                     </button>
@@ -494,6 +495,7 @@ export default function MediaPage() {
                       onClick={() => openDeleteModal(asset)}
                       className="p-2 rounded-lg bg-red-900/80 hover:bg-red-800 text-red-300 transition-colors"
                       title="حذف"
+                      aria-label={`حذف ${displayFilename(asset)}، مورد ${toPersianDigits(index + 1)} این صفحه`}
                     >
                       <Trash2 size={16} />
                     </button>

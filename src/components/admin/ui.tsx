@@ -374,7 +374,7 @@ export function Pagination({ page, totalPages, onChange, total }: PaginationProp
     <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
       {total !== undefined ? (
         <span className="text-xs text-neutral-500">
-          {toPersianDigits(total)} مورد
+          {`${toPersianDigits(total)} مورد`}
         </span>
       ) : (
         <span />

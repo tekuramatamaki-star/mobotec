@@ -270,6 +270,8 @@ export default function AppearancePage() {
   const [footerPhones, setFooterPhones] = useState<string[]>(() =>
     parsePhoneNumbers(DEFAULT_FOOTER.contactPhone),
   );
+  /** JSON snapshot of each section as loaded/last saved, for dirty checks. */
+  const [draftBaseline, setDraftBaseline] = useState<Record<string, string>>({});
 
   // Banners state
   const [banners, setBanners] = useState<BannerItem[]>([]);
@@ -352,21 +354,26 @@ export default function AppearancePage() {
       if (res.ok) {
         const data = await res.json();
         setStatus(data);
-        // Populate form data from draft values
-        if (data.sections["appearance.general"]?.draftValue) {
-          setGeneralData(deepMerge({ ...DEFAULT_GENERAL }, data.sections["appearance.general"].draftValue));
-        }
-        if (data.sections["appearance.homepage"]?.draftValue) {
-          setHomepageData(deepMerge({ ...DEFAULT_HOMEPAGE }, data.sections["appearance.homepage"].draftValue));
-        }
-        if (data.sections["appearance.header"]?.draftValue) {
-          setHeaderData(deepMerge({ ...DEFAULT_HEADER }, data.sections["appearance.header"].draftValue));
-        }
-        if (data.sections["appearance.footer"]?.draftValue) {
-          const mergedFooter = deepMerge({ ...DEFAULT_FOOTER }, data.sections["appearance.footer"].draftValue);
-          setFooterData(mergedFooter);
-          setFooterPhones(parsePhoneNumbers(mergedFooter.contactPhone));
-        }
+        // Populate form data from draft values (defaults when a section has
+        // no draft yet) and snapshot the baseline for the dirty check.
+        const nextGeneral = deepMerge({ ...DEFAULT_GENERAL }, data.sections["appearance.general"]?.draftValue ?? {});
+        const nextHomepage = deepMerge({ ...DEFAULT_HOMEPAGE }, data.sections["appearance.homepage"]?.draftValue ?? {});
+        const nextHeader = deepMerge({ ...DEFAULT_HEADER }, data.sections["appearance.header"]?.draftValue ?? {});
+        const nextFooter = deepMerge({ ...DEFAULT_FOOTER }, data.sections["appearance.footer"]?.draftValue ?? {});
+        setGeneralData(nextGeneral);
+        setHomepageData(nextHomepage);
+        setHeaderData(nextHeader);
+        setFooterData(nextFooter);
+        setFooterPhones(parsePhoneNumbers(nextFooter.contactPhone));
+        setDraftBaseline({
+          "appearance.general": JSON.stringify(nextGeneral),
+          "appearance.homepage": JSON.stringify(nextHomepage),
+          "appearance.header": JSON.stringify(nextHeader),
+          "appearance.footer": JSON.stringify({
+            ...nextFooter,
+            contactPhone: parsePhoneNumbers(nextFooter.contactPhone).join("\n"),
+          }),
+        });
       }
     } catch (err) {
       console.error("Failed to load appearance status:", err);
@@ -411,8 +418,32 @@ export default function AppearancePage() {
     }
   }, [loadBanners, activeSection]);
 
+  const currentDraftSnapshot = (): string | null => {
+    switch (activeSection) {
+      case "appearance.general":
+        return JSON.stringify(generalData);
+      case "appearance.homepage":
+        return JSON.stringify(homepageData);
+      case "appearance.header":
+        return JSON.stringify(headerData);
+      case "appearance.footer":
+        return JSON.stringify({
+          ...footerData,
+          contactPhone: parsePhoneNumbers(footerPhones.join("\n")).join("\n"),
+        });
+      default:
+        return null;
+    }
+  };
+  const draftSnapshot = currentDraftSnapshot();
+  const isDraftDirty =
+    draftSnapshot !== null &&
+    draftBaseline[activeSection] !== undefined &&
+    draftSnapshot !== draftBaseline[activeSection];
+
   // Save draft for current section
   const saveDraft = async () => {
+    if (loading || !isDraftDirty) return;
     setSaving(true);
     try {
       const section = activeSection;
@@ -1368,7 +1399,8 @@ export default function AppearancePage() {
           <div className="flex items-center gap-3">
             <button
               onClick={saveDraft}
-              disabled={saving}
+              disabled={saving || loading || !isDraftDirty}
+              title={isDraftDirty ? undefined : "تغییری برای ذخیره وجود ندارد"}
               className="px-4 py-2 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-100 font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               <Save size={16} /> ذخیره پیش‌نویس

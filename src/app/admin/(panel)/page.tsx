@@ -109,7 +109,7 @@ export default async function DashboardPage() {
     { label: "کم‌موجود", value: toPersianDigits(kpi.lowStock), icon: <AlertTriangle size={20} className="text-yellow-400" /> },
     { label: "دسته‌بندی‌ها", value: toPersianDigits(kpi.totalCategories), icon: <FolderPlus size={20} className="text-blue-400" /> },
     { label: "برندها", value: toPersianDigits(kpi.totalBrands), icon: <Save size={20} className="text-indigo-400" /> },
-    { label: "بازدیدها", value: toPersianDigits(kpi.totalViews), icon: <Activity size={20} className="text-purple-400" /> },
+    { label: "بازدید محصولات", value: toPersianDigits(kpi.totalViews), icon: <Activity size={20} className="text-purple-400" /> },
     { label: "درخواست‌های جدید", value: toPersianDigits(kpi.newInquiries), icon: <Inbox size={20} className="text-blue-400" /> },
   ];
 

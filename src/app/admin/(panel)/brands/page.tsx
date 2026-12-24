@@ -255,7 +255,7 @@ export default function BrandsPage() {
           />
         </div>
         <span className="text-xs text-neutral-500 whitespace-nowrap">
-          {data ? toPersianDigits(data.total) : "—"} مورد
+          {`${data ? toPersianDigits(data.total) : "—"} مورد`}
         </span>
       </div>
 
