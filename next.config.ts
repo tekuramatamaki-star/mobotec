@@ -66,6 +66,16 @@ const nextConfig: NextConfig = {
       { source: "/products/product-mxzv8nn0", destination: "/products/green-lion-ultimate-41-smartwatch-pink", permanent: true },
       { source: "/products/product-mxzvezcl", destination: "/products/green-lion-ultimate-41-smartwatch-black", permanent: true },
       { source: "/products/product-mxzvn73t", destination: "/products/green-lion-ultimate-46-smartwatch", permanent: true },
+      // Product slugs renamed for SEO (2026-12-24): old slug → clean slug
+      { source: "/products/product-my195sbr", destination: "/products/ninja-blast-portable-blender", permanent: true },
+      { source: "/products/product-my18vbwp", destination: "/products/green-lion-mens-grooming-kit", permanent: true },
+      { source: "/products/product-my18nyfk", destination: "/products/green-lion-trim-master-gl-tm40", permanent: true },
+      { source: "/products/product-my18h4mo", destination: "/products/green-lion-jumbo-fragrance-diffuser", permanent: true },
+      { source: "/products/product-my1895fp", destination: "/products/green-lion-muscle-care-massage-gun", permanent: true },
+      { source: "/products/product-my182h6s", destination: "/products/porodo-electric-air-inflator", permanent: true },
+      { source: "/products/product-my17w0vv", destination: "/products/green-lion-storm-grip-jet-fan", permanent: true },
+      { source: "/products/product-my17prds", destination: "/products/porodo-smart-sonic-electric-toothbrush", permanent: true },
+      { source: "/products/product-my17jffu", destination: "/products/green-lion-sonic-plus-electric-toothbrush", permanent: true },
     ];
   },
   async headers() {
