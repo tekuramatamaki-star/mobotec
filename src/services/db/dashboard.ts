@@ -160,7 +160,7 @@ export function getDashboardQuickActions(): DashboardQuickAction[] {
     },
     {
       label: "افزودن دسته",
-      href: "/admin/categories/new",
+      href: "/admin/categories",
       icon: "FolderPlus",
       color: "bg-indigo-400 text-neutral-950",
     },
