@@ -494,7 +494,7 @@ export default function ProductsPage() {
                         </Badge>
                       )}
                     </td>
-                    <td className="hidden md:table-cell py-3 px-4 text-center">
+                    <td className="py-3 px-2 md:px-4 text-center">
                       <div className="flex items-center justify-center gap-1">
                         <button type="button" aria-label="کم کردن موجودی" onClick={() => patchProduct(item.id, { stock: Math.max(0, item.stock - 1) })} className="h-7 w-7 rounded-lg bg-zinc-800 text-neutral-200 hover:bg-zinc-700">−</button>
                         <span className="min-w-8 font-medium text-neutral-50">{item.stock.toLocaleString("fa-IR")}</span>
