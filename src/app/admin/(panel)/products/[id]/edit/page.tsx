@@ -113,6 +113,7 @@ export default function EditProductPage({ params }: ProductIdParams) {
   const [activeTab, setActiveTab] = useState<TabId>("basic");
   const [formData, setFormData] = useState<FormData>(initialFormData);
   const [saving, setSaving] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
@@ -183,6 +184,7 @@ export default function EditProductPage({ params }: ProductIdParams) {
         },
       });
       setProductHistory(product.history);
+      setLoaded(true);
     } catch (err) {
       alert(err instanceof Error ? err.message : "بارگذاری محصول ناموفق بود");
       router.push("/admin/products");
@@ -465,7 +467,7 @@ export default function EditProductPage({ params }: ProductIdParams) {
           <button
             type="button"
             onClick={duplicateProduct}
-            disabled={duplicating || saving}
+            disabled={!loaded || duplicating || saving}
             className="px-4 py-2 rounded-lg bg-neutral-800 border border-neutral-700 text-neutral-300 hover:bg-neutral-700 text-sm flex items-center gap-2 disabled:opacity-50"
           >
             <Copy size={18} /> کپی
@@ -473,7 +475,7 @@ export default function EditProductPage({ params }: ProductIdParams) {
           <button
             type="button"
             onClick={openDeleteModal}
-            disabled={saving}
+            disabled={!loaded || saving}
             className="px-4 py-2 rounded-lg bg-red-900/30 border border-red-900/50 text-red-300 hover:bg-red-900/50 text-sm flex items-center gap-2 disabled:opacity-50"
           >
             <Trash2 size={18} /> حذف
@@ -481,7 +483,7 @@ export default function EditProductPage({ params }: ProductIdParams) {
           <button
             type="button"
             onClick={saveProduct}
-            disabled={saving}
+            disabled={!loaded || saving}
             className="px-4 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold text-sm flex items-center gap-2 disabled:opacity-50"
           >
             <Save size={18} /> {saving ? "در حال ذخیره..." : "ذخیره تغییرات"}
