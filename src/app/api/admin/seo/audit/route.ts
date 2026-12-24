@@ -36,7 +36,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       pages: audit.pages,
       articles: audit.articles,
     };
-    return NextResponse.json(type ? detailMap[type] : detailMap);
+    const key = type ? `${type}s` : null;
+    return NextResponse.json(key ? (detailMap[key] ?? []) : detailMap);
   } catch (error) {
     console.error("[GET /api/admin/seo/audit]", error);
     return NextResponse.json({ error: "خطای سرور" }, { status: 500 });
