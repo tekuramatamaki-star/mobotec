@@ -13,7 +13,8 @@
  * - Trash view toggle
  */
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { Search, Plus, Edit, Trash2, Copy, RefreshCw } from "lucide-react";
 
 import { formatToman, toPersianDigits } from "@/lib/persian";
@@ -41,9 +42,10 @@ const STATUS_BADGES: Record<ProductStatusValue, BadgeTone> = {
   ARCHIVED: "purple",
 };
 
-export default function ProductsPage() {
+function ProductsPageInner() {
   const router = useRouter();
-  const [searchInput, setSearchInput] = useState("");
+  const searchParams = useSearchParams();
+  const [searchInput, setSearchInput] = useState(searchParams.get("search") ?? "");
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [brandId, setBrandId] = useState("");
@@ -607,3 +609,4 @@ export default function ProductsPage() {
     </div>
   );
 }
+export default function ProductsPage() { return (<Suspense><ProductsPageInner /></Suspense>); }

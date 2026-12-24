@@ -49,6 +49,7 @@ export function AdminShell({
   children: React.ReactNode
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [query, setQuery] = useState('')
   const router = useRouter()
   const pathname = usePathname()
 
@@ -243,6 +244,9 @@ export function AdminShell({
                 <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" />
                 <input
                   type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && query.trim()) router.push(`/admin/products?search=${encodeURIComponent(query.trim())}`) }}
                   placeholder="جستجو در پنل..."
                   className="pl-9 pr-3 py-1.5 bg-neutral-950 border border-neutral-700 rounded-full text-sm text-neutral-200 placeholder-neutral-500 focus:outline-none focus:border-yellow-400 w-full min-w-0 sm:w-64"
                   dir="rtl"
