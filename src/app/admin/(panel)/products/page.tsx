@@ -411,7 +411,7 @@ function ProductsPageInner() {
       ) : items.length === 0 && !loading ? (
         <EmptyState
           title={onlyDeleted ? "محصولی در سطل زباله نیست" : "محصولی یافت نشد"}
-          hint={onlyDeleted ? "محصولات حذف‌شده اینجا نمایش داده می‌شوند" : "اولین محصول را با دکمه بالا ایجاد کنید"}
+          hint={onlyDeleted ? "محصولات حذف‌شده اینجا نمایش داده می‌شوند" : "فیلترها را تغییر دهید یا محصول جدیدی اضافه کنید"}
         />
       ) : (<>
         <p className="text-xs text-neutral-500 mb-2 md:hidden">برای دیدن بقیه ستون‌ها جدول را به کنار بکشید.</p>
