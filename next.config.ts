@@ -76,6 +76,12 @@ const nextConfig: NextConfig = {
       { source: "/products/product-my17w0vv", destination: "/products/green-lion-storm-grip-jet-fan", permanent: true },
       { source: "/products/product-my17prds", destination: "/products/porodo-smart-sonic-electric-toothbrush", permanent: true },
       { source: "/products/product-my17jffu", destination: "/products/green-lion-sonic-plus-electric-toothbrush", permanent: true },
+      // Product slugs renamed for SEO (2026-12-24, batch 2): old slug → clean slug
+      { source: "/products/product-my19ckfo", destination: "/products/green-lion-air-mattress-gmt-190", permanent: true },
+      { source: "/products/product-my19rjh0", destination: "/products/green-lion-tray-mate-2-in-1-cup-holder", permanent: true },
+      { source: "/products/product-my1ab3zy", destination: "/products/green-lion-menstrual-heating-massager", permanent: true },
+      { source: "/products/product-my1aftiw", destination: "/products/green-lion-trim-core-3-gl-tm38", permanent: true },
+      { source: "/products/product-my1apmyw", destination: "/products/green-lion-juice-mate-portable-blender", permanent: true },
     ];
   },
   async headers() {
