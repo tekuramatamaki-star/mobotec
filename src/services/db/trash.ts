@@ -80,8 +80,6 @@ export async function listTrashItems(
           where: { deletedAt: { not: null } },
           select: { id: true, name: true, slug: true, deletedAt: true },
           orderBy: { deletedAt: "desc" },
-          take: pageSize,
-          skip: (page - 1) * pageSize,
         });
         for (const r of rows) {
           items.push({
@@ -100,8 +98,6 @@ export async function listTrashItems(
           where: { deletedAt: { not: null } },
           select: { id: true, name: true, slug: true, deletedAt: true },
           orderBy: { deletedAt: "desc" },
-          take: pageSize,
-          skip: (page - 1) * pageSize,
         });
         for (const r of rows) {
           items.push({
@@ -120,8 +116,6 @@ export async function listTrashItems(
           where: { deletedAt: { not: null } },
           select: { id: true, name: true, slug: true, deletedAt: true },
           orderBy: { deletedAt: "desc" },
-          take: pageSize,
-          skip: (page - 1) * pageSize,
         });
         for (const r of rows) {
           items.push({
@@ -140,8 +134,6 @@ export async function listTrashItems(
           where: { deletedAt: { not: null } },
           select: { id: true, title: true, slug: true, deletedAt: true },
           orderBy: { deletedAt: "desc" },
-          take: pageSize,
-          skip: (page - 1) * pageSize,
         });
         for (const r of rows) {
           items.push({
@@ -160,8 +152,6 @@ export async function listTrashItems(
           where: { deletedAt: { not: null } },
           select: { id: true, title: true, slug: true, deletedAt: true },
           orderBy: { deletedAt: "desc" },
-          take: pageSize,
-          skip: (page - 1) * pageSize,
         });
         for (const r of rows) {
           items.push({
@@ -179,7 +169,9 @@ export async function listTrashItems(
   }
 
   items.sort((a, b) => (b.deletedAt ?? "").localeCompare(a.deletedAt ?? ""));
-  return paginate(items, items.length, page, pageSize);
+  const total = items.length;
+  const paged = items.slice((page - 1) * pageSize, page * pageSize);
+  return paginate(paged, total, page, pageSize);
 }
 
 // ---------------------------------------------------------------------------
