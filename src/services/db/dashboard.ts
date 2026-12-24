@@ -150,13 +150,13 @@ export function getDashboardQuickActions(): DashboardQuickAction[] {
       color: "bg-yellow-400 text-neutral-950",
     },
     {
-      label: "ثبت ورود کالا",
+      label: "مدیریت موجودی",
       href: "/admin/inventory",
       icon: "Package",
       color: "bg-blue-400 text-neutral-950",
     },
     {
-      label: "افزودن دسته",
+      label: "مدیریت دسته‌ها",
       href: "/admin/categories",
       icon: "FolderPlus",
       color: "bg-indigo-400 text-neutral-950",
