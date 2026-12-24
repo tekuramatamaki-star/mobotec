@@ -263,9 +263,9 @@ function ProductsPageInner() {
       <div className="flex gap-2 overflow-x-auto pb-1">
         {[
           { label: "همه", active: !status && !onlyDeleted && stock !== "out", onClick: () => { setStatus(""); setOnlyDeleted(false); setStock(""); setPage(1); } },
-          { label: "منتشرشده", active: status === "PUBLISHED" && !onlyDeleted, onClick: () => { setStatus("PUBLISHED"); setOnlyDeleted(false); setPage(1); } },
-          { label: "پیش‌نویس", active: status === "DRAFT" && !onlyDeleted, onClick: () => { setStatus("DRAFT"); setOnlyDeleted(false); setPage(1); } },
-          { label: "ناموجود", active: stock === "out" && !onlyDeleted, onClick: () => { setStock("out"); setOnlyDeleted(false); setPage(1); } },
+          { label: "منتشرشده", active: status === "PUBLISHED" && !onlyDeleted, onClick: () => { setStatus("PUBLISHED"); setStock(""); setOnlyDeleted(false); setPage(1); } },
+          { label: "پیش‌نویس", active: status === "DRAFT" && !onlyDeleted, onClick: () => { setStatus("DRAFT"); setStock(""); setOnlyDeleted(false); setPage(1); } },
+          { label: "ناموجود", active: stock === "out" && !onlyDeleted, onClick: () => { setStock("out"); setStatus(""); setOnlyDeleted(false); setPage(1); } },
           { label: "سطل زباله", active: onlyDeleted, onClick: () => { setOnlyDeleted(true); setPage(1); } },
         ].map((tab) => (
           <button key={tab.label} type="button" onClick={tab.onClick} className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${tab.active ? "border-yellow-400 bg-yellow-400 text-neutral-950" : "border-neutral-700 bg-neutral-900 text-neutral-300 hover:border-yellow-400/60"}`}>{tab.label}</button>
