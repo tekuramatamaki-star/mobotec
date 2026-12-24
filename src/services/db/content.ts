@@ -189,7 +189,7 @@ function toArticleDto(row: ArticleRow): ArticleDto {
     videoPoster: row.videoPoster,
     videoCaption: row.videoCaption,
     authorId: row.authorId,
-    authorName: "—",
+    authorName: "موبوتک",
     category: row.category,
     tags: row.tags,
     seo: parseSeo(row.seo),
