@@ -377,7 +377,7 @@ function ProductsPageInner() {
                 <option value="draft">پیش‌نویس</option>
                 <option value="archive">بایگانی</option>
                 <option value="trash">انتقال به سطل زباله</option>
-                <option value="restore">بازیابی</option>
+                {onlyDeleted && <option value="restore">بازیابی</option>}
               </select>
               <button
                 type="button"
