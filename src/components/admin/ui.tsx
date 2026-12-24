@@ -406,6 +406,11 @@ export function Pagination({ page, totalPages, onChange, total }: PaginationProp
           </button>
         ))}
 
+        {pageWindow(page, totalPages).at(-1) !== totalPages && (
+          <button type="button" onClick={() => onChange(totalPages)} className="min-w-9 px-2 py-1.5 rounded-lg border border-neutral-800 text-sm text-neutral-300 hover:bg-neutral-800">
+            …{toPersianDigits(totalPages)}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => onChange(page + 1)}
