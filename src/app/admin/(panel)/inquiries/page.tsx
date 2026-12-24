@@ -344,7 +344,7 @@ export default function InquiriesPage() {
 
       {/* Table */}
       <div className="overflow-x-auto rounded-xl border border-neutral-800">
-        <table className="w-full text-sm">
+        <table className="admin-scroll-table w-full text-sm">
           <thead className="bg-neutral-900">
             <tr>
               <th className="text-right p-3">مشتری</th>

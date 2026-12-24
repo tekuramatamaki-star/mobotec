@@ -431,7 +431,7 @@ export default function AnalyticsPage() {
             </Badge>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="admin-scroll-table w-full text-sm">
               <thead className="bg-neutral-900/50">
                 <tr>
                   <th className="text-right p-2">محصول</th>
@@ -473,7 +473,7 @@ export default function AnalyticsPage() {
             </Badge>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="admin-scroll-table w-full text-sm">
               <thead className="bg-neutral-900/50">
                 <tr>
                   <th className="text-right p-2">کانال</th>
@@ -520,7 +520,7 @@ export default function AnalyticsPage() {
           </Badge>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="admin-scroll-table w-full text-sm">
             <thead className="bg-neutral-900/50">
               <tr>
                 <th className="text-right p-2">محصول</th>

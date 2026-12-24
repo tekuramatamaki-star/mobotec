@@ -1064,7 +1064,7 @@ export default function EditProductPage({ params }: ProductIdParams) {
                   />
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-right">
+                    <table className="admin-scroll-table w-full text-right">
                       <thead>
                         <tr className="border-b border-neutral-800">
                           <th className="py-2 px-3 text-sm font-medium text-neutral-400">تاریخ</th>

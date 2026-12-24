@@ -23,7 +23,7 @@ import { AdminShell } from '../shell'
  * The admin panel must never be indexed by search engines.
  */
 export const metadata: Metadata = {
-  title: "موبوتک | پنل مدیریت",
+  title: "داشبورد | پنل مدیریت موبوتک",
   robots: { index: false, follow: false },
 }
 

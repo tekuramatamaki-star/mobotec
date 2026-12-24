@@ -170,7 +170,7 @@ export default async function DashboardPage() {
             <h3 className="text-sm font-semibold text-neutral-300">پربازدیدترین محصولات</h3>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="admin-scroll-table w-full text-sm">
               <thead className="bg-neutral-900/50">
                 <tr>
                   <th className="text-right p-2">محصول</th>
@@ -205,7 +205,7 @@ export default async function DashboardPage() {
             <h3 className="text-sm font-semibold text-neutral-300">آخرین محصولات ثبت‌شده</h3>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="admin-scroll-table w-full text-sm">
               <thead className="bg-neutral-900/50">
                 <tr>
                   <th className="text-right p-2">محصول</th>
@@ -240,7 +240,7 @@ export default async function DashboardPage() {
             <h3 className="text-sm font-semibold text-neutral-300">آخرین درخواست‌های مشتریان</h3>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="admin-scroll-table w-full text-sm">
               <thead className="bg-neutral-900/50">
                 <tr>
                   <th className="text-right p-2">مشتری</th>

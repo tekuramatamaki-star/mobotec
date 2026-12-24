@@ -1269,7 +1269,7 @@ export default function AppearancePage() {
               ) : (
                 <>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-right">
+                    <table className="admin-scroll-table w-full text-right">
                       <thead>
                         <tr className="border-b border-neutral-800 text-neutral-400 text-sm">
                           <th className="py-3 px-4">تصویر</th>

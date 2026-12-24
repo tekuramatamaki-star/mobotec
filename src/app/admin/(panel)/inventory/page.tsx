@@ -438,7 +438,7 @@ export default function InventoryPage() {
             <EmptyState title="حرکتی ثبت نشده است" hint="اولین حرکت انبار را ثبت کنید" />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="admin-scroll-table w-full text-sm">
                 <thead>
                   <tr className="text-right text-neutral-400 border-b border-neutral-800">
                     <th className="pb-3 px-4 font-medium">نوع</th>
@@ -564,7 +564,7 @@ export default function InventoryPage() {
           <EmptyState title="حرکتی یافت نشد" hint="فیلترها را تغییر دهید یا حرکت جدید ثبت کنید" />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="admin-scroll-table w-full text-sm">
               <thead>
                 <tr className="text-right text-neutral-400 border-b border-neutral-800">
                   <th className="pb-3 px-4 font-medium">نوع</th>
@@ -706,7 +706,7 @@ export default function InventoryPage() {
           <EmptyState title="IMEI یافت نشد" hint="جستجو را تغییر دهید یا IMEI جدید ثبت کنید" />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="admin-scroll-table w-full text-sm">
               <thead>
                 <tr className="text-right text-neutral-400 border-b border-neutral-800">
                   <th className="pb-3 px-4 font-medium">IMEI</th>

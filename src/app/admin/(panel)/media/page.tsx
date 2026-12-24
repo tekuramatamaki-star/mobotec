@@ -52,6 +52,21 @@ interface ListResponse {
 }
 
 const PAGE_SIZE = 24;
+/** Human-friendly label for a media asset: hides UUID/hash filenames. */
+function displayFilename(asset: MediaAsset): string {
+  const name = asset.filename.trim();
+  const base = name.replace(/\.[^.]+$/, "");
+  const isGibberish =
+    /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(base) ||
+    /^[0-9a-f]{16,}$/i.test(base) ||
+    base.length <= 1;
+  if (isGibberish) {
+    const alt = asset.altText?.trim();
+    return alt && alt !== name && alt.length > 1 ? alt : "تصویر بدون نام";
+  }
+  return base.replace(/[-_]+/g, " ");
+}
+
 
 interface UsageReport {
   total: number;
@@ -454,7 +469,7 @@ export default function MediaPage() {
                 <div className="relative bg-neutral-950">
                   <input
                     type="checkbox"
-                    aria-label={`انتخاب ${asset.filename}`}
+                    aria-label={`انتخاب ${displayFilename(asset)}`}
                     checked={isSelected}
                     onChange={() => toggleSelect(asset.id)}
                     className="absolute top-2 right-2 z-10 w-4 h-4 rounded border-neutral-600 bg-neutral-950/90 text-yellow-400 focus:ring-yellow-400 cursor-pointer"
@@ -485,8 +500,8 @@ export default function MediaPage() {
                   </div>
                 </div>
                 <div className="p-2">
-                  <p dir="ltr" className="truncate text-left text-xs text-neutral-300" title={asset.filename}>
-                    {asset.filename}
+                  <p dir="auto" className="truncate text-xs text-neutral-300" title={asset.filename}>
+                    {displayFilename(asset)}
                   </p>
                   <p className="text-[11px] text-neutral-500">
                     {formatBytes(asset.sizeBytes)}
