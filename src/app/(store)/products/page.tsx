@@ -140,7 +140,7 @@ export default async function ProductsPage({
           <div className="min-w-0">
             <h1 className="text-2xl font-bold text-neutral-50">کالاها و محصولات</h1>
             <p className="text-sm text-neutral-400 mt-1">
-              محصولات موجود در فروشگاه موبوتک؛ با فیلترها سریع‌تر پیداشون کن
+              محصولات موجود در فروشگاه موبوتک را با فیلترها سریع‌تر پیدا کنید.
             </p>
           </div>
           <BackButton />

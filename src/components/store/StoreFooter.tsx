@@ -13,6 +13,12 @@ import Link from "next/link";
 import Image from "next/image";
 
 import { parsePhoneNumbers } from "@/lib/contact-template";
+import { toPersianDigits } from "@/lib/persian";
+
+/** Persian grouped display for a phone number (tel: href stays ASCII). */
+function formatPhoneForDisplay(phone: string): string {
+  return toPersianDigits(phone.replace(/^(\d{4})(\d{3})(\d{4})$/, "$1 $2 $3"));
+}
 
 /** Intrinsic size of the bundled fallback logo (`public/brand/logo-full.jpg`). */
 const LOGO_WIDTH = 3584;
@@ -293,7 +299,7 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
                           dir="ltr"
                           className="inline-flex min-h-[44px] items-center w-fit text-right text-sm text-neutral-400 hover:text-yellow-400 transition-colors"
                         >
-                          {phone}
+                          {formatPhoneForDisplay(phone)}
                         </a>
                       </li>
                     ));
@@ -318,7 +324,7 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
                     dir="ltr"
                     className="inline-flex min-h-[44px] items-center w-fit text-right text-sm text-neutral-400 hover:text-yellow-400 transition-colors"
                   >
-                    {phone}
+                    {formatPhoneForDisplay(phone)}
                   </a>
                 ))}
               </div>

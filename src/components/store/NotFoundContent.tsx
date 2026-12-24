@@ -79,7 +79,7 @@ export default function NotFoundContent() {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="جستجوی گوشی، برند، لوازم جانبی..."
+            placeholder="جستجوی گوشی، برند، لوازم جانبی…"
             aria-label="جستجوی محصولات"
             className="w-full bg-neutral-900 border border-neutral-700 rounded-full pl-11 pr-4 py-3 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400 placeholder-neutral-400"
           />

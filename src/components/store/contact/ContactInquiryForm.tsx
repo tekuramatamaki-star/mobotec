@@ -186,7 +186,7 @@ export default function ContactInquiryForm({ shopName }: ContactInquiryFormProps
             id="contact-message"
             value={form.message}
             onChange={(e) => setField("message", e.target.value)}
-            placeholder="پیام یا سؤال خود را بنویسید..."
+            placeholder="پیام یا سؤال خود را بنویسید…"
             rows={4}
             maxLength={2000}
             aria-invalid={invalidField === "message"}
@@ -216,7 +216,7 @@ export default function ContactInquiryForm({ shopName }: ContactInquiryFormProps
           className="inline-flex items-center gap-2 px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Send size={16} />
-          {submitting ? "در حال ثبت..." : "ثبت درخواست"}
+          {submitting ? "در حال ثبت…" : "ثبت درخواست"}
         </button>
       </form>
     </div>

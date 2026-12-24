@@ -29,6 +29,22 @@ export const metadata = {
     "راه‌های تماس با فروشگاه موبوتک: واتس‌اپ، تلگرام، اینستاگرام، تلفن و ثبت درخواست استعلام آنلاین.",
 };
 
+/** Display-only cleanup for the admin-entered address (stored value untouched):
+ * Persian digits, tidy punctuation spacing, and known compound words. */
+function formatAddressForDisplay(address: string): string {
+  return toPersianDigits(
+    address
+      .replace(/ي/g, "ی")
+      .replace(/ك/g, "ک")
+      .replace(/موبایل\s+فروش\s*ها/g, "موبایل‌فروش‌ها")
+      .replace(/(پلاک)\s*(\d+)/g, "$1 $2")
+      .replace(/\s*([،,])\s*/g, "$1 ")
+      .replace(/\s*\|\s*/g, " | ")
+      .replace(/\s{2,}/g, " ")
+      .trim(),
+  );
+}
+
 interface StoreDetailRow {
   key: string;
   icon: React.ReactNode;
@@ -44,11 +60,15 @@ export default async function ContactPage() {
 
   // Each stored phone (single value or newline-separated list) becomes its
   // own row with a hyphen-free `tel:` link — digits normalized to ASCII.
-  parsePhoneNumbers(shell.contactPhone).forEach((phone, index) => {
+  const contactPhones = parsePhoneNumbers(shell.contactPhone);
+  contactPhones.forEach((phone, index) => {
     details.push({
       key: `phone-${index}`,
       icon: <Phone size={18} />,
-      label: "تلفن",
+      label:
+        contactPhones.length > 1
+          ? `تلفن ${toPersianDigits(index + 1)}`
+          : "تلفن",
       value: toPersianDigits(phone.replace(/^(\d{4})(\d{3})(\d{4})$/, "$1 $2 $3")),
       href: `tel:${phone}`,
     });
@@ -67,7 +87,7 @@ export default async function ContactPage() {
       key: "address",
       icon: <MapPin size={18} />,
       label: "آدرس",
-      value: shell.contactAddress,
+      value: formatAddressForDisplay(shell.contactAddress),
     });
   }
 
@@ -86,7 +106,7 @@ export default async function ContactPage() {
               <span className="text-neutral-700">/</span>
               <span className="text-neutral-100 font-bold">تماس با ما</span>
             </nav>
-            <h1 className="text-2xl font-bold text-neutral-50">تماس با ما</h1><p className="mt-2 text-sm text-neutral-400">برای استعلام قیمت و موجودی، سریع‌ترین راه واتساپه؛ حضوری هم در دو شعبه بومهن در خدمتیم.</p>
+            <h1 className="text-2xl font-bold text-neutral-50">تماس با ما</h1><p className="mt-2 text-sm text-neutral-400">برای استعلام قیمت و موجودی، سریع‌ترین راه واتس‌اپ است؛ حضوری هم در دو شعبه بومهن در خدمت شما هستیم.</p>
           </div>
           <BackButton />
         </div>
@@ -157,7 +177,7 @@ export default async function ContactPage() {
           <section className="lg:col-span-12 grid gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-5"><h3 className="font-bold">شعبه اول</h3><p className="mt-2 text-sm text-neutral-300">بومهن، پاساژ مرکزی خسروتاش، لاین موبایل‌فروش‌ها، پلاک ۲۸۸</p></div>
             <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-5"><h3 className="font-bold">شعبه دوم</h3><p className="mt-2 text-sm text-neutral-300">بومهن، پاساژ مرکزی خسروتاش، لاین موبایل‌فروش‌ها، پلاک ۲۳۴</p></div>
-            <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-5"><h3 className="font-bold">ساعت کاری</h3><p className="mt-2 text-sm text-neutral-300">شنبه تا جمعه، ۹ صبح تا ۷ شب</p></div>
+            <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-5"><h3 className="font-bold">ساعت کاری</h3><p className="mt-2 text-sm text-neutral-300">همه‌روزه، ساعت ۹ صبح تا ۷ شب</p></div>
           </section>
         </div>
       </main>

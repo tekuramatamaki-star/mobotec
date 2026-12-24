@@ -106,7 +106,7 @@ export default async function BlogArticlePage({
       <main className="flex-1 max-w-3xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6">
         {/* Breadcrumb + back arrow at the far physical left (end side in RTL) */}
         <div className="flex items-center justify-between gap-3 mb-6">
-          <nav className="flex items-center gap-1 text-sm text-neutral-500 min-w-0">
+          <nav aria-label="مسیر صفحه" className="flex items-center gap-1 text-sm text-neutral-500 min-w-0">
             <Link
               href="/"
               className="text-neutral-400 hover:text-yellow-400 transition-colors"
@@ -118,7 +118,7 @@ export default async function BlogArticlePage({
               href="/blog"
               className="text-neutral-400 hover:text-yellow-400 transition-colors"
             >
-              مقالات
+              مقالات وبلاگ
             </Link>
             <span className="text-neutral-700">/</span>
             <span className="text-neutral-100 font-bold line-clamp-1">

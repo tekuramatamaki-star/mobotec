@@ -93,7 +93,7 @@ export default function FaqAccordion({ faqs }: FaqAccordionProps) {
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="جستجو در سؤالات متداول..."
+          placeholder="جستجو در سؤالات متداول…"
           className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-10 pl-10 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
           aria-label="جستجو در سؤالات متداول"
         />

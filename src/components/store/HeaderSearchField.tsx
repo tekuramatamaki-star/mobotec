@@ -17,7 +17,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 
-export const SEARCH_PLACEHOLDER_TEXT = "جستجو در موبوتک...";
+export const SEARCH_PLACEHOLDER_TEXT = "جستجو در موبوتک…";
 
 interface HeaderSearchFieldProps {
   value: string;
