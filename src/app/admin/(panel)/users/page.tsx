@@ -638,10 +638,10 @@ export default function UsersPage() {
             >
               <option value="SUPER_ADMIN">مدیر کل</option>
               <option value="ADMIN">مدیر</option>
-              <option value="PRODUCT_MANAGER">MDIR PRODUCT</option>
-              <option value="INVENTORY_MANAGER">MDIR INVENTORY</option>
-              <option value="CONTENT_MANAGER">MDIR CONTENT</option>
-              <option value="SEO_MANAGER">MDIR SEO</option>
+              <option value="PRODUCT_MANAGER">مدیر محصولات</option>
+              <option value="INVENTORY_MANAGER">مدیر انبار</option>
+              <option value="CONTENT_MANAGER">مدیر محتوا</option>
+              <option value="SEO_MANAGER">مدیر سئو</option>
               <option value="VIEWER">ناظر</option>
             </select>
           </div>
