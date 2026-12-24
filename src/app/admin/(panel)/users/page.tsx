@@ -483,9 +483,11 @@ export default function UsersPage() {
                     </span>
                   </td>
                   <td className="py-3 px-4 text-neutral-400 text-xs">
-                    {Object.keys(u.permissions).length > 0
-                      ? Object.keys(u.permissions).length + " مجوز"
-                      : "بدون مجوز"}
+                    {u.role === "SUPER_ADMIN"
+                      ? "همه مجوزها"
+                      : Object.keys(u.permissions).length > 0
+                        ? Object.keys(u.permissions).length + " مجوز تکمیلی"
+                        : "مجوز تکمیلی ندارد"}
                   </td>
                   <td className="py-3 px-4">{statusCell(u)}</td>
                   <td className="py-3 px-4 text-neutral-400 text-xs">
@@ -505,14 +507,14 @@ export default function UsersPage() {
                     </button>
                     {u.isActive ? (
                       <>
-                        <button
+                        {u.lockedUntil && (<button
                           type="button"
                           onClick={() => handleUnlock(u.id)}
                           className="text-neutral-500 hover:text-green-400 mr-2"
                           title="باز کردن قفل"
                         >
                           <Lock size={16} />
-                        </button>
+                        </button>)}
                         <button
                           type="button"
                           onClick={() => handleRevoke(u.id)}
