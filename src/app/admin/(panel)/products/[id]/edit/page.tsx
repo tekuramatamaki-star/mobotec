@@ -93,6 +93,59 @@ const initialFormData: FormData = {
   seo: { title: "", description: "" },
 };
 
+/**
+ * Canonical snapshot for dirty tracking. Mirrors the save payload's
+ * normalizations (trimming, empty-string -> null, dropping empty spec
+ * rows) and ignores client-only state (image temp ids), so programmatic
+ * updates — e.g. category spec-template rows injected after load, whose
+ * keys gain a `__template_` prefix and move to the front — never mark
+ * the form dirty on their own.
+ */
+function canonicalSnapshot(data: FormData): string {
+  return JSON.stringify({
+    name: data.name.trim(),
+    slug: data.slug.trim(),
+    sku: data.sku.trim(),
+    categoryId: data.categoryId,
+    brandId: data.brandId || null,
+    shortDescription: data.shortDescription.trim() || null,
+    fullDescription: data.fullDescription.trim() || null,
+    tags: data.tags,
+    status: data.status,
+    price: data.price,
+    compareAtPrice: data.compareAtPrice,
+    showPrice: data.showPrice,
+    pricingStatus: data.pricingStatus,
+    stock: data.stock,
+    lowStockThreshold: data.lowStockThreshold,
+    isAvailable: data.isAvailable,
+    images: data.images.map((img) => ({
+      fileId: img.fileId,
+      storageProvider: img.storageProvider,
+      altText: img.altText,
+      isPrimary: img.isPrimary,
+      sortOrder: img.sortOrder,
+    })),
+    specs: data.specs
+      .filter((spec) => spec.key && spec.label && spec.value)
+      .map((spec) => ({
+        key: spec.key.replace(/^__template_/, ""),
+        label: spec.label,
+        value: spec.value,
+        unit: spec.unit ?? "",
+      }))
+      .sort((a, b) => a.key.localeCompare(b.key)),
+    isFeatured: data.isFeatured,
+    isNew: data.isNew,
+    showOnHome: data.showOnHome,
+    isRecommended: data.isRecommended,
+    customBadge: data.customBadge.trim() || null,
+    sortOrder: data.sortOrder,
+    contactSettings: data.contactSettings,
+    seo: { title: data.seo.title, description: data.seo.description },
+  });
+}
+
 const TABS = [
   { id: "basic", label: "اطلاعات پایه", icon: null },
   { id: "pricing", label: "قیمت و موجودی", icon: null },
@@ -114,6 +167,7 @@ export default function EditProductPage({ params }: ProductIdParams) {
   const [formData, setFormData] = useState<FormData>(initialFormData);
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [baseline, setBaseline] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
@@ -152,7 +206,7 @@ export default function EditProductPage({ params }: ProductIdParams) {
         sortOrder: img.sortOrder,
       }));
 
-      setFormData({
+      const nextFormData: FormData = {
         name: product.name,
         slug: product.slug,
         sku: product.sku,
@@ -182,12 +236,15 @@ export default function EditProductPage({ params }: ProductIdParams) {
           title: product.seo?.title ?? "",
           description: product.seo?.description ?? "",
         },
-      });
+      };
+      setFormData(nextFormData);
+      setBaseline(canonicalSnapshot(nextFormData));
       setProductHistory(product.history);
-      setLoaded(true);
+      return true;
     } catch (err) {
       alert(err instanceof Error ? err.message : "بارگذاری محصول ناموفق بود");
       router.push("/admin/products");
+      return false;
     }
   }, [params, router]);
 
@@ -206,8 +263,10 @@ export default function EditProductPage({ params }: ProductIdParams) {
 
   useEffect(() => {
     ;(async () => {
-      await loadProduct();
-      await loadFilters();
+      const [productOk] = await Promise.all([loadProduct(), loadFilters()]);
+      // Reveal the form only once real data (and the category/brand
+      // options it references) is in place — never a blank editable form.
+      if (productOk) setLoaded(true);
     })();
   }, [loadProduct]);
 
@@ -355,7 +414,10 @@ export default function EditProductPage({ params }: ProductIdParams) {
     }));
   }
 
+  const isDirty = loaded && baseline !== null && canonicalSnapshot(formData) !== baseline;
+
   async function saveProduct() {
+    if (!loaded || !isDirty || saving) return;
     setSaving(true);
     setSaveError(null);
     try {
@@ -406,6 +468,7 @@ export default function EditProductPage({ params }: ProductIdParams) {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error ?? "بروزرسانی محصول ناموفق بود");
 
+      setBaseline(canonicalSnapshot(formData));
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (err) {
@@ -456,6 +519,27 @@ export default function EditProductPage({ params }: ProductIdParams) {
     }
   }
 
+  if (!loaded) {
+    return (
+      <div className="space-y-6" aria-busy="true" role="status">
+        <div>
+          <h1 className="text-2xl font-bold text-neutral-50">ویرایش محصول</h1>
+          <p className="mt-1 text-neutral-400">در حال بارگذاری محصول…</p>
+        </div>
+        <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6 space-y-4 animate-pulse" aria-hidden="true">
+          <div className="h-10 rounded-lg bg-neutral-800" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="h-10 rounded-lg bg-neutral-800" />
+            <div className="h-10 rounded-lg bg-neutral-800" />
+            <div className="h-10 rounded-lg bg-neutral-800" />
+            <div className="h-10 rounded-lg bg-neutral-800" />
+          </div>
+          <div className="h-32 rounded-lg bg-neutral-800" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -483,7 +567,8 @@ export default function EditProductPage({ params }: ProductIdParams) {
           <button
             type="button"
             onClick={saveProduct}
-            disabled={!loaded || saving}
+            disabled={!loaded || saving || !isDirty}
+            title={!isDirty ? "تغییری برای ذخیره وجود ندارد" : undefined}
             className="px-4 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-500 text-neutral-950 font-semibold text-sm flex items-center gap-2 disabled:opacity-50"
           >
             <Save size={18} /> {saving ? "در حال ذخیره..." : "ذخیره تغییرات"}
