@@ -361,7 +361,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => loadSettings()}
-                  className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+                  className="whitespace-nowrap shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800"
                 >
                   <RefreshCw size={16} />
                   بازخوانی
@@ -407,7 +407,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={loadSettings}
-                  className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+                  className="whitespace-nowrap shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800"
                 >
                   <RefreshCw size={16} />
                   بازخوانی
@@ -518,7 +518,7 @@ export default function SettingsPage() {
               >
                 {healthLoading ? (
                   <span className="flex items-center gap-2">
-                    <div className="w-4 h-4 border-2 border-neutral-400 border-t-transparent rounded-full animate-spin"></div>
+                    <div className="whitespace-nowrap shrink-0 inline-flex items-center gap-2 w-4 h-4 border-2 border-neutral-400 border-t-transparent rounded-full animate-spin"></div>
                     بررسی...
                   </span>
                 ) : (
