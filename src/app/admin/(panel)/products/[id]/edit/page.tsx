@@ -1080,12 +1080,12 @@ export default function EditProductPage({ params }: ProductIdParams) {
                             <td className="py-2 px-3 text-sm text-neutral-400 font-mono">
                               {formatJalaliDate(entry.createdAt, true)}
                             </td>
-                            <td className="py-2 px-3 text-sm text-neutral-300 font-medium">{entry.field}</td>
+                            <td className="py-2 px-3 text-sm text-neutral-300 font-medium">{{ name: "نام", price: "قیمت", stock: "موجودی", fullDescription: "توضیحات کامل", shortDescription: "توضیحات کوتاه", status: "وضعیت", slug: "آدرس" }[entry.field] ?? entry.field}</td>
                             <td className="py-2 px-3 text-sm text-neutral-500 max-w-[200px] truncate">
-                              {entry.oldValue !== null && entry.oldValue !== undefined ? JSON.stringify(entry.oldValue) : "—"}
+                              {entry.oldValue !== null && entry.oldValue !== undefined ? String(entry.oldValue) : "—"}
                             </td>
                             <td className="py-2 px-3 text-sm text-neutral-300 max-w-[200px] truncate">
-                              {entry.newValue !== null && entry.newValue !== undefined ? JSON.stringify(entry.newValue) : "—"}
+                              {entry.newValue !== null && entry.newValue !== undefined ? String(entry.newValue) : "—"}
                             </td>
                             <td className="py-2 px-3 text-sm text-neutral-400">
                               <span className="font-medium">{entry.adminUsername}</span>
