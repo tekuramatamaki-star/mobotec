@@ -1067,7 +1067,7 @@ export default function EditProductPage({ params }: ProductIdParams) {
                     <table className="w-full text-right">
                       <thead>
                         <tr className="border-b border-neutral-800">
-                          <th className="py-2 px-3 text-sm font-medium text-neutral-400">تاریخ (جشن)</th>
+                          <th className="py-2 px-3 text-sm font-medium text-neutral-400">تاریخ</th>
                           <th className="py-2 px-3 text-sm font-medium text-neutral-400">فیلد</th>
                           <th className="py-2 px-3 text-sm font-medium text-neutral-400">مقدار قبلی</th>
                           <th className="py-2 px-3 text-sm font-medium text-neutral-400">مقدار جدید</th>
