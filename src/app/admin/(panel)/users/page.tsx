@@ -734,7 +734,7 @@ export default function UsersPage() {
             />
           </div>
           <p className="text-xs text-neutral-500">
-            حداقل ۸ کاراکتر. رمز عبور جدید برای این مدیر ثبت می‌شود.
+            حداقل ۱۲ کاراکتر. رمز عبور جدید برای این مدیر ثبت می‌شود.
           </p>
         </div>
       </Modal>

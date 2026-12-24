@@ -7,6 +7,8 @@
  *
  * Intended to be called by GitHub Actions on a daily schedule.
  */
+import { createHash, timingSafeEqual } from "node:crypto";
+
 import { NextResponse } from "next/server";
 
 import { generateBackupSnapshotJson } from "@/services/db/backups";
@@ -50,7 +52,10 @@ export async function POST(request: Request): Promise<Response> {
 
   const authHeader = request.headers.get("authorization") ?? "";
   const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
-  if (bearer !== SECRET) {
+  // Constant-time compare (hash first so lengths always match).
+  const bearerHash = createHash("sha256").update(bearer).digest();
+  const secretHash = createHash("sha256").update(SECRET).digest();
+  if (!timingSafeEqual(bearerHash, secretHash)) {
     return unauthorized();
   }
 

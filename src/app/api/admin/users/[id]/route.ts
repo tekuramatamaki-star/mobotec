@@ -28,7 +28,7 @@ const actionSchema = z.object({
 });
 
 const resetPasswordBodySchema = z.object({
-  password: z.string().min(8, "رمز عبور باید حداقل ۸ کاراکتر باشد").max(128),
+  password: z.string().min(12, "رمز عبور باید حداقل ۱۲ کاراکتر باشد").max(128),
 });
 
 interface RouteContext {

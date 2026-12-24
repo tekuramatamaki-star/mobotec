@@ -104,6 +104,31 @@ const nextConfig: NextConfig = {
             key: "Strict-Transport-Security",
             value: "max-age=31536000; includeSubDomains",
           },
+          {
+            // Report-only first: browsers log violations to the console
+            // without blocking anything, so a wrong directive can never
+            // break images/scripts. Promote to the enforcing
+            // "Content-Security-Policy" header once a clean period passes.
+            // 'unsafe-inline' is required by Next.js inline bootstrap
+            // scripts/styles and the font warm-up script in app/layout.
+            // img/media allow blob:/data: (admin upload previews, CSV/blob
+            // downloads) and the Paasta S3 host (s3_ media ids); media also
+            // allows https: because employer video URLs may be external.
+            key: "Content-Security-Policy-Report-Only",
+            value: [
+              "default-src 'self'",
+              "script-src 'self' 'unsafe-inline'",
+              "style-src 'self' 'unsafe-inline'",
+              "img-src 'self' data: blob: https://s3.neda1.paasta.app",
+              "media-src 'self' blob: https:",
+              "font-src 'self' data:",
+              "connect-src 'self'",
+              "frame-ancestors 'none'",
+              "base-uri 'self'",
+              "form-action 'self'",
+              "object-src 'none'",
+            ].join("; "),
+          },
         ],
       },
     ];

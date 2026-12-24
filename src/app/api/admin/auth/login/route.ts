@@ -14,6 +14,7 @@ import { z } from 'zod'
 import { getPrisma } from '@/lib/prisma'
 import { verifyPassword } from '@/lib/auth/password'
 import { createSession, setSessionCookie } from '@/lib/auth/session'
+import { rateLimitExceeded, recordRateLimitHit } from '@/lib/rate-limit'
 
 const loginSchema = z.object({
   emailOrUsername: z
@@ -27,6 +28,11 @@ const loginSchema = z.object({
 const MAX_FAILED_ATTEMPTS = 5
 /// Lockout duration: 15 minutes.
 const LOCKOUT_FOR_MS = 15 * 60 * 1000
+/// Per-IP brake: failed logins from one address, across all accounts.
+/// Generous on purpose (shared NAT/office IPs) — the per-account
+/// lockout above stays the strict limit.
+const MAX_IP_FAILED_ATTEMPTS = 20
+const IP_WINDOW_MS = 15 * 60 * 1000
 
 export async function POST(req: NextRequest) {
   let ip: string | undefined
@@ -58,6 +64,14 @@ export async function POST(req: NextRequest) {
 
   const { emailOrUsername, password } = parsed.data
 
+  const ipKey = ip ? `login:${ip}` : null
+  if (ipKey && rateLimitExceeded(ipKey, MAX_IP_FAILED_ATTEMPTS, IP_WINDOW_MS)) {
+    return NextResponse.json(
+      { error: 'تعداد تلاش‌های ورود از این آدرس زیاد است؛ کمی بعد دوباره تلاش کنید' },
+      { status: 429 },
+    )
+  }
+
   const admin = await getPrisma().adminUser.findFirst({
     where: {
       OR: [
@@ -75,6 +89,7 @@ export async function POST(req: NextRequest) {
   void notFoundHash
 
   if (!admin) {
+    if (ipKey) recordRateLimitHit(ipKey, IP_WINDOW_MS)
     return NextResponse.json(
       { error: 'نام کاربری یا رمز عبور اشتباه است' },
       { status: 401 },
@@ -98,6 +113,7 @@ export async function POST(req: NextRequest) {
   })
 
   if (!passwordValid) {
+    if (ipKey) recordRateLimitHit(ipKey, IP_WINDOW_MS)
     // Increment failure counter and possibly lock.
     const newAttempts = (admin.failedLoginAttempts ?? 0) + 1
     const updateData: Record<string, unknown> = {
@@ -116,6 +132,15 @@ export async function POST(req: NextRequest) {
         error: 'نام کاربری یا رمز عبور اشتباه است',
         remainingAttempts: Math.max(0, MAX_FAILED_ATTEMPTS - newAttempts),
       },
+      { status: 401 },
+    )
+  }
+
+  // Deactivated accounts never get a session (same generic error).
+  if (!admin.isActive) {
+    if (ipKey) recordRateLimitHit(ipKey, IP_WINDOW_MS)
+    return NextResponse.json(
+      { error: 'نام کاربری یا رمز عبور اشتباه است' },
       { status: 401 },
     )
   }

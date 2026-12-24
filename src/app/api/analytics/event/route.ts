@@ -8,6 +8,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { recordAnalyticsEvent } from "@/services/db/analytics";
+import { consumeRateLimit } from "@/lib/rate-limit";
 
 const eventSchema = z.object({
   type: z.enum(["PAGE_VIEW", "PRODUCT_VIEW", "CONTACT_CLICK"] as const),
@@ -19,7 +20,20 @@ const eventSchema = z.object({
   referrer: z.string().trim().max(500).optional().or(z.literal("")),
 });
 
+// Generous per-IP brake against event spam filling the database;
+// a real visitor generates a handful of events per minute.
+const RATE_LIMIT_MAX = 120;
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip")?.trim() ||
+    "unknown";
+  if (consumeRateLimit(`analytics:${ip}`, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS)) {
+    return NextResponse.json({ error: "تعداد درخواست‌ها زیاد است" }, { status: 429 });
+  }
+
   let body: unknown;
   try {
     body = await request.json();

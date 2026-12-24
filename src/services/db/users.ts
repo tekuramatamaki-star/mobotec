@@ -89,7 +89,7 @@ export interface CreateAdminInput {
 const createAdminSchema = z.object({
   username: z.string().trim().min(1, "نام کاربری الزامی است").max(64),
   email: z.string().trim().email("آدرس ایمیل نامعتبر است").max(200),
-  password: z.string().min(8, "رمز عبور باید حداقل ۸ کاراکتر باشد").max(128),
+  password: z.string().min(12, "رمز عبور باید حداقل ۱۲ کاراکتر باشد").max(128),
   role: z.string().trim().min(1, "نقش الزامی است").max(32),
   permissions: z.record(z.string(), z.boolean()).optional(),
   isActive: z.boolean().optional(),
@@ -146,7 +146,7 @@ export interface ResetPasswordInput {
 const resetPasswordSchema = z.object({
   password: z
     .string()
-    .min(8, "رمز عبور باید حداقل ۸ کاراکتر باشد")
+    .min(12, "رمز عبور باید حداقل ۱۲ کاراکتر باشد")
     .max(128),
 });
 
