@@ -63,8 +63,10 @@ interface BarChartProps {
 
 function BarChart({ data, height = 120, color = "#facc15" }: BarChartProps) {
   const max = Math.max(1, ...data.map((d) => d.value));
-  const barWidth = 24;
-  const gap = 10;
+  // Thin out bars/labels on long ranges so axis text stays readable.
+  const barWidth = data.length > 30 ? 8 : data.length > 14 ? 14 : 24;
+  const gap = data.length > 30 ? 4 : data.length > 14 ? 6 : 10;
+  const labelStep = Math.max(1, Math.ceil(data.length / 7));
   const width = data.length * (barWidth + gap) + 40;
 
   return (
@@ -81,6 +83,7 @@ function BarChart({ data, height = 120, color = "#facc15" }: BarChartProps) {
           const y = height - barHeight - 20;
           return (
             <g key={i}>
+              <title>{`${d.label}: ${toPersianDigits(d.value)} بازدید`}</title>
               <rect
                 x={x}
                 y={y}
@@ -89,26 +92,30 @@ function BarChart({ data, height = 120, color = "#facc15" }: BarChartProps) {
                 fill={color}
                 rx={2}
               />
-              <text
-                x={x + barWidth / 2}
-                y={height - 8}
-                textAnchor="middle"
-                fontSize="10"
-                fill="#9ca3af"
-                direction="rtl"
-              >
-                {toPersianDigits(String(d.value))}
-              </text>
+              {(i % labelStep === 0 || i === data.length - 1) && (
+                <text
+                  x={x + barWidth / 2}
+                  y={height - 8}
+                  textAnchor="middle"
+                  fontSize="10"
+                  fill="#9ca3af"
+                  direction="rtl"
+                >
+                  {toPersianDigits(String(d.value))}
+                </text>
+              )}
             </g>
           );
         })}
       </svg>
-      <div className="flex justify-between mt-2 text-xs text-neutral-500">
-        {data.map((d) => (
-          <span key={d.label} className="text-right">
-            {d.label}
-          </span>
-        ))}
+      <div className="flex justify-between mt-2 text-[10px] text-neutral-500">
+        {data
+          .filter((_, i) => i % labelStep === 0 || i === data.length - 1)
+          .map((d) => (
+            <span key={d.label} className="text-right whitespace-nowrap">
+              {d.label}
+            </span>
+          ))}
       </div>
     </div>
   );
@@ -276,7 +283,7 @@ export default function AnalyticsPage() {
             type="button"
             onClick={load}
             disabled={loading}
-            className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800 disabled:opacity-40"
+            className="whitespace-nowrap shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800 disabled:opacity-40"
           >
             <RefreshCw size={16} />
             بازخوانی
@@ -394,6 +401,19 @@ export default function AnalyticsPage() {
                 </span>
               </div>
             ))}
+            {Object.keys(data.deviceOs.oss).length > 0 && (
+              <>
+                <div className="border-t border-neutral-800 pt-3 text-xs text-neutral-500">سیستم‌عامل</div>
+                {Object.entries(data.deviceOs.oss).map(([os, count]) => (
+                  <div key={os} className="flex items-center justify-between">
+                    <span className="text-sm text-neutral-300">{{ windows: "ویندوز", android: "اندروید", ios: "آی‌اواس", macos: "مک", linux: "لینوکس" }[os.toLowerCase()] ?? os}</span>
+                    <span className="text-sm text-neutral-100">
+                      {toPersianDigits(String(count))}
+                    </span>
+                  </div>
+                ))}
+              </>
+            )}
           </div>
         </div>
       </div>
