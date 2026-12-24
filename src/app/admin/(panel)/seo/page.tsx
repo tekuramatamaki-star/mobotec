@@ -519,7 +519,7 @@ export default function SeoPage() {
 
                   <div>
                     <label className="block text-sm text-neutral-400 mb-1">
-                      آدرس پایه كانونیک (Canonical Base URL)
+                      آدرس پایه کانونیک (Canonical Base URL)
                     </label>
                     <input
                       type="text"
@@ -1023,7 +1023,7 @@ export default function SeoPage() {
             </div>
             <div>
               <label className="block text-sm text-neutral-400 mb-1">
-                آدرس پایه كانونیک
+                آدرس پایه کانونیک
               </label>
               <input
                 type="text"
