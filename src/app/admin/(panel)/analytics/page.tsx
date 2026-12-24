@@ -406,7 +406,7 @@ export default function AnalyticsPage() {
                 <div className="border-t border-neutral-800 pt-3 text-xs text-neutral-500">سیستم‌عامل</div>
                 {Object.entries(data.deviceOs.oss).map(([os, count]) => (
                   <div key={os} className="flex items-center justify-between">
-                    <span className="text-sm text-neutral-300">{{ windows: "ویندوز", android: "اندروید", ios: "آی‌اواس", macos: "مک", linux: "لینوکس" }[os.toLowerCase()] ?? os}</span>
+                    <span className="text-sm text-neutral-300">{{ windows: "ویندوز", android: "اندروید", ios: "آی‌اواس", macos: "مک", linux: "لینوکس", unknown: "نامشخص" }[os.toLowerCase()] ?? os}</span>
                     <span className="text-sm text-neutral-100">
                       {toPersianDigits(String(count))}
                     </span>
