@@ -388,7 +388,7 @@ export default function AnalyticsPage() {
           <div className="space-y-3">
             {Object.entries(data.deviceOs.devices).map(([dev, count]) => (
               <div key={dev} className="flex items-center justify-between">
-                <span className="text-sm text-neutral-300">{dev}</span>
+                <span className="text-sm text-neutral-300">{{ desktop: "کامپیوتر", mobile: "موبایل", tablet: "تبلت" }[dev] ?? dev}</span>
                 <span className="text-sm text-neutral-100">
                   {toPersianDigits(String(count))}
                 </span>
