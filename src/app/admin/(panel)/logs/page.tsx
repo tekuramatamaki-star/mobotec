@@ -128,7 +128,7 @@ export default function LogsPage() {
       "زمان",
       "مدیر",
       "عملیات",
-      "ماژول",
+      "بخش",
       "شناسه بخش",
       "آدرس IP",
       "قبل",
@@ -140,7 +140,7 @@ export default function LogsPage() {
         formatJalaliDate(new Date(item.createdAt)) ?? "",
         item.adminUsername ?? item.adminName ?? "—",
         activityActionLabel(item.action),
-        item.module,
+        activityEntityLabel(item.module),
         item.entityId ?? "",
         item.ip ?? "",
         item.beforeData ? JSON.stringify(item.beforeData) : "",
@@ -222,13 +222,15 @@ export default function LogsPage() {
           <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500" />
           <input
             type="search"
-            aria-label="جستجو در کار، ماژول، مدیر، آی‌پی..."
+            aria-label="جستجو در کار، بخش، مدیر، آی‌پی..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="جستجو در کار، ماژول، مدیر، آی‌پی..."
+            placeholder="جستجو در کار، بخش، مدیر، آی‌پی..."
             className="w-full bg-neutral-950 border border-neutral-700 rounded-lg pr-9 pl-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
           />
         </div>
+        <label className="flex items-center gap-2 text-sm text-neutral-400 whitespace-nowrap">
+          از تاریخ
         <input
           type="date"
           aria-label="از تاریخ"
@@ -236,6 +238,9 @@ export default function LogsPage() {
           onChange={(e) => setDateFrom(e.target.value)}
           className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
         />
+        </label>
+        <label className="flex items-center gap-2 text-sm text-neutral-400 whitespace-nowrap">
+          تا تاریخ
         <input
           type="date"
           aria-label="تا تاریخ"
@@ -243,11 +248,12 @@ export default function LogsPage() {
           onChange={(e) => setDateTo(e.target.value)}
           className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
         />
+        </label>
         <button
           type="button"
           onClick={() => setPage(1)}
           disabled={loading}
-          className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800 disabled:opacity-40"
+          className="whitespace-nowrap shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800 disabled:opacity-40"
         >
           <RefreshCw size={16} />
           بازخوانی
@@ -268,7 +274,7 @@ export default function LogsPage() {
               <th className="text-right p-3">زمان</th>
               <th className="text-right p-3">مدیر</th>
               <th className="text-right p-3">عملیات</th>
-              <th className="text-right p-3">ماژول</th>
+              <th className="text-right p-3">بخش</th>
               <th className="text-right p-3">شناسه بخش</th>
               <th className="text-right p-3">آدرس IP</th>
               <th className="text-right p-3">جزئیات</th>
@@ -307,14 +313,14 @@ export default function LogsPage() {
                   <td className="py-3 px-4 text-neutral-400 text-xs truncate max-w-xs">
                     {activityEntityLabel(item.module)}
                   </td>
-                  <td dir="ltr" className="py-3 px-4 text-left text-neutral-500 text-xs truncate max-w-xs">
-                    {item.entityId ?? "—"}
+                  <td dir="ltr" title={item.entityId ?? undefined} className="py-3 px-4 text-left text-neutral-500 text-xs truncate max-w-xs">
+                    {item.entityId ? `…${item.entityId.slice(-8)}` : "—"}
                   </td>
                   <td dir="ltr" className="py-3 px-4 text-left text-neutral-500 text-xs truncate max-w-xs">
                     {item.ip ?? "—"}
                   </td>
                   <td className="py-3 px-4 text-right">
-                    <span className="text-xs text-neutral-400">مشاهده</span>
+                    <button type="button" className="text-xs text-neutral-400 hover:text-yellow-400 whitespace-nowrap">مشاهده</button>
                   </td>
                 </tr>
               ))
@@ -372,9 +378,9 @@ export default function LogsPage() {
               </div>
               <div>
                 <label className="block text-xs text-neutral-500 uppercase mb-1">
-                  ماژول
+                  بخش
                 </label>
-                <p className="text-sm text-neutral-300">{detailLog.module}</p>
+                <p className="text-sm text-neutral-300">{activityEntityLabel(detailLog.module)}</p>
               </div>
               <div>
                 <label className="block text-xs text-neutral-500 uppercase mb-1">
@@ -403,7 +409,7 @@ export default function LogsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-neutral-950 border border-neutral-800 rounded-lg p-4">
                 <h3 className="text-sm font-semibold text-neutral-300 mb-3">
-                  قبل (Before)
+                  قبل
                 </h3>
                 <pre className="text-xs text-neutral-400 overflow-x-auto font-mono">
                   {detailLog.beforeData
@@ -413,7 +419,7 @@ export default function LogsPage() {
               </div>
               <div className="bg-neutral-950 border border-neutral-800 rounded-lg p-4">
                 <h3 className="text-sm font-semibold text-neutral-300 mb-3">
-                  بعد (After)
+                  بعد
                 </h3>
                 <pre className="text-xs text-neutral-400 overflow-x-auto font-mono">
                   {detailLog.afterData
@@ -425,7 +431,7 @@ export default function LogsPage() {
 
             <div className="bg-neutral-900 border border-neutral-800 rounded-lg p-4">
               <h3 className="text-sm font-semibold text-neutral-300 mb-3">
-                تفاوت (Diff)
+                تفاوت
               </h3>
               <pre className="text-xs text-yellow-300 overflow-x-auto font-mono">
                 {formatJsonDiff(detailLog.beforeData, detailLog.afterData)}
