@@ -874,7 +874,7 @@ export default function ContentPage() {
             <button
               type="button"
               onClick={() => setPagesPage(1)}
-              className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+              className="whitespace-nowrap shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800"
               disabled={pagesLoading}
             >
               بازخوانی
@@ -953,7 +953,7 @@ export default function ContentPage() {
             <button
               type="button"
               onClick={() => setArticlesPage(1)}
-              className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+              className="whitespace-nowrap shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800"
               disabled={articlesLoading}
             >
               بازخوانی
@@ -1023,7 +1023,7 @@ export default function ContentPage() {
             <button
               type="button"
               onClick={() => setFaqsPage(1)}
-              className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+              className="whitespace-nowrap shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800"
               disabled={faqsLoading}
             >
               بازخوانی
