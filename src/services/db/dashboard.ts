@@ -175,20 +175,24 @@ export function getDashboardQuickActions(): DashboardQuickAction[] {
 // ---------------------------------------------------------------------------
 
 export async function getDashboardTopProducts(limit = 5): Promise<TopProductDto[]> {
-  const products = await getPrisma().product.findMany({
-    where: { deletedAt: null },
-    select: { id: true, name: true, slug: true, viewCount: true, stock: true },
-    orderBy: { viewCount: "desc" },
+  const prisma = getPrisma();
+  const views = await prisma.analyticsEvent.groupBy({
+    by: ["productId"],
+    where: { type: "PRODUCT_VIEW", productId: { not: null } },
+    _count: { productId: true },
+    orderBy: { _count: { productId: "desc" } },
     take: limit,
   });
-
-  return products.map((p) => ({
-    id: p.id,
-    name: p.name,
-    slug: p.slug,
-    viewCount: p.viewCount,
-    stock: p.stock,
-  }));
+  const ids = views.map((v) => v.productId).filter(Boolean) as string[];
+  if (ids.length === 0) return [];
+  const products = await prisma.product.findMany({
+    where: { id: { in: ids }, deletedAt: null },
+    select: { id: true, name: true, slug: true, stock: true },
+  });
+  const countMap = new Map(views.map((v) => [v.productId!, v._count.productId]));
+  return products
+    .map((p) => ({ id: p.id, name: p.name, slug: p.slug, viewCount: countMap.get(p.id) ?? 0, stock: p.stock }))
+    .sort((a, b) => b.viewCount - a.viewCount);
 }
 
 // ---------------------------------------------------------------------------
