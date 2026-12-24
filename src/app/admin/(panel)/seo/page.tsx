@@ -804,7 +804,7 @@ export default function SeoPage() {
               }}
               className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800 text-sm"
             >
-              <RefreshCw size={16} className="mr-2" />
+              <RefreshCw size={16} className="whitespace-nowrap shrink-0 inline-flex items-center gap-2 mr-2" />
               بازخوانی
             </button>
           </div>
