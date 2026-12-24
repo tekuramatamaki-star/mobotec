@@ -358,7 +358,7 @@ export default function ContactsPage() {
       ) : channels.length === 0 ? (
         <EmptyState
           title="کانال تماسی یافت نشد"
-          hint="جستجو را تغییر دهید یا کانال جدید اضافه کنید"
+          hint="کانالی اینجا ثبت نشده است. شماره و ایمیل سایت از تنظیمات و ظاهر سایت خوانده می‌شود و خالی‌بودن این فهرست آن‌ها را حذف نمی‌کند؛ برای دکمه‌های واتساپ، اینستاگرام و مانند آن، کانال جدید اضافه کنید یا جستجو را تغییر دهید."
           action={<button onClick={openCreateModal} className="px-4 py-2 bg-yellow-400 text-neutral-950 font-semibold rounded-lg hover:bg-yellow-500">افزودن کانال</button>}
         />
       ) : (

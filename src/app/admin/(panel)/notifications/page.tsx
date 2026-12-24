@@ -209,7 +209,7 @@ export default function NotificationsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-neutral-50">اعلان‌ها</h1>
           <p className="mt-1 text-neutral-400">
@@ -242,7 +242,7 @@ export default function NotificationsPage() {
       </div>
 
       {/* Stats + filters */}
-      <div className="flex items-center gap-4 mb-4">
+      <div className="flex flex-wrap items-center gap-3 mb-4">
         <span className={`text-sm font-medium ${
           (data?.unreadCount ?? 0) > 0 ? "text-yellow-400" : "text-neutral-400"
         }`}>

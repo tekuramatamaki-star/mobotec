@@ -73,6 +73,10 @@ body {
 .admin-scroll-table {
   min-width: 640px;
 }
+@media (max-width: 767px) {
+  .admin-scroll-table { min-width: 560px; }
+  .admin-scroll-table th, .admin-scroll-table td { padding-inline: 0.5rem; white-space: nowrap; }
+}
 .admin-scroll-table th:last-child,
 .admin-scroll-table td:last-child {
   position: sticky;

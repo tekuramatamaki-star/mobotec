@@ -307,7 +307,7 @@ export default function BackupsPage() {
   const formatJalali = (iso: string | null) => {
     if (!iso) return "—";
     try {
-      return formatJalaliDate(new Date(iso));
+      return formatJalaliDate(new Date(iso), true);
     } catch {
       return "—";
     }
@@ -512,6 +512,7 @@ export default function BackupsPage() {
       <section>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-neutral-100">تاریخچه بکاپ‌ها</h2>
+          <p className="mt-1 text-xs text-neutral-500">فایل بکاپ روی سرور نگه داشته نمی‌شود و این فهرست فقط مشخصات آن است؛ دانلود دوباره از تاریخچه ممکن نیست، فایل دانلودشده یا ارسال‌شده به تلگرام را نگه دارید.</p>
         </div>
         <div className="overflow-x-auto">
           <table className="admin-scroll-table w-full text-sm">
@@ -549,7 +550,7 @@ export default function BackupsPage() {
                       {item.filename}
                     </td>
                     <td className="py-3 px-4 text-neutral-400 text-xs dir-ltr">
-                      {(item.sizeBytes / 1024).toFixed(1)} KB
+                      {toPersianDigits((item.sizeBytes / 1024).toFixed(1))} کیلوبایت
                     </td>
                     <td className="py-3 px-4">{typeBadge(item.type)}</td>
                     <td className="py-3 px-4">{statusBadge(item.status)}</td>
@@ -557,7 +558,11 @@ export default function BackupsPage() {
                       {formatJalali(item.createdAt)}
                     </td>
                     <td className="py-3 px-4 text-neutral-500 text-xs truncate max-w-xs">
-                      {item.checksum?.slice(0, 12) ?? "—"}
+                      {item.checksum ? (
+                        <button type="button" title={`چک‌سام کامل: ${item.checksum} — برای کپی کلیک کنید`} aria-label="کپی چک‌سام کامل" className="hover:text-neutral-300" onClick={() => navigator.clipboard?.writeText(item.checksum ?? "")}>
+                          {item.checksum.slice(0, 12)}…
+                        </button>
+                      ) : "—"}
                     </td>
                     <td className="py-3 px-4 text-right">
                       <button

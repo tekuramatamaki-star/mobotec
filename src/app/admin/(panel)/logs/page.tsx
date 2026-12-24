@@ -238,6 +238,7 @@ export default function LogsPage() {
           onChange={(e) => setDateFrom(e.target.value)}
           className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
         />
+        {dateFrom && <span className="text-xs text-neutral-500">= {formatJalaliDate(new Date(`${dateFrom}T00:00:00`))} شمسی</span>}
         </label>
         <label className="flex items-center gap-2 text-sm text-neutral-400 whitespace-nowrap">
           تا تاریخ
@@ -248,6 +249,7 @@ export default function LogsPage() {
           onChange={(e) => setDateTo(e.target.value)}
           className="bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-neutral-200 focus:outline-none focus:border-yellow-400"
         />
+        {dateTo && <span className="text-xs text-neutral-500">= {formatJalaliDate(new Date(`${dateTo}T00:00:00`))} شمسی</span>}
         </label>
         <button
           type="button"
