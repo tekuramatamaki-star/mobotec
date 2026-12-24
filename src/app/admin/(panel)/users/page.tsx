@@ -18,7 +18,7 @@ import {
   persianRoleLabel,
   roleBadgeColor,
 } from "@/lib/auth/roles";
-import { formatJalaliDate } from "@/lib/persian";
+import { formatJalaliDate, toPersianDigits } from "@/lib/persian";
 import {
   Badge,
   ConfirmDialog,
@@ -494,7 +494,7 @@ export default function UsersPage() {
                     {formatJalali(u.lastLoginAt)}
                   </td>
                   <td className="py-3 px-4 text-neutral-100 text-xs">
-                    {u.sessionCount}
+                    {toPersianDigits(u.sessionCount)}
                   </td>
                   <td className="py-3 px-4 text-right">
                     <button

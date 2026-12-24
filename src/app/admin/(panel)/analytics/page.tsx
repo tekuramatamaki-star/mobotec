@@ -162,7 +162,7 @@ export default function AnalyticsPage() {
     rows.push(["بازدید صفحه", data.kpi.pageViews.toString()]);
     rows.push(["بازدید محصول", data.kpi.productViews.toString()]);
     rows.push(["کلیک تماس", data.kpi.contactClicks.toString()]);
-    rows.push(["نرخ تبدیل", `${data.kpi.conversionRate}٪`]);
+    rows.push(["نرخ تبدیل", `${toPersianDigits(data.kpi.conversionRate)}٪`]);
     rows.push([]);
 
     // Trend section
@@ -362,7 +362,7 @@ export default function AnalyticsPage() {
             <span className="text-xs text-neutral-500">نرخ تبدیل</span>
           </div>
           <div className="text-3xl font-bold text-neutral-100">
-            {data.kpi.conversionRate}٪
+            {toPersianDigits(data.kpi.conversionRate)}٪
           </div>
         </div>
       </div>
