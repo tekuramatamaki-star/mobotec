@@ -92,6 +92,7 @@ export default function InventoryPage() {
   const [activeTab, setActiveTab] = useState<Tab>("stock");
 
   // Stock summary
+  const [summaryLoaded, setSummaryLoaded] = useState(false);
   const [stockSummary, setStockSummary] = useState({
     totalProducts: 0,
     totalStock: 0,
@@ -145,7 +146,7 @@ export default function InventoryPage() {
       const res = await fetch("/api/admin/inventory");
       if (res.ok) {
         const data = await res.json();
-        setStockSummary(data);
+        setStockSummary(data); setSummaryLoaded(true);
       }
     } catch (err) {
       console.error("Failed to load stock summary:", err);
@@ -367,7 +368,7 @@ export default function InventoryPage() {
               <div>
                 <p className="text-neutral-400 text-sm">تعداد کل محصولات</p>
                 <p className="mt-1 text-3xl font-bold text-neutral-50">
-                  {toPersianDigits(stockSummary.totalProducts)}
+                  {summaryLoaded ? toPersianDigits(stockSummary.totalProducts) : "…"}
                 </p>
               </div>
               <div className="p-3 bg-blue-900/30 rounded-xl text-blue-400">
@@ -381,7 +382,7 @@ export default function InventoryPage() {
               <div>
                 <p className="text-neutral-400 text-sm">موجودی کل انبار</p>
                 <p className="mt-1 text-3xl font-bold text-neutral-50">
-                  {toPersianDigits(stockSummary.totalStock)}
+                  {summaryLoaded ? toPersianDigits(stockSummary.totalStock) : "…"}
                 </p>
               </div>
               <div className="p-3 bg-green-900/30 rounded-xl text-green-400">
