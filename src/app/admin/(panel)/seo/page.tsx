@@ -897,7 +897,7 @@ export default function SeoPage() {
                 ) : auditDetail === null ? (
                   <tr>
                     <td colSpan={7} className="py-10 text-center text-neutral-500">
-                      لطفاً یک نوع موجودی را انتخاب کنید.
+                      برای دیدن جزئیات، یک نوع را از فیلتر بالا انتخاب کنید.
                     </td>
                   </tr>
                 ) : auditDetail.length === 0 ? (
