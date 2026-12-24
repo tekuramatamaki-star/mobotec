@@ -411,7 +411,8 @@ export default function ProductsPage() {
           title={onlyDeleted ? "محصولی در سطل زباله نیست" : "محصولی یافت نشد"}
           hint={onlyDeleted ? "محصولات حذف‌شده اینجا نمایش داده می‌شوند" : "اولین محصول را با دکمه بالا ایجاد کنید"}
         />
-      ) : (
+      ) : (<>
+        <p className="text-xs text-neutral-500 mb-2 md:hidden">برای دیدن بقیه ستون‌ها جدول را به کنار بکشید.</p>
         <div className="overflow-x-auto">
           <table className="admin-scroll-table admin-products-table min-w-0 md:min-w-[820px] w-full text-right">
             <thead>
@@ -562,7 +563,7 @@ export default function ProductsPage() {
               })}
             </tbody>
           </table>
-        </div>
+        </div></>
       )}
 
       <Pagination
