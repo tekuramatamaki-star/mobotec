@@ -675,15 +675,7 @@ export default function BackupsPage() {
         )}
 
         <div className="border-t border-neutral-800 flex items-center justify-end gap-3 pt-4 mt-4">
-          {restoreStep === "upload" ? (
-            <button
-              type="button"
-              onClick={resetRestore}
-              className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800"
-            >
-              انصراف
-            </button>
-          ) : restoreStep === "preview" ? (
+          {restoreStep === "upload" ? null : restoreStep === "preview" ? (
             <>
               <button
                 type="button"
