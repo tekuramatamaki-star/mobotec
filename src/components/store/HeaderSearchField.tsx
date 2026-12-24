@@ -17,7 +17,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 
-export const SEARCH_PLACEHOLDER_TEXT = "جستجوی گوشی، برند، لوازم جانبی...";
+export const SEARCH_PLACEHOLDER_TEXT = "جستجو در موبوتک...";
 
 interface HeaderSearchFieldProps {
   value: string;
@@ -72,7 +72,7 @@ export function HeaderSearchField({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         placeholder=""
-        aria-label={SEARCH_PLACEHOLDER_TEXT}
+        aria-label="جستجوی محصولات"
         autoFocus={autoFocus}
         className={inputClassName}
       />

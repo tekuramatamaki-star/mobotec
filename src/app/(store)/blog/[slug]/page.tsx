@@ -1,3 +1,4 @@
+import { mediaUrl } from "@/lib/media";
 /**
  * Public Blog Article — `/blog/[slug]`
  *
@@ -62,7 +63,7 @@ export async function generateMetadata({
       type: "article",
       title,
       ...(article.coverFileId
-        ? { images: [{ url: `/api/media/${article.coverFileId}` }] }
+        ? { images: [{ url: mediaUrl(article.coverFileId) }] }
         : {}),
     },
   };
@@ -132,7 +133,7 @@ export default async function BlogArticlePage({
           {article.coverFileId && (
             <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-black mb-6">
               <img
-                src={`/api/media/${article.coverFileId}`}
+                src={mediaUrl(article.coverFileId)}
                 alt={article.title}
                 width={1200}
                 height={750}
@@ -152,11 +153,15 @@ export default async function BlogArticlePage({
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-neutral-500">
               <span>{article.authorName}</span>
               <span aria-hidden="true">•</span>
-              <span>
+              <time
+                dateTime={article.publishedAt ?? undefined}
+                dir="ltr"
+                className="[unicode-bidi:isolate]"
+              >
                 {article.publishedAt
                   ? formatJalaliDate(article.publishedAt, true)
                   : "—"}
-              </span>
+              </time>
               {article.category && (
                 <span className="px-2 py-0.5 rounded bg-yellow-400/10 border border-yellow-400/20 text-yellow-400 text-xs">
                   {article.category}

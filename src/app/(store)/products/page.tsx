@@ -174,7 +174,7 @@ export default async function ProductsPage({
           <div>
             <h2 className="text-lg font-bold text-neutral-100">
               {products.total === 0
-                ? "نتایج فیلترشده"
+                ? "محصولی پیدا نشد"
                 : `${toPersianDigits(products.total)} محصول`}
             </h2>
             {filters.search && (

@@ -130,9 +130,9 @@ export default function HorizontalSlider({
         {/* Navigation arrows — two independent 44×44px circles at the slider
             edges (WCAG target size), hidden on mobile where users swipe.
             Rendered by the only client island of this component. */}
-        <SliderArrows targetId={sliderId} count={items.length} />
+        <SliderArrows targetId={sliderId} count={items.length} label={title} />
         {/* Visible scrollbar bar on desktop (Ya request) */}
-        <SliderScrollbar targetId={sliderId} />
+        <SliderScrollbar targetId={sliderId} label={title} />
       </div>
     </div>
   );

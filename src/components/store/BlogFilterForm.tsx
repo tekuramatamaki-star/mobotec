@@ -156,7 +156,8 @@ export default function BlogFilterForm({
         <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="فیلترهای مقالات">
           <button
             type="button"
-            aria-label="بستن فیلترها"
+            aria-hidden="true"
+            tabIndex={-1}
             onClick={closeDrawer}
             className={`absolute inset-0 h-full w-full cursor-default bg-black/70 backdrop-blur-sm transition-opacity duration-250 ${
               entered ? "opacity-100" : "opacity-0"

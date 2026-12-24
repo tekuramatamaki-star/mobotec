@@ -1,3 +1,4 @@
+import { mediaUrl } from "@/lib/media";
 /**
  * Public Blog Listing — `/blog`
  *
@@ -116,7 +117,7 @@ export default async function BlogPage({
                 <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-black">
                   {article.coverFileId ? (
                     <img
-                      src={`/api/media/${article.coverFileId}`}
+                      src={mediaUrl(article.coverFileId)}
                       alt={article.title}
                       width={800}
                       height={500}
@@ -140,11 +141,15 @@ export default async function BlogPage({
                     {article.title}
                   </h3>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-neutral-500">
+                    <time
+                      dateTime={article.publishedAt ?? undefined}
+                      dir="ltr"
+                      className="text-xs text-neutral-500 [unicode-bidi:isolate]"
+                    >
                       {article.publishedAt
                         ? formatJalaliDate(article.publishedAt)
                         : "—"}
-                    </span>
+                    </time>
                     {article.authorName && (
                       <span className="text-xs text-neutral-500">
                         • {article.authorName}
@@ -161,7 +166,7 @@ export default async function BlogPage({
         {articlesResult.totalPages > 1 && (
           <div className="mt-8 flex items-center justify-between gap-3">
             <div className="text-sm text-neutral-400">
-              صفحه {toPersianDigits(articlesResult.page)} از
+              صفحه {toPersianDigits(articlesResult.page)} از{" "}
               {toPersianDigits(articlesResult.totalPages)}
             </div>
             <div className="flex gap-1">

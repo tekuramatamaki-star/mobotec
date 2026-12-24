@@ -1,3 +1,4 @@
+import { mediaUrl } from "@/lib/media";
 /**
  * Product Detail Page — `/products/[slug]`
  *
@@ -67,7 +68,7 @@ export async function generateMetadata({
       `خرید ${product.name} با قیمت ${priceText} از فروشگاه موبوتک.`,
     openGraph: {
       images: product.images[0]?.fileId
-        ? [{ url: `/api/media/${product.images[0].fileId}` }]
+        ? [{ url: mediaUrl(product.images[0].fileId) }]
         : undefined,
     },
   };
@@ -168,22 +169,27 @@ export default async function ProductDetailPage({
                   {product.name}
                 </h1>
                 {product.sku && (
-                  <p className="text-xs text-neutral-500">
-                    کد کالا:{" "}
+                  <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-neutral-500">
+                    <span>کد کالا:</span>
                     {/^\d+$/.test(product.sku.trim()) ? (
-                      toPersianDigits(product.sku.trim())
+                      <span className="[unicode-bidi:isolate]">{toPersianDigits(product.sku.trim())}</span>
                     ) : (
-                      <span dir="ltr" className="inline-block">{product.sku}</span>
+                      <span dir="ltr" className="inline-block [unicode-bidi:isolate]">{product.sku}</span>
                     )}
                   </p>
                 )}
               </div>
               <div className="flex flex-col items-end">
-                {!product.isAvailable && (
-                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded bg-red-500/10 text-red-400 text-xs font-bold border border-red-500/20 mb-3">
-                    ناموجود در انبار
-                  </span>
-                )}
+                <span
+                  className={`mb-3 inline-flex items-center gap-1.5 rounded border px-3 py-1 text-xs font-bold ${
+                    product.isAvailable
+                      ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
+                      : "border-red-500/20 bg-red-500/10 text-red-400"
+                  }`}
+                >
+                  <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${product.isAvailable ? "bg-emerald-400" : "bg-red-400"}`} />
+                  {product.isAvailable ? "موجود در انبار" : "ناموجود در انبار"}
+                </span>
                 {showPrice ? (
                   <div className="flex items-baseline gap-2">
                     <span className="text-3xl font-bold text-neutral-50">
@@ -196,14 +202,14 @@ export default async function ProductDetailPage({
                       </span>
                     )}
                     {product.customBadge && (
-                      <span className="ml-2 px-2 py-0.5 rounded bg-yellow-400 text-neutral-950 text-xs font-bold">
+                      <span className="ms-2 px-2 py-0.5 rounded bg-yellow-400 text-neutral-950 text-xs font-bold">
                         {product.customBadge}
                       </span>
                     )}
                     {discountPercent != null &&
                       discountPercent > 0 && (
-                      <span className="ml-2 px-2 py-0.5 rounded bg-red-500 text-red-50 text-xs font-bold">
-                        −{discountPercent}%
+                      <span className="ms-2 px-2 py-0.5 rounded bg-red-500 text-red-50 text-xs font-bold">
+                        −{toPersianDigits(discountPercent)}٪
                       </span>
                     )}
                   </div>

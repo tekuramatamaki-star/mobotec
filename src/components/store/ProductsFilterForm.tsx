@@ -314,9 +314,9 @@ export default function ProductsFilterForm({
     const min = normalizePrice(values.minPrice);
     const max = normalizePrice(values.maxPrice);
     if (min && max)
-      return `${formatPriceLabel(min)} تا ${formatPriceLabel(max)} تومان`;
-    if (min) return `از ${formatPriceLabel(min)} تومان`;
-    if (max) return `تا ${formatPriceLabel(max)} تومان`;
+      return `قیمت: ${formatPriceLabel(min)} تا ${formatPriceLabel(max)} تومان`;
+    if (min) return `قیمت: از ${formatPriceLabel(min)} تومان`;
+    if (max) return `قیمت: تا ${formatPriceLabel(max)} تومان`;
     return "";
   })();
 
@@ -454,7 +454,8 @@ export default function ProductsFilterForm({
         <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="فیلترهای محصولات">
           <button
             type="button"
-            aria-label="بستن فیلترها"
+            aria-hidden="true"
+            tabIndex={-1}
             onClick={closeDrawer}
             className={`absolute inset-0 h-full w-full cursor-default bg-black/70 backdrop-blur-sm transition-opacity duration-250 ${
               entered ? "opacity-100" : "opacity-0"
@@ -628,6 +629,11 @@ export default function ProductsFilterForm({
                     />
                   </div>
                 </div>
+                {draftMin && draftMax && Number(draftMin) > Number(draftMax) && (
+                  <p className="mt-3 text-sm text-yellow-300" role="status">
+                    حداقل قیمت از حداکثر بیشتر است؛ هنگام اعمال، بازه به‌صورت خودکار مرتب می‌شود.
+                  </p>
+                )}
               </section>
 
               <section aria-labelledby="filter-stock-title" className="mt-7">

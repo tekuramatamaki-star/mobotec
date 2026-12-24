@@ -16,6 +16,7 @@ import ContactChannels from "@/components/store/contact/ContactChannels";
 import ContactInquiryForm from "@/components/store/contact/ContactInquiryForm";
 import BackButton from "@/components/store/BackButton";
 import { parsePhoneNumbers } from "@/lib/contact-template";
+import { toPersianDigits } from "@/lib/persian";
 import { getContactPageData } from "@/services/db/storefront-content";
 
 // Channels & store details are configured in Admin — render fresh from the DB.
@@ -48,7 +49,7 @@ export default async function ContactPage() {
       key: `phone-${index}`,
       icon: <Phone size={18} />,
       label: "تلفن",
-      value: phone,
+      value: toPersianDigits(phone.replace(/^(\d{4})(\d{3})(\d{4})$/, "$1 $2 $3")),
       href: `tel:${phone}`,
     });
   });
@@ -133,7 +134,7 @@ export default async function ContactPage() {
                         <a
                           href={row.href}
                           dir={row.href.startsWith("tel:") ? "ltr" : "auto"}
-                          className="text-sm text-neutral-200 hover:text-yellow-400 transition-colors break-all inline-block w-fit text-right"
+                          className="inline-block w-fit break-all text-right text-sm tracking-wide text-neutral-200 transition-colors [unicode-bidi:isolate] hover:text-yellow-400"
                         >
                           {row.value}
                         </a>

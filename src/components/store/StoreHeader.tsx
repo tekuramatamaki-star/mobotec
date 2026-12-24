@@ -18,7 +18,7 @@ import { mediaUrl } from "@/lib/media";
  */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Search, Menu, X, Phone, ArrowRight, ChevronDown } from "lucide-react";
+import { Search, Menu, X, Phone, ChevronDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -169,9 +169,9 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
           aria-expanded={drawerOpen}
           aria-controls="mobile-drawer"
           className="md:hidden flex min-h-[44px] min-w-[44px] items-center justify-center p-2 rounded-lg text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100 transition-colors"
-          aria-label="فهرست"
+          aria-label={drawerOpen ? "بستن فهرست" : "باز کردن فهرست"}
         >
-          <Menu size={20} />
+          <Menu size={20} aria-hidden="true" />
         </button>
 
         {/* Logo — the FULL brand logo (icon + «موبوتک» wordmark) on every
@@ -213,7 +213,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
           <div className="hidden md:flex md:flex-1 max-w-xl">
             <form
               onSubmit={handleSearchSubmit}
-              className="group relative"
+              className="group relative w-full"
             >
               <HeaderSearchField
                 value={searchQuery}
@@ -303,9 +303,10 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
             }`}
           >
             دسته‌بندی کالاها
-            <ArrowRight
+            <ChevronDown
               size={14}
-              className={`text-xs transition-transform ${categoriesOpen ? "-rotate-90" : ""}`}
+              aria-hidden="true"
+              className={`shrink-0 transition-transform ${categoriesOpen ? "rotate-180" : ""}`}
             />
           </button>
           {categoriesOpen && navCategories.length > 0 && (
@@ -367,7 +368,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="فهرست"
+            aria-label="فهرست ناوبری"
             onClick={(e) => e.stopPropagation()}
             className="absolute inset-y-0 right-0 flex w-[86%] max-w-sm flex-col border-l border-neutral-800 bg-neutral-950 shadow-2xl"
           >
@@ -377,7 +378,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
               <button
                 type="button"
                 onClick={closeDrawer}
-                aria-label="بستن"
+                aria-label="بستن فهرست"
                 className="flex min-h-[44px] min-w-[44px] items-center justify-center p-2 rounded-lg bg-neutral-800 text-neutral-400 hover:text-neutral-100 transition-colors"
               >
                 <X size={20} />
@@ -413,6 +414,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
                   >
                     دسته‌بندی کالاها
                     <ChevronDown
+                      aria-hidden="true"
                       size={18}
                       className={`transition-transform ${mobileCategoriesOpen ? "rotate-180" : ""}`}
                     />

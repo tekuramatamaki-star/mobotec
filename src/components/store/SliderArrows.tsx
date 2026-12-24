@@ -19,9 +19,10 @@ interface SliderArrowsProps {
   /** Number of items in the track (arrows only render when > 4, i.e. more
    *  than one desktop page of 4 visible cards). */
   count: number;
+  label?: string;
 }
 
-export default function SliderArrows({ targetId, count }: SliderArrowsProps) {
+export default function SliderArrows({ targetId, count, label }: SliderArrowsProps) {
   if (count <= 4) return null;
 
   const scroll = (direction: "prev" | "next") => {
@@ -43,7 +44,7 @@ export default function SliderArrows({ targetId, count }: SliderArrowsProps) {
         type="button"
         onClick={() => scroll("prev")}
         className={`${buttonClass} right-1`}
-        aria-label="اسلاید قبلی"
+        aria-label={label ? `اسلاید قبلی ${label}` : "اسلاید قبلی"}
       >
         <svg
           className="w-6 h-6"
@@ -62,7 +63,7 @@ export default function SliderArrows({ targetId, count }: SliderArrowsProps) {
         type="button"
         onClick={() => scroll("next")}
         className={`${buttonClass} left-1`}
-        aria-label="اسلاید بعدی"
+        aria-label={label ? `اسلاید بعدی ${label}` : "اسلاید بعدی"}
       >
         <svg
           className="w-6 h-6"

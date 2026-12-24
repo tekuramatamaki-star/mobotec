@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 
-export default function SliderScrollbar({ targetId }: { targetId: string }) {
+export default function SliderScrollbar({ targetId, label }: { targetId: string; label?: string }) {
   const [thumb, setThumb] = useState<{ width: number; offset: number; progress: number } | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ startX: number; startOffset: number } | null>(null);
@@ -44,7 +44,7 @@ export default function SliderScrollbar({ targetId }: { targetId: string }) {
     <div
       ref={trackRef}
       role="scrollbar"
-      aria-label="نوار اسلایدر"
+      aria-label={label ? `نوار اسلایدر ${label}` : "نوار اسلایدر"}
       aria-orientation="horizontal"
       aria-controls={targetId}
       aria-valuemin={0}
