@@ -277,7 +277,7 @@ export default function InquiriesPage() {
           type="button"
           onClick={() => load()}
           disabled={loading}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800 disabled:opacity-40"
+          className="whitespace-nowrap shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800 disabled:opacity-40"
         >
           <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
           بازخوانی
