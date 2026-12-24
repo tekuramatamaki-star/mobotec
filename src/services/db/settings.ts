@@ -336,9 +336,9 @@ export async function getSystemHealth(): Promise<HealthCheckResult> {
 
   try {
     const [products, categories, brands, users] = await Promise.all([
-      getPrisma().product.count(),
-      getPrisma().category.count(),
-      getPrisma().brand.count(),
+      getPrisma().product.count({ where: { deletedAt: null } }),
+      getPrisma().category.count({ where: { deletedAt: null } }),
+      getPrisma().brand.count({ where: { deletedAt: null } }),
       getPrisma().adminUser.count(),
     ]);
     dbConnected = true;
