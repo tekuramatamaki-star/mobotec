@@ -285,7 +285,7 @@ export default function NotificationsPage() {
           type="button"
           onClick={() => setPage(1)}
           disabled={loading}
-          className="px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800 disabled:opacity-40"
+          className="whitespace-nowrap shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-700 text-neutral-300 hover:bg-neutral-800 disabled:opacity-40"
         >
           <RefreshCw size={16} />
           بازخوانی
