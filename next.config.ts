@@ -82,6 +82,7 @@ const nextConfig: NextConfig = {
       { source: "/products/product-my1ab3zy", destination: "/products/green-lion-menstrual-heating-massager", permanent: true },
       { source: "/products/product-my1aftiw", destination: "/products/green-lion-trim-core-3-gl-tm38", permanent: true },
       { source: "/products/product-my1apmyw", destination: "/products/green-lion-juice-mate-portable-blender", permanent: true },
+      { source: "/products/product-my1b38pl", destination: "/products/green-lion-superfast-charger-140w-pd", permanent: true },
     ];
   },
   async headers() {
