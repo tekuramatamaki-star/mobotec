@@ -647,10 +647,10 @@ export default function AppearancePage() {
                         {generalData[field] ? (
                           <>
                             <img src={mediaUrl(generalData[field] as string)} alt="" width={96} height={48} className="h-12 w-auto object-contain" />
-                            <span className="text-sm text-neutral-300">تغییر لوگو</span>
+                            <span className="text-sm text-neutral-300">تغییر {label}</span>
                           </>
                         ) : (
-                          <span className="text-neutral-500">انتخاب لوگو</span>
+                          <span className="text-neutral-500">انتخاب {label}</span>
                         )}
                       </button>
                       {(generalData[field] as string | null) && (
