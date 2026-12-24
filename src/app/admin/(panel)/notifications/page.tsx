@@ -321,7 +321,7 @@ export default function NotificationsPage() {
             ) : data.items.length === 0 ? (
               <tr>
                 <td colSpan={6} className="py-10 text-center text-neutral-500">
-                  <EmptyState title="اعلان‌هایی یافت نشد" hint="فیلترها را بررسی کنید" />
+                  <EmptyState title="اعلان‌هایی یافت نشد" hint="هنوز اعلانی ثبت نشده است" />
                 </td>
               </tr>
             ) : (
