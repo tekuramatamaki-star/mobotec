@@ -40,7 +40,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const auth = await requireAdminApi(["SUPER_ADMIN"]);
+  const auth = await requireAdminApi(["SUPER_ADMIN", "ADMIN"]);
   if (!auth.ok) return auth.response;
 
   try {
