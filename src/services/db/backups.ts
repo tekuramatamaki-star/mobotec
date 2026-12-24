@@ -137,12 +137,12 @@ export async function createBackupSnapshot(
     },
   };
 
-  const payloadJson = JSON.stringify(payload, null, 2);
+  const payloadJson = JSON.stringify(payload, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2);
   const checksum = createHash("sha256").update(payloadJson).digest("hex");
 
   // Update checksum in payload
   payload.checksum = checksum;
-  const finalPayloadJson = JSON.stringify(payload, null, 2);
+  const finalPayloadJson = JSON.stringify(payload, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2);
   const sizeBytes = Buffer.byteLength(finalPayloadJson, "utf8");
 
   const filename = `mobotec_backup_${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
