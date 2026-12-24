@@ -111,10 +111,7 @@ export async function getDashboardKpi(): Promise<DashboardKpi> {
     }),
     prisma.category.count({ where: { deletedAt: null } }),
     prisma.brand.count({ where: { deletedAt: null } }),
-    prisma.product.aggregate({
-      where: { deletedAt: null },
-      _sum: { viewCount: true },
-    }),
+    prisma.analyticsEvent.count({ where: { type: "PRODUCT_VIEW" } }),
     prisma.inquiry.count({ where: { status: "NEW" } }),
   ]);
 
@@ -135,7 +132,7 @@ export async function getDashboardKpi(): Promise<DashboardKpi> {
     lowStock,
     totalCategories,
     totalBrands,
-    totalViews: Number(totalViews._sum.viewCount ?? 0),
+    totalViews,
     newInquiries,
   };
 }
