@@ -407,7 +407,7 @@ export default function AnalyticsPage() {
               پربازدیدترین محصولات
             </h3>
             <Badge className="bg-neutral-800 text-neutral-400 text-xs px-2 py-1">
-              {data.topProducts.length} مورد
+              {toPersianDigits(data.topProducts.length)} مورد
             </Badge>
           </div>
           <div className="overflow-x-auto">
@@ -449,7 +449,7 @@ export default function AnalyticsPage() {
               کلیک‌های کانال تماس
             </h3>
             <Badge className="bg-neutral-800 text-neutral-400 text-xs px-2 py-1">
-              {data.channelClicks.length} مورد
+              {toPersianDigits(data.channelClicks.length)} مورد
             </Badge>
           </div>
           <div className="overflow-x-auto">
@@ -496,7 +496,7 @@ export default function AnalyticsPage() {
             محصولات ناموجود (هشدار موجودی)
           </h3>
           <Badge className="bg-red-900/20 text-red-400 border border-red-700 text-xs px-2 py-1">
-            {data.outOfStock.length} مورد
+            {toPersianDigits(data.outOfStock.length)} مورد
           </Badge>
         </div>
         <div className="overflow-x-auto">
