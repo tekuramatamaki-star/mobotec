@@ -155,21 +155,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
       className="sticky top-0 z-50 border-b border-neutral-800 bg-[#0A0A0A]/95 backdrop-blur-md text-FAFAFA"
     >
       {/* Top row */}
-      <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-6 md:py-3.5">
-        {/* Mobile drawer trigger */}
-        <button
-          type="button"
-          onClick={() => {
-            if (drawerOpen) closeDrawer();
-            else setDrawerOpen(true);
-          }}
-          aria-expanded={drawerOpen}
-          aria-controls="mobile-drawer"
-          className="md:hidden flex min-h-[44px] min-w-[44px] items-center justify-center p-2 rounded-lg text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100 transition-colors"
-          aria-label={drawerOpen ? "بستن فهرست" : "باز کردن فهرست"}
-        >
-          <Menu size={20} aria-hidden="true" />
-        </button>
+      <div className="mx-auto flex w-full max-w-[1440px] items-center gap-3 px-4 py-3 md:gap-6 md:px-6 md:py-3.5">
 
         {/* Logo — the FULL brand logo (icon + «موبوتک» wordmark) on every
             viewport. The old split hid `logo-full.jpg` behind `hidden md:block`
@@ -177,7 +163,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
             wide at h-10 (40px), well inside a 390px header row (no overflow). */}
         <Link
           href="/"
-          className="flex items-center gap-2 md:gap-3"
+          className="flex shrink-0 items-center gap-2 md:gap-3"
           aria-label="صفحه اصلی موبوتک"
         >
           {shell.logoFileId ? (
@@ -207,7 +193,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
 
         {/* Central search bar */}
         {shell.headerShowSearch && (
-          <div className="hidden md:flex md:flex-1 max-w-xl">
+          <div className="hidden min-w-0 md:flex md:flex-1 md:max-w-3xl md:mx-auto">
             <form
               onSubmit={handleSearchSubmit}
               className="group relative w-full"
@@ -229,12 +215,31 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
               const link = buildContactLink(headerChannelsWithLinks[0]);
               if (link) window.location.href = link;
             }}
-            className="hidden md:flex items-center gap-2 px-3 py-2 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 text-xs font-semibold rounded-full transition-colors"
+            className="hidden shrink-0 md:flex items-center gap-2 px-3 py-2 bg-yellow-400 hover:bg-yellow-500 text-neutral-950 text-xs font-semibold rounded-full transition-colors"
           >
             <Phone size={16} /> {shell.headerContactButtonText}
           </button>
         )}
+        {!(shell.headerShowContactButton && headerChannelsWithLinks.length > 0) && (
+          <Link href="/contact" className="hidden shrink-0 items-center gap-2 rounded-full border border-neutral-700 px-3 py-2 text-xs font-semibold text-neutral-100 transition-colors hover:border-yellow-400 hover:text-yellow-400 md:flex">
+            <Phone size={16} aria-hidden="true" /> تماس با ما
+          </Link>
+        )}
 
+        {/* Mobile drawer trigger */}
+        <button
+          type="button"
+          onClick={() => {
+            if (drawerOpen) closeDrawer();
+            else setDrawerOpen(true);
+          }}
+          aria-expanded={drawerOpen}
+          aria-controls="mobile-drawer"
+          className="ms-auto md:hidden flex min-h-[44px] min-w-[44px] items-center justify-center p-2 rounded-lg text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100 transition-colors"
+          aria-label={drawerOpen ? "بستن فهرست" : "باز کردن فهرست"}
+        >
+          <Menu size={20} aria-hidden="true" />
+        </button>
       </div>
 
       {/* Mobile search bar — the single search field on mobile (no separate
@@ -257,7 +262,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
       {/* Bottom nav row (desktop) */}
       <nav
         aria-label="ناوبری اصلی"
-        className="hidden md:flex items-center justify-center gap-1 border-t border-neutral-800 bg-neutral-900/50 px-6 py-2"
+        className="mx-auto hidden w-full max-w-[1440px] items-center justify-start gap-1 border-t border-neutral-800 bg-neutral-900/50 px-6 py-2 md:flex"
       >
         <Link
           href="/"
