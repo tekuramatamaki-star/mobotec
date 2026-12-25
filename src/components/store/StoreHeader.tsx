@@ -117,8 +117,12 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
     setMobileCategoriesOpen(false);
   };
 
-  const handleSearchSubmit = (event: React.FormEvent) => {
+  const handleSearchSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // Dismiss the mobile keyboard once the search is submitted.
+    event.currentTarget
+      .querySelector<HTMLInputElement>('input[type="search"]')
+      ?.blur();
     const query = searchQuery.trim();
     // Global search always lands on the catalog: /products?q=<query>
     router.push(query ? `/products?q=${encodeURIComponent(query)}` : "/products");

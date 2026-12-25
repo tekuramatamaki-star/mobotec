@@ -65,6 +65,7 @@ export function HeaderSearchField({
       <input
         ref={inputRef}
         type="search"
+        enterKeyHint="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onFocus={() => setFocused(true)}
