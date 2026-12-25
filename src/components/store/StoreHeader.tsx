@@ -18,7 +18,7 @@ import { mediaUrl } from "@/lib/media";
  */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Search, Menu, X, Phone, ChevronDown } from "lucide-react";
+import { Menu, X, Phone, ChevronDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -73,8 +73,6 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Accordion state for «دسته‌بندی کالاها» inside the mobile drawer.
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
-  // Compact search bar toggle (mobile only — desktop has the inline field).
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const router = useRouter();
   const pathname = usePathname();
@@ -124,7 +122,6 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
     const query = searchQuery.trim();
     // Global search always lands on the catalog: /products?q=<query>
     router.push(query ? `/products?q=${encodeURIComponent(query)}` : "/products");
-    setMobileSearchOpen(false);
   };
 
   const buildContactLink = (channel: {
@@ -238,25 +235,11 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
           </button>
         )}
 
-        {/* Compact search trigger (mobile only) — toggles the search bar
-            right below the top row. Desktop keeps the inline field above. */}
-        {shell.headerShowSearch && (
-          <button
-            type="button"
-            onClick={() => setMobileSearchOpen((open) => !open)}
-            aria-expanded={mobileSearchOpen}
-            aria-controls="mobile-search-bar"
-            aria-label="جستجوی محصولات"
-            className="md:hidden flex min-h-[44px] items-center gap-1.5 px-3 rounded-full border border-neutral-700 bg-neutral-900 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-neutral-100 transition-colors"
-          >
-            <Search size={18} />
-            جستجو
-          </button>
-        )}
       </div>
 
-      {/* Compact search bar (mobile) — submits to /products?q=<query> */}
-      {shell.headerShowSearch && mobileSearchOpen && (
+      {/* Mobile search bar — the single search field on mobile (no separate
+          trigger pill above it, which read as a duplicate bar). */}
+      {shell.headerShowSearch && (
         <div
           id="mobile-search-bar"
           className="md:hidden border-t border-neutral-800 bg-[#0A0A0A] px-4 py-2.5"
@@ -265,7 +248,6 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
             <HeaderSearchField
               value={searchQuery}
               onChange={setSearchQuery}
-              autoFocus
               inputClassName="w-full bg-neutral-900 border border-neutral-700 rounded-full pl-10 pr-4 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-yellow-400"
             />
           </form>
