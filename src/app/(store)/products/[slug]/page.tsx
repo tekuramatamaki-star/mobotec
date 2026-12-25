@@ -228,16 +228,13 @@ export default async function ProductDetailPage({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 text-center text-xs text-neutral-300">
-              <div className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3">{product.isAvailable ? "موجود در انبار" : "ناموجود"}</div>
-              <div className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3">{product.brand?.name ?? product.category?.name ?? "موبوتک"}</div>
-              <div className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3">پاسخ‌گویی با تماس و پیام</div>
-            </div>
-            <ol className="grid grid-cols-3 gap-2 text-center text-xs leading-5 text-neutral-300" aria-label="مراحل سفارش">
-              <li className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3"><strong className="block text-yellow-400">۱. تماس یا پیام</strong>محصول را انتخاب کنید</li>
-              <li className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3"><strong className="block text-yellow-400">۲. تأیید موجودی و قیمت</strong>با فروشگاه هماهنگ کنید</li>
-              <li className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3"><strong className="block text-yellow-400">۳. هماهنگی تحویل</strong>جزئیات را از فروشگاه بپرسید</li>
-            </ol>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 border-y border-neutral-800/80 py-3 text-xs leading-6 text-neutral-400" aria-label="اطلاعات خرید">
+              <span className={product.isAvailable ? "text-emerald-400" : "text-red-400"}>{product.isAvailable ? "موجود در انبار" : "ناموجود"}</span>
+              <span aria-hidden="true" className="text-neutral-700">•</span>
+              <span>{product.brand?.name ?? product.category?.name ?? "موبوتک"}</span>
+              <span aria-hidden="true" className="text-neutral-700">•</span>
+              <span>پاسخ‌گویی با تماس و پیام</span>
+            </p>
             {/* Inline CTAs duplicate the liked sticky call/WhatsApp bar on mobile */}
             <div className="hidden space-y-5 lg:block lg:space-y-8">
             {/* Contact actions */}
@@ -314,6 +311,24 @@ export default async function ProductDetailPage({
                 )}
               </div>
             )}
+
+            <section aria-labelledby="ordering-steps-title" className="py-2">
+              <h3 id="ordering-steps-title" className="mb-4 text-base font-bold text-neutral-200">مراحل سفارش</h3>
+              <ol className="space-y-4 text-sm leading-7 text-neutral-400">
+                <li className="flex items-baseline gap-3">
+                  <span dir="ltr" className="shrink-0 text-xs font-bold tracking-widest text-yellow-400">01</span>
+                  <p><strong className="font-semibold text-neutral-200">تماس یا پیام</strong><span aria-hidden="true" className="mx-2 text-neutral-700">—</span>محصول را انتخاب کنید</p>
+                </li>
+                <li className="flex items-baseline gap-3">
+                  <span dir="ltr" className="shrink-0 text-xs font-bold tracking-widest text-yellow-400">02</span>
+                  <p><strong className="font-semibold text-neutral-200">تأیید موجودی و قیمت</strong><span aria-hidden="true" className="mx-2 text-neutral-700">—</span>با فروشگاه هماهنگ کنید</p>
+                </li>
+                <li className="flex items-baseline gap-3">
+                  <span dir="ltr" className="shrink-0 text-xs font-bold tracking-widest text-yellow-400">03</span>
+                  <p><strong className="font-semibold text-neutral-200">هماهنگی تحویل</strong><span aria-hidden="true" className="mx-2 text-neutral-700">—</span>جزئیات را از فروشگاه بپرسید</p>
+                </li>
+              </ol>
+            </section>
 
             {/* Related products */}
             {product.relatedProducts.length > 0 && (
