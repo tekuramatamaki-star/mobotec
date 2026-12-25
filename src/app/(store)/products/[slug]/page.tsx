@@ -139,7 +139,7 @@ export default async function ProductDetailPage({
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-36 lg:pb-6">
         {/* Breadcrumb + back arrow at the far physical left (end side in RTL) */}
-        <div className="flex items-center justify-between gap-3 mb-6">
+        <div className="flex items-center justify-between gap-3 mb-3 lg:mb-6">
           <nav className="flex items-center gap-1 text-sm text-neutral-500 min-w-0">
             {breadcrumbPath.map((item, idx) => (
               <span key={item.href} className="flex items-center gap-1">
@@ -158,12 +158,12 @@ export default async function ProductDetailPage({
 
         <div className="flex flex-col lg:grid lg:grid-cols-12 gap-5 lg:gap-8">
           {/* Left: Image Gallery */}
-          <div className="order-2 lg:order-1 lg:col-span-5">
+          <div className="order-1 lg:col-span-5">
             <ProductGallery images={product.images} productName={product.name} />
           </div>
 
           {/* Right: Info & Actions */}
-          <div className="order-1 lg:order-2 lg:col-span-7 space-y-5 lg:space-y-8">
+          <div className="order-2 lg:col-span-7 space-y-4 lg:space-y-8">
             {/* Product header */}
             <div className="flex flex-col lg:flex-row lg:items-start gap-6">
               <div className="flex-1">
@@ -228,6 +228,18 @@ export default async function ProductDetailPage({
               </div>
             </div>
 
+            <div className="grid grid-cols-3 gap-2 text-center text-xs text-neutral-300">
+              <div className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3">{product.isAvailable ? "موجود در انبار" : "ناموجود"}</div>
+              <div className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3">{product.brand?.name ?? product.category?.name ?? "موبوتک"}</div>
+              <div className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3">پاسخ‌گویی با تماس و پیام</div>
+            </div>
+            <ol className="grid grid-cols-3 gap-2 text-center text-xs leading-5 text-neutral-300" aria-label="مراحل سفارش">
+              <li className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3"><strong className="block text-yellow-400">۱. تماس یا پیام</strong>محصول را انتخاب کنید</li>
+              <li className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3"><strong className="block text-yellow-400">۲. تأیید موجودی و قیمت</strong>با فروشگاه هماهنگ کنید</li>
+              <li className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3"><strong className="block text-yellow-400">۳. هماهنگی تحویل</strong>جزئیات را از فروشگاه بپرسید</li>
+            </ol>
+            {/* Inline CTAs duplicate the liked sticky call/WhatsApp bar on mobile */}
+            <div className="hidden space-y-5 lg:block lg:space-y-8">
             {/* Contact actions */}
             <ProductContactActions
               product={product}
@@ -241,17 +253,8 @@ export default async function ProductDetailPage({
               productUrl={productUrl}
               shopName={socialSettings.shopName}
             />
-
-            <div className="grid grid-cols-3 gap-2 text-center text-xs text-neutral-300">
-              <div className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3">{product.isAvailable ? "موجود در انبار" : "ناموجود"}</div>
-              <div className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3">{product.brand?.name ?? product.category?.name ?? "موبوتک"}</div>
-              <div className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3">پاسخ‌گویی با تماس و پیام</div>
             </div>
-            <ol className="grid grid-cols-3 gap-2 text-center text-xs leading-5 text-neutral-300" aria-label="مراحل سفارش">
-              <li className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3"><strong className="block text-yellow-400">۱. تماس یا پیام</strong>محصول را انتخاب کنید</li>
-              <li className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3"><strong className="block text-yellow-400">۲. تأیید موجودی و قیمت</strong>با فروشگاه هماهنگ کنید</li>
-              <li className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3"><strong className="block text-yellow-400">۳. هماهنگی تحویل</strong>جزئیات را از فروشگاه بپرسید</li>
-            </ol>
+
             {/* Specifications table */}
             {(product.specs.length > 0 ||
               (product.fullDescription &&
