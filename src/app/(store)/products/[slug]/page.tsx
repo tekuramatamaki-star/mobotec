@@ -339,9 +339,9 @@ export default async function ProductDetailPage({
       </main>
       <div className="fixed inset-x-0 bottom-12 z-40 border-t border-neutral-800 bg-neutral-950/95 px-3 py-2 backdrop-blur lg:hidden" style={{paddingBottom:"max(0.5rem, env(safe-area-inset-bottom))"}}>
         <div className="mx-auto flex max-w-xl items-center gap-2">
-          <div className="min-w-0 flex-1"><p className="truncate text-xs text-neutral-400">{product.name}</p><p className="text-sm font-bold text-neutral-50">{showPrice ? formatToman(product.price) : "استعلام قیمت"}</p></div>
-          <a href={phoneHref} className="min-h-[44px] rounded-xl border border-neutral-700 px-4 py-2.5 text-sm font-semibold text-neutral-50">تماس</a>
-          {whatsappHref && <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="min-h-[44px] rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-bold text-neutral-950">واتس‌اپ</a>}
+          <div className="min-w-0 flex-1"><p title={product.name} className="line-clamp-2 break-words text-right text-xs leading-5 text-neutral-400 [unicode-bidi:plaintext]">{product.name}</p><p className="text-sm font-bold text-neutral-50">{showPrice ? formatToman(product.price) : "استعلام قیمت"}</p></div>
+          <a href={phoneHref} className="min-h-[44px] shrink-0 whitespace-nowrap rounded-xl border border-neutral-700 px-4 py-2.5 text-sm font-semibold text-neutral-50">تماس</a>
+          {whatsappHref && <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="min-h-[44px] shrink-0 whitespace-nowrap rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-bold text-neutral-950">واتس‌اپ</a>}
         </div>
       </div>
     </div>
