@@ -1,3 +1,4 @@
+import { mediaUrl } from "@/lib/media";
 /**
  * ProductCard — Matches the reference card layout in Black & Yellow dark styling:
  *   - Square image container via /api/media/[fileId]
@@ -46,7 +47,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           <div className="relative h-full w-full overflow-hidden">
             {product.imageFileId ? (
               <Image
-                src={`/api/media/${product.imageFileId}`}
+                src={mediaUrl(product.imageFileId)}
                 alt={product.name}
                 fill
                 sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw"
@@ -93,8 +94,8 @@ export default function ProductCard({ product }: ProductCardProps) {
           <div className="mt-auto flex items-center justify-between gap-2 border-t border-zinc-800/80 pt-2.5">
             {showPrice ? (
               <>
-                <span className="text-[15px] font-bold text-neutral-50 sm:text-base">
-                  {formatToman(product.price).replace(" تومان", "")}{" "}
+                <span className="inline-flex items-baseline gap-1 whitespace-nowrap text-[15px] font-bold text-neutral-50 sm:text-base">
+                  {formatToman(product.price).replace(" تومان", "")}
                   <span className="text-[11px] font-medium text-neutral-400">تومان</span>
                 </span>
                 {oldPrice && oldPrice > (product.price ?? 0) && (

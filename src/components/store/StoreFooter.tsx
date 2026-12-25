@@ -177,8 +177,8 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
   return (
     <footer className="bg-neutral-950 border-t border-neutral-800 mt-auto">
       {/* Columns */}
-      <div className="max-w-7xl mx-auto px-6 py-8 md:px-8">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-8 md:gap-12">
+      <div className="max-w-7xl mx-auto px-5 py-6 md:px-8 md:py-8">
+        <div className="grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-3 md:gap-12">
 
           {/* Brand column */}
           <div className="col-span-2 md:col-span-2">
@@ -259,8 +259,8 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
 
           {/* Link columns */}
           <div>
-            <h3 className="text-sm font-semibold text-neutral-200 mb-4">راهنمای خرید</h3>
-            <ul className="space-y-3">
+            <h3 className="text-sm font-semibold text-neutral-200 mb-2">راهنمای خرید</h3>
+            <ul className="space-y-0.5">
               <li><Link href="/products" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">جستجو و خرید محصول</Link></li>
               <li><Link href="/#categories" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">دسته‌بندی کالاها</Link></li>
               <li><Link href="/blog" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">مقالات و راهنما</Link></li>
@@ -268,8 +268,8 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
             </ul>
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-neutral-200 mb-4">موبوتک</h3>
-            <ul className="space-y-3">
+            <h3 className="text-sm font-semibold text-neutral-200 mb-2">موبوتک</h3>
+            <ul className="space-y-0.5">
               <li><Link href="/pages/about-us" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">درباره ما</Link></li>
               <li><Link href="/pages/terms" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">قوانین و مقررات</Link></li>
               <li><Link href="/pages/privacy" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">حریم خصوصی</Link></li>
@@ -278,10 +278,10 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
           </div>
 
           {/* Contact column */}
-          <div>
-            <h3 className="text-sm font-semibold text-neutral-200 mb-4">ارتباط با ما</h3>
+          <div className="col-span-2 sm:col-span-1">
+            <h3 className="text-sm font-semibold text-neutral-200 mb-2">ارتباط با ما</h3>
             {contactChannels.length > 0 && (
-              <ul className="space-y-3">
+              <ul className="space-y-0.5">
                 {contactChannels.map((channel) => {
                   const link = buildContactLink(channel);
                   if (!link) return null;
@@ -330,8 +330,8 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
               </div>
             )}
             {shell.footerContactEmail && (
-              <div className="mt-2 flex items-start gap-2">
-                <a href={`mailto:${shell.footerContactEmail}`} className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors dir-ltr">
+              <div className="mt-1 flex items-start justify-start gap-2">
+                <a href={`mailto:${shell.footerContactEmail}`} className="inline-flex min-h-[44px] w-fit max-w-full items-center break-all text-left text-sm text-neutral-400 transition-colors hover:text-yellow-400" dir="ltr">
                   {shell.footerContactEmail}
                 </a>
               </div>

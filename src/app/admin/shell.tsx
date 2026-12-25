@@ -139,12 +139,12 @@ export function AdminShell({
           real space and the main column never sits underneath it.
       */}
       <aside
-        className={`fixed top-0 bottom-0 right-0 z-50 w-80 bg-neutral-900 border-l border-neutral-800 flex flex-col transition-transform duration-300 ${
+        className={`fixed inset-y-0 right-0 z-50 flex h-dvh w-80 max-w-[88vw] bg-neutral-900 border-l border-neutral-800 flex flex-col transition-transform duration-300 ${
           drawerOpen ? 'translate-x-0' : 'translate-x-full'
         } lg:static lg:z-auto lg:translate-x-0 lg:w-72 lg:shrink-0`}
         aria-label="منوی اصلی"
       >
-        <div className="flex items-center justify-between p-4 border-b border-neutral-800">
+        <div className="flex shrink-0 items-center justify-between p-4 border-b border-neutral-800">
           <div className="flex items-center gap-2">
             <img
               src="/brand/logo-icon.jpg"
@@ -163,7 +163,7 @@ export function AdminShell({
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-2 space-y-1">
+        <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 pb-4 space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon
             // Active state: exact match, or a child route (`/admin/products/…`).
@@ -192,7 +192,7 @@ export function AdminShell({
           })}
         </nav>
 
-        <div className="p-4 border-t border-neutral-800">
+        <div className="shrink-0 space-y-3 border-t border-neutral-800 bg-neutral-900 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="flex items-center gap-2">
             <span
               className={`text-xs font-semibold px-2 py-1 rounded border ${roleBadgeColor(session?.role)}`}

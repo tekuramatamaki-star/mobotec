@@ -25,7 +25,7 @@ export function persianRoleLabel(role: string | null | undefined): string {
 export function roleBadgeColor(role: string | null | undefined): string {
   switch (role) {
     case "SUPER_ADMIN":
-      return "bg-red-500 text-red-50 border border-red-600";
+      return "bg-yellow-400/15 text-yellow-300 border border-yellow-400/40";
     case "ADMIN":
       return "bg-orange-500 text-orange-50 border border-orange-600";
     case "PRODUCT_MANAGER":

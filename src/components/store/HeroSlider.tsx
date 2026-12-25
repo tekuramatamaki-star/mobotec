@@ -1,4 +1,5 @@
 "use client";
+import { mediaUrl } from "@/lib/media";
 
 /**
  * HeroSlider — smooth horizontal sliding banner carousel.
@@ -330,8 +331,8 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
             {slides.map((slide, index) => {
               const slideDesktopId = slide.desktopFileId || null;
               const slideMobileId = slide.mobileFileId || null;
-              const slideDesktopUrl = slideDesktopId ? `/api/media/${slideDesktopId}` : null;
-              const slideMobileUrl = slideMobileId ? `/api/media/${slideMobileId}` : null;
+              const slideDesktopUrl = slideDesktopId ? mediaUrl(slideDesktopId) : null;
+              const slideMobileUrl = slideMobileId ? mediaUrl(slideMobileId) : null;
 
               // Artwork rendered on each viewport: the matching variant first,
               // the other one as fallback when it is missing or failed to load.
@@ -531,7 +532,7 @@ export default function HeroSlider({ banners }: HeroSliderProps) {
                 aria-current={activeIndex === idx ? "true" : undefined}
               >
                 <span
-                  className={`block w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full transition-colors ${activeIndex === idx ? "bg-yellow-400" : "bg-white/60"}`}
+                  className={`block h-2 rounded-full transition-all ${activeIndex === idx ? "w-7 bg-yellow-400" : "w-2 bg-white/60"}`}
                 />
               </button>
             ))}

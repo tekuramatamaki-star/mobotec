@@ -118,14 +118,14 @@ export default async function DashboardPage() {
       <div>
         <h1 className="text-2xl font-bold text-neutral-50">داشبورد مدیریت</h1>
         <p className="mt-1 text-neutral-400">
-          خوش آمدید، {admin.username} ({persianRoleLabel(admin.role)})
+          خوش آمدید، <bdi className="font-medium text-neutral-300">{admin.username}</bdi> ({persianRoleLabel(admin.role)})
         </p>
       </div>
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-        {statCards.map((card) => (
-          <div key={card.label} className="bg-neutral-900 border border-neutral-800 rounded-xl p-4 sm:p-5">
+        {statCards.map((card, index) => (
+          <div key={card.label} className={`bg-neutral-900 border border-neutral-800 rounded-xl p-4 sm:p-5 ${index === statCards.length - 1 ? "col-span-2 md:col-span-1 lg:col-span-2" : ""}`}>
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm text-neutral-400">{card.label}</p>
               <div className="w-8 h-8 rounded-lg bg-yellow-400/10 flex items-center justify-center text-yellow-400">
@@ -138,11 +138,11 @@ export default async function DashboardPage() {
       </div>
 
       {/* Quick actions */}
-      <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6">
+      <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-4 sm:p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-neutral-50">عملیات سریع</h2>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {quickActions.map((action) => {
             const Icon = QUICK_ACTION_ICONS[action.icon] || AddProductIcon;
             const badgeClass = QUICK_ACTION_BADGES[action.icon] || QUICK_ACTION_BADGES.Plus;
@@ -150,7 +150,7 @@ export default async function DashboardPage() {
               <a
                 key={action.label}
                 href={action.href}
-                className="group flex flex-col items-center gap-2 p-3 rounded-lg border border-neutral-700 bg-neutral-950/50 hover:border-yellow-400 hover:bg-neutral-900 transition-colors text-neutral-300"
+                className="group flex min-h-24 flex-col items-center justify-center gap-2 p-3 rounded-lg border border-neutral-700 bg-neutral-950/50 hover:border-yellow-400 hover:bg-neutral-900 transition-colors text-neutral-300"
               >
                 <div className={badgeClass}>
                   <Icon />
@@ -170,10 +170,10 @@ export default async function DashboardPage() {
             <h3 className="text-sm font-semibold text-neutral-300">پربازدیدترین محصولات</h3>
           </div>
           <div className="overflow-x-auto">
-            <table className="admin-scroll-table w-full text-sm">
+            <table className="w-full table-fixed text-sm">
               <thead className="bg-neutral-900/50">
                 <tr>
-                  <th className="text-right p-2">محصول</th>
+                  <th className="w-[58%] text-right p-2">محصول</th>
                   <th className="text-right p-2">بازدید</th>
                   <th className="text-right p-2">موجودی</th>
                 </tr>
@@ -188,9 +188,9 @@ export default async function DashboardPage() {
                 ) : (
                   topProducts.map((p) => (
                     <tr key={p.id} className="border-b border-neutral-800/30">
-                      <td className="py-2 p-2 text-neutral-300 truncate max-w-xs">{p.name}</td>
-                      <td className="py-2 p-2 text-neutral-100">{toPersianDigits(String(p.viewCount))}</td>
-                      <td className="py-2 p-2 text-neutral-500">{toPersianDigits(String(p.stock))}</td>
+                      <td className="max-w-0 truncate py-2 p-2 text-neutral-300">{p.name}</td>
+                      <td className="whitespace-nowrap py-2 p-2 text-neutral-100">{toPersianDigits(String(p.viewCount))}</td>
+                      <td className="whitespace-nowrap py-2 p-2 text-neutral-500">{toPersianDigits(String(p.stock))}</td>
                     </tr>
                   ))
                 )}
@@ -205,10 +205,10 @@ export default async function DashboardPage() {
             <h3 className="text-sm font-semibold text-neutral-300">آخرین محصولات ثبت‌شده</h3>
           </div>
           <div className="overflow-x-auto">
-            <table className="admin-scroll-table w-full text-sm">
+            <table className="w-full table-fixed text-sm">
               <thead className="bg-neutral-900/50">
                 <tr>
-                  <th className="text-right p-2">محصول</th>
+                  <th className="w-[58%] text-right p-2">محصول</th>
                   <th className="text-right p-2">وضعیت</th>
                   <th className="text-right p-2">تاریخ</th>
                 </tr>
@@ -223,9 +223,9 @@ export default async function DashboardPage() {
                 ) : (
                   recentProducts.map((p) => (
                     <tr key={p.id} className="border-b border-neutral-800/30">
-                      <td className="py-2 p-2 text-neutral-300 truncate max-w-xs">{p.name}</td>
-                      <td className="py-2 p-2 text-neutral-500 text-xs">{statusFaLabel(p.status)}</td>
-                      <td className="py-2 p-2 text-neutral-400 text-xs">{formatJalaliDate(p.createdAt, false)}</td>
+                      <td className="max-w-0 truncate py-2 p-2 text-neutral-300">{p.name}</td>
+                      <td className="whitespace-nowrap py-2 p-2 text-xs text-neutral-500">{statusFaLabel(p.status)}</td>
+                      <td className="whitespace-nowrap py-2 p-2 text-xs text-neutral-400">{formatJalaliDate(p.createdAt, false)}</td>
                     </tr>
                   ))
                 )}
@@ -240,10 +240,10 @@ export default async function DashboardPage() {
             <h3 className="text-sm font-semibold text-neutral-300">آخرین درخواست‌های مشتریان</h3>
           </div>
           <div className="overflow-x-auto">
-            <table className="admin-scroll-table w-full text-sm">
+            <table className="w-full table-fixed text-sm">
               <thead className="bg-neutral-900/50">
                 <tr>
-                  <th className="text-right p-2">مشتری</th>
+                  <th className="w-[58%] text-right p-2">مشتری</th>
                   <th className="text-right p-2">وضعیت</th>
                   <th className="text-right p-2">تاریخ</th>
                 </tr>
@@ -258,9 +258,9 @@ export default async function DashboardPage() {
                 ) : (
                   recentInquiries.map((i) => (
                     <tr key={i.id} className="border-b border-neutral-800/30">
-                      <td className="py-2 p-2 text-neutral-300 truncate max-w-xs">{i.customerName}</td>
-                      <td className="py-2 p-2 text-neutral-500 text-xs">{statusFaLabel(i.status)}</td>
-                      <td className="py-2 p-2 text-neutral-400 text-xs">{formatJalaliDate(i.createdAt, false)}</td>
+                      <td className="max-w-0 truncate py-2 p-2 text-neutral-300">{i.customerName}</td>
+                      <td className="whitespace-nowrap py-2 p-2 text-xs text-neutral-500">{statusFaLabel(i.status)}</td>
+                      <td className="whitespace-nowrap py-2 p-2 text-xs text-neutral-400">{formatJalaliDate(i.createdAt, false)}</td>
                     </tr>
                   ))
                 )}
@@ -286,10 +286,10 @@ export default async function DashboardPage() {
               recentActivities.map((a) => (
                 <div key={a.id} className="flex items-start gap-2 px-2 py-2 rounded-lg bg-neutral-950/50 hover:bg-neutral-900 transition-colors">
                   <span className="text-xs text-neutral-500 w-16">{activityActionLabel(a.action)}</span>
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1">
                     <p className="text-sm text-neutral-300 truncate">{activityEntityLabel(a.module)}</p>
                     <p className="text-xs text-neutral-500">
-                      {a.adminName === "admin" ? "مدیر" : a.adminName} • {formatJalaliDate(a.createdAt, false)}
+                      <span>{a.adminName === "admin" ? "مدیر" : a.adminName}</span><span aria-hidden="true" className="mx-1.5">•</span><span>{formatJalaliDate(a.createdAt, false)}</span>
                     </p>
                   </div>
                 </div>
@@ -304,7 +304,7 @@ export default async function DashboardPage() {
             <h3 className="text-sm font-semibold text-neutral-300">وضعیت آخرین بکاپ</h3>
           </div>
           <div className="p-4 rounded-lg bg-neutral-950/50 border border-neutral-800">
-            <p className="text-sm text-neutral-400 mb-1">{backupStatus?.filename ?? "هیچ بکاپی ثبت نشده است"}</p>
+            <p dir="ltr" title={backupStatus?.filename} className="mb-1 break-all text-left text-xs leading-5 text-neutral-400">{backupStatus?.filename ?? "هیچ بکاپی ثبت نشده است"}</p>
             <p className="text-xs text-neutral-500">
               {backupStatus ? `${statusFaLabel(backupStatus.status)} • ${formatJalaliDate(backupStatus.createdAt, false)}` : "—"}
             </p>

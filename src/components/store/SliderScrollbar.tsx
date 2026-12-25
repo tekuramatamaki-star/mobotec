@@ -62,7 +62,7 @@ export default function SliderScrollbar({ targetId, label }: { targetId: string;
         else if (e.key === "Home") { e.preventDefault(); el.scrollTo({ left: 0, behavior: "smooth" }); }
         else if (e.key === "End") { e.preventDefault(); el.scrollTo({ left: -max, behavior: "smooth" }); }
       }}
-      className="relative mx-1 mt-1 block cursor-grab touch-none select-none py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-yellow-400/70 active:cursor-grabbing"
+      className="relative mx-1 mt-1 block cursor-grab touch-none select-none py-2 outline-none focus-visible:ring-2 focus-visible:ring-yellow-400/70 active:cursor-grabbing"
       onPointerDown={(e) => {
         const el = document.getElementById(targetId);
         if (!el) return;
@@ -95,9 +95,9 @@ export default function SliderScrollbar({ targetId, label }: { targetId: string;
         drag.current = null;
       }}
     >
-      <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-neutral-800 lg:h-2" />
+      <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-neutral-800" />
       <div
-        className="absolute top-1/2 h-2.5 -translate-y-1/2 rounded-full bg-yellow-400 lg:h-3"
+        className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-yellow-400 lg:h-2"
         style={{ width: `${thumb.width}%`, right: `${thumb.offset}%` }}
       />
     </div>

@@ -362,7 +362,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
         createPortal(
           <div
             id="mobile-drawer"
-            className="fixed inset-0 z-50 bg-black/70"
+            className="fixed inset-0 z-[70] bg-black/70"
             onClick={closeDrawer}
           >
           <div
@@ -388,7 +388,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
             {/* Links — every one of them closes the menu via closeDrawer() */}
             <nav
               aria-label="لینک‌های ناوبری"
-              className="flex-1 overflow-y-auto px-3 py-4 space-y-1 pb-16"
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 space-y-1.5 pb-6"
             >
               <Link href="/" onClick={closeDrawer} className={DRAWER_LINK_CLASS}>
                 خانه
@@ -406,7 +406,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
                     onClick={() => setMobileCategoriesOpen((open) => !open)}
                     aria-expanded={mobileCategoriesOpen}
                     aria-controls="mobile-categories"
-                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-4 py-2.5 text-lg font-medium transition-colors ${
+                    className={`flex w-full items-center justify-start gap-2 rounded-lg px-4 py-2.5 text-lg font-medium transition-colors ${
                       mobileCategoriesOpen
                         ? "bg-yellow-400 text-neutral-950"
                         : "text-neutral-100 hover:bg-neutral-800"
@@ -461,6 +461,11 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
                 تماس با ما
               </Link>
             </nav>
+            <div className="shrink-0 border-t border-neutral-800 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <Link href="/products" onClick={closeDrawer} className="flex min-h-[44px] items-center justify-center rounded-xl bg-yellow-400 px-4 text-sm font-bold text-neutral-950 transition-colors hover:bg-yellow-300">
+                مشاهده محصولات
+              </Link>
+            </div>
           </div>
           </div>,
           document.body,
