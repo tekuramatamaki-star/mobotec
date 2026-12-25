@@ -15,7 +15,7 @@
  * plus `motion-reduce:animate-none`).
  */
 import { useEffect, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 export const SEARCH_PLACEHOLDER_TEXT = "جستجو در موبوتک…";
 
@@ -37,6 +37,7 @@ export function HeaderSearchField({
   const [overflowing, setOverflowing] = useState(false);
   const overlayRef = useRef<HTMLDivElement>(null);
   const copyRef = useRef<HTMLSpanElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const showOverlay = value === "" && !focused;
 
@@ -61,11 +62,8 @@ export function HeaderSearchField({
 
   return (
     <>
-      <Search
-        size={18}
-        className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none"
-      />
       <input
+        ref={inputRef}
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -74,8 +72,31 @@ export function HeaderSearchField({
         placeholder=""
         aria-label="جستجوی محصولات"
         autoFocus={autoFocus}
-        className={inputClassName}
+        style={value ? { paddingLeft: "4.75rem" } : undefined}
+        className={`${inputClassName} [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden`}
       />
+      {value && (
+        <button
+          type="button"
+          onClick={() => {
+            onChange("");
+            inputRef.current?.focus();
+          }}
+          aria-label="پاک کردن جستجو"
+          title="پاک کردن جستجو"
+          className="absolute left-9 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
+        >
+          <X size={16} aria-hidden="true" />
+        </button>
+      )}
+      <button
+        type="submit"
+        aria-label="جستجو"
+        title="جستجو"
+        className="absolute left-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-yellow-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
+      >
+        <Search size={18} aria-hidden="true" />
+      </button>
       {showOverlay && (
         <div
           ref={overlayRef}
