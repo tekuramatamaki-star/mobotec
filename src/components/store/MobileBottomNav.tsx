@@ -20,7 +20,7 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="ناوبری پایین صفحه"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-neutral-800 bg-neutral-950"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-neutral-800 bg-neutral-950 pb-[env(safe-area-inset-bottom)]"
     >
       <div className="flex justify-around items-center h-12 px-4 md:px-6">
         {NAV_ITEMS.map((item) => {

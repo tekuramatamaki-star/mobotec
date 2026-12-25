@@ -81,11 +81,11 @@ export default async function StoreLayout({
    * `/brand/*`, `/blog/*`, `/contact`, `/faq`, `/pages/*` and the 404 page —
    * keeps full site navigation. The homepage must NOT render it again.
    *
-   * `pb-28 md:pb-0` reserves room for the fixed mobile bottom nav so the
+   * `pb-36 md:pb-0` reserves room for the fixed mobile bottom nav so the
    * footer's copyright row is never hidden behind it.
    */
   return (
-    <div className="flex-1 min-h-dvh flex-col bg-[#0A0A0A] text-neutral-100 pb-28 md:pb-0">
+    <div className="flex-1 min-h-dvh flex-col bg-[#0A0A0A] text-neutral-100 pb-36 md:pb-0">
       {/* Non-blocking analytics (PAGE_VIEW on every route change) */}
       <a
         href="#main-content"

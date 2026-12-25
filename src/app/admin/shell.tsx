@@ -149,8 +149,7 @@ export function AdminShell({
             <img
               src="/brand/logo-icon.jpg"
               alt="موبوتک"
-              className="size-9 rounded-xl"
-              style={{ mixBlendMode: 'lighten' as const }}
+              className="size-9 shrink-0 rounded-xl bg-black object-contain"
             />
             <span className="font-bold text-yellow-400 text-lg">موبوتک</span>
           </div>
@@ -192,7 +191,7 @@ export function AdminShell({
           })}
         </nav>
 
-        <div className="shrink-0 space-y-3 border-t border-neutral-800 bg-neutral-900 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="shrink-0 space-y-3 border-t border-neutral-800 bg-neutral-900 p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <div className="flex items-center gap-2">
             <span
               className={`text-xs font-semibold px-2 py-1 rounded border ${roleBadgeColor(session?.role)}`}

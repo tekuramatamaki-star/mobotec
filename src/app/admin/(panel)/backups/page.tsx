@@ -512,31 +512,31 @@ export default function BackupsPage() {
       <section>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-neutral-100">تاریخچه بکاپ‌ها</h2>
-          <p className="mt-1 text-xs text-neutral-500">فایل بکاپ روی سرور نگه داشته نمی‌شود و این فهرست فقط مشخصات آن است؛ دانلود دوباره از تاریخچه ممکن نیست، فایل دانلودشده یا ارسال‌شده به تلگرام را نگه دارید.</p>
+          <p className="mt-1 text-xs text-neutral-400">فایل بکاپ روی سرور نگه داشته نمی‌شود و این فهرست فقط مشخصات آن است؛ دانلود دوباره از تاریخچه ممکن نیست، فایل دانلودشده یا ارسال‌شده به تلگرام را نگه دارید.</p>
         </div>
         <div className="overflow-x-auto">
           <table className="admin-scroll-table w-full text-sm">
             <thead className="bg-neutral-900">
               <tr>
-                <th className="text-right p-3">نام فایل</th>
-                <th className="text-right p-3">اندازه</th>
-                <th className="text-right p-3">نوع</th>
-                <th className="text-right p-3">وضعیت</th>
-                <th className="text-right p-3">تاریخ</th>
-                <th className="text-right p-3">چک‌سام</th>
-                <th className="text-right p-3">عملیات</th>
+                <th className="text-right align-middle whitespace-nowrap p-3">نام فایل</th>
+                <th className="text-right align-middle whitespace-nowrap p-3">اندازه</th>
+                <th className="text-right align-middle whitespace-nowrap p-3">نوع</th>
+                <th className="text-right align-middle whitespace-nowrap p-3">وضعیت</th>
+                <th className="text-right align-middle whitespace-nowrap p-3">تاریخ</th>
+                <th className="text-right align-middle whitespace-nowrap p-3">چک‌سام</th>
+                <th className="text-right align-middle whitespace-nowrap p-3">عملیات</th>
               </tr>
             </thead>
             <tbody>
               {loading || data === null ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-neutral-500">
+                  <td colSpan={7} className="py-10 text-center text-neutral-400">
                     در حال بارگذاری...
                   </td>
                 </tr>
               ) : data.items.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-neutral-500">
+                  <td colSpan={7} className="py-10 text-center text-neutral-400">
                     <EmptyState title="بکاپی یافت نشد" hint="ابتدا یک بکاپ بسازید" />
                   </td>
                 </tr>
@@ -546,7 +546,7 @@ export default function BackupsPage() {
                     key={item.id}
                     className="border-b border-neutral-800/50 hover:bg-neutral-800/30"
                   >
-                    <td className="py-3 px-4 text-neutral-300 truncate max-w-xs">
+                    <td className="py-3 px-4 text-neutral-200 break-all [overflow-wrap:anywhere] min-w-48">
                       {item.filename}
                     </td>
                     <td className="py-3 px-4 text-neutral-400 text-xs dir-ltr">
@@ -557,7 +557,7 @@ export default function BackupsPage() {
                     <td className="py-3 px-4 text-neutral-400 text-xs">
                       {formatJalali(item.createdAt)}
                     </td>
-                    <td className="py-3 px-4 text-neutral-500 text-xs truncate max-w-xs">
+                    <td className="py-3 px-4 text-neutral-400 text-xs truncate max-w-xs">
                       {item.checksum ? (
                         <button type="button" title={`چک‌سام کامل: ${item.checksum} — برای کپی کلیک کنید`} aria-label="کپی چک‌سام کامل" className="hover:text-neutral-300" onClick={() => navigator.clipboard?.writeText(item.checksum ?? "")}>
                           {item.checksum.slice(0, 12)}…
@@ -571,7 +571,7 @@ export default function BackupsPage() {
                           setConfirmTarget({ id: item.id, filename: item.filename });
                           setConfirmOpen(true);
                         }}
-                        className="text-neutral-500 hover:text-red-400"
+                        className="text-neutral-400 hover:text-red-400"
                         title="حذف"
                       >
                         <Trash2 size={16} />
@@ -597,13 +597,13 @@ export default function BackupsPage() {
       <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6 mb-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-neutral-100">بازیابی از فایل بکاپ (JSON)</h2>
-          <p className="text-xs text-neutral-500">فایل JSON صادر از سیستم</p>
+          <p className="text-xs text-neutral-400">فایل JSON صادر از سیستم</p>
         </div>
 
         {restoreStep === "upload" && (
           <div className="space-y-6">
             <div className="border-2 border-dashed border-neutral-700 rounded-xl p-10 text-center">
-              <Upload size={32} className="mx-auto text-neutral-500 mb-3" />
+              <Upload size={32} className="mx-auto text-neutral-400 mb-3" />
               <p className="text-neutral-300 mb-2">فایل بکاپ را انتخاب کنید</p>
               <label
                 htmlFor="backup-restore-file"
@@ -618,7 +618,7 @@ export default function BackupsPage() {
                 onChange={handleFileSelect}
                 className="hidden"
               />
-              <p className="mt-2 text-xs text-neutral-500">
+              <p className="mt-2 text-xs text-neutral-400">
                 فایل JSON صادر شده از سیستم بکاپ موبوتک
               </p>
             </div>
@@ -644,7 +644,7 @@ export default function BackupsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {Object.entries(restoreValidation.counts).map(([key, count]) => (
                   <div key={key} className="p-4 rounded-lg bg-neutral-950 border border-neutral-800">
-                    <p className="text-xs text-neutral-500">{key}</p>
+                    <p className="text-xs text-neutral-400">{key}</p>
                     <p className="text-neutral-100 font-mono text-sm">
                       {toPersianDigits(String(count))}
                     </p>

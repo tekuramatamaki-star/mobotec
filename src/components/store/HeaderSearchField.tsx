@@ -80,7 +80,7 @@ export function HeaderSearchField({
         <div
           ref={overlayRef}
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-y-0 right-4 left-10 flex items-center overflow-hidden text-sm text-neutral-400 ${
+          className={`pointer-events-none absolute inset-y-0 right-4 left-10 flex items-center overflow-hidden text-sm text-neutral-300 ${
             overflowing
               ? "[mask-image:linear-gradient(to_left,transparent,black_16px,black_calc(100%-16px),transparent)]"
               : ""

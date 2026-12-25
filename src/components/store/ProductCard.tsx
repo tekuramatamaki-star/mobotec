@@ -82,11 +82,11 @@ export default function ProductCard({ product }: ProductCardProps) {
             <span className={product.isAvailable ? "" : "text-zinc-500"}>{product.isAvailable ? "موجود" : "ناموجود"}</span>
           </span>
           {product.brandName && (
-            <span className="-mb-1 text-[11px] font-medium leading-4 text-zinc-400">
+            <span className="-mb-1 text-[11px] font-medium leading-4 text-zinc-300">
               {product.brandName}
             </span>
           )}
-          <h3 className="line-clamp-2 min-h-[2.5rem] break-words text-right text-[13px] font-medium leading-5 text-zinc-100 [unicode-bidi:plaintext] sm:text-sm">
+          <h3 title={product.name} className="line-clamp-3 min-h-[3.75rem] break-words text-right text-[13px] font-medium leading-5 text-zinc-100 [unicode-bidi:plaintext] sm:text-sm">
             {product.name}
           </h3>
 

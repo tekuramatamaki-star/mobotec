@@ -1,3 +1,4 @@
+import { mediaUrl } from "@/lib/media";
 /**
  * Dynamic Homepage — `/` (storefront route group)
  *
@@ -179,7 +180,7 @@ function CategoriesSection({ categories }: { categories: NavCategoryDto[] }) {
             <div className="relative w-full aspect-[16/10] overflow-hidden bg-black">
               {cat.imageFileId ? (
                 <Image
-                  src={`/api/media/${cat.imageFileId}`}
+                  src={mediaUrl(cat.imageFileId)}
                   alt={cat.name}
                   fill
                   sizes="(max-width: 639px) 62vw, (max-width: 1023px) 40vw, 280px"
@@ -235,7 +236,7 @@ function BrandsSection({ brands }: { brands: BrandDto[] }) {
             <div className="relative w-full aspect-[16/10] overflow-hidden bg-black">
               {brand.logoFileId ? (
                 <Image
-                  src={`/api/media/${brand.logoFileId}`}
+                  src={mediaUrl(brand.logoFileId)}
                   alt={brand.name}
                   fill
                   sizes="(max-width: 639px) 62vw, (max-width: 1023px) 40vw, 280px"
@@ -306,7 +307,7 @@ function TrustStripSection({ footerContactPhone }: { footerContactPhone: string 
   const waText = encodeURIComponent("سلام، برای استعلام قیمت و موجودی محصول راهنمایی می‌خواستم.");
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8">
+    <div className="px-4 pb-2 sm:px-6 lg:px-8">
       <div className="relative overflow-hidden rounded-3xl border border-yellow-400/25 bg-neutral-900 px-5 py-7 sm:px-8 sm:py-9 lg:px-12">
         <div className="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-yellow-400/10 blur-3xl" aria-hidden="true" />
         <div className="relative flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:justify-between">
@@ -315,7 +316,7 @@ function TrustStripSection({ footerContactPhone }: { footerContactPhone: string 
             <h2 className="text-xl font-extrabold leading-8 text-neutral-50 sm:text-2xl sm:leading-9">
               مدل مورد نظرتان را پیدا نکردید یا قیمت لحظه‌ای می‌خواهید؟
             </h2>
-            <p className="mt-2 text-sm leading-7 text-neutral-400">
+            <p className="mt-2 text-sm leading-7 text-neutral-300">
               قیمت روز و موجودی رنگ را همان لحظه استعلام بگیرید؛ برای خرید نقد و اقساط هم
               کارشناسان ما راهنمایی‌تان می‌کنند.
             </p>

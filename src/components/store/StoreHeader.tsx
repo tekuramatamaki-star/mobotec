@@ -374,7 +374,7 @@ export function StoreHeader({ shell, headerChannels, navCategories }: StoreHeade
           >
             {/* Panel header */}
             <div className="flex items-center justify-between gap-3 border-b border-neutral-800 px-4 py-3">
-              <span className="text-sm font-bold text-neutral-100">فهرست</span>
+              <span className="flex items-center gap-2 text-sm font-bold text-neutral-100"><Image src="/brand/logo-icon.jpg" alt="" width={36} height={36} className="size-9 shrink-0 rounded-lg bg-black object-contain" />فهرست</span>
               <button
                 type="button"
                 onClick={closeDrawer}

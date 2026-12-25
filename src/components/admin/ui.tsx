@@ -340,7 +340,7 @@ export function EmptyState({
   return (
     <div className="text-center py-12 px-4">
       <p className="text-neutral-300 font-medium">{title}</p>
-      {hint ? <p className="mt-1 text-sm text-neutral-500">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-sm text-neutral-400">{hint}</p> : null}
       {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
     </div>
   );
@@ -373,7 +373,7 @@ export function Pagination({ page, totalPages, onChange, total }: PaginationProp
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
       {total !== undefined ? (
-        <span className="text-xs text-neutral-500">
+        <span className="text-xs text-neutral-400">
           {`${toPersianDigits(total)} مورد`}
         </span>
       ) : (

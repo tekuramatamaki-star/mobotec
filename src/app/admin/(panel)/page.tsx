@@ -173,24 +173,24 @@ export default async function DashboardPage() {
             <table className="w-full table-fixed text-sm">
               <thead className="bg-neutral-900/50">
                 <tr>
-                  <th className="w-[58%] text-right p-2">محصول</th>
-                  <th className="text-right p-2">بازدید</th>
-                  <th className="text-right p-2">موجودی</th>
+                  <th className="align-middle whitespace-nowrap w-[58%] text-right p-2">محصول</th>
+                  <th className="align-middle whitespace-nowrap text-right p-2">بازدید</th>
+                  <th className="align-middle whitespace-nowrap text-right p-2">موجودی</th>
                 </tr>
               </thead>
               <tbody>
                 {topProducts.length === 0 ? (
                   <tr>
-                    <td colSpan={3} className="py-6 text-center text-neutral-500">
+                    <td colSpan={3} className="py-6 text-center text-neutral-400">
                       داده‌ای موجود نیست
                     </td>
                   </tr>
                 ) : (
                   topProducts.map((p) => (
                     <tr key={p.id} className="border-b border-neutral-800/30">
-                      <td className="max-w-0 truncate py-2 p-2 text-neutral-300">{p.name}</td>
+                      <td className="max-w-0 py-2 p-2 text-neutral-200 leading-6 break-words">{p.name}</td>
                       <td className="whitespace-nowrap py-2 p-2 text-neutral-100">{toPersianDigits(String(p.viewCount))}</td>
-                      <td className="whitespace-nowrap py-2 p-2 text-neutral-500">{toPersianDigits(String(p.stock))}</td>
+                      <td className="whitespace-nowrap py-2 p-2 text-neutral-400">{toPersianDigits(String(p.stock))}</td>
                     </tr>
                   ))
                 )}
@@ -208,23 +208,23 @@ export default async function DashboardPage() {
             <table className="w-full table-fixed text-sm">
               <thead className="bg-neutral-900/50">
                 <tr>
-                  <th className="w-[58%] text-right p-2">محصول</th>
-                  <th className="text-right p-2">وضعیت</th>
-                  <th className="text-right p-2">تاریخ</th>
+                  <th className="align-middle whitespace-nowrap w-[58%] text-right p-2">محصول</th>
+                  <th className="align-middle whitespace-nowrap text-right p-2">وضعیت</th>
+                  <th className="align-middle whitespace-nowrap text-right p-2">تاریخ</th>
                 </tr>
               </thead>
               <tbody>
                 {recentProducts.length === 0 ? (
                   <tr>
-                    <td colSpan={3} className="py-6 text-center text-neutral-500">
+                    <td colSpan={3} className="py-6 text-center text-neutral-400">
                       داده‌ای موجود نیست
                     </td>
                   </tr>
                 ) : (
                   recentProducts.map((p) => (
                     <tr key={p.id} className="border-b border-neutral-800/30">
-                      <td className="max-w-0 truncate py-2 p-2 text-neutral-300">{p.name}</td>
-                      <td className="whitespace-nowrap py-2 p-2 text-xs text-neutral-500">{statusFaLabel(p.status)}</td>
+                      <td className="max-w-0 py-2 p-2 text-neutral-200 leading-6 break-words">{p.name}</td>
+                      <td className="whitespace-nowrap py-2 p-2 text-xs text-neutral-400">{statusFaLabel(p.status)}</td>
                       <td className="whitespace-nowrap py-2 p-2 text-xs text-neutral-400">{formatJalaliDate(p.createdAt, false)}</td>
                     </tr>
                   ))
@@ -243,23 +243,23 @@ export default async function DashboardPage() {
             <table className="w-full table-fixed text-sm">
               <thead className="bg-neutral-900/50">
                 <tr>
-                  <th className="w-[58%] text-right p-2">مشتری</th>
-                  <th className="text-right p-2">وضعیت</th>
-                  <th className="text-right p-2">تاریخ</th>
+                  <th className="align-middle whitespace-nowrap w-[58%] text-right p-2">مشتری</th>
+                  <th className="align-middle whitespace-nowrap text-right p-2">وضعیت</th>
+                  <th className="align-middle whitespace-nowrap text-right p-2">تاریخ</th>
                 </tr>
               </thead>
               <tbody>
                 {recentInquiries.length === 0 ? (
                   <tr>
-                    <td colSpan={3} className="py-6 text-center text-neutral-500">
+                    <td colSpan={3} className="py-6 text-center text-neutral-400">
                       داده‌ای موجود نیست
                     </td>
                   </tr>
                 ) : (
                   recentInquiries.map((i) => (
                     <tr key={i.id} className="border-b border-neutral-800/30">
-                      <td className="max-w-0 truncate py-2 p-2 text-neutral-300">{i.customerName}</td>
-                      <td className="whitespace-nowrap py-2 p-2 text-xs text-neutral-500">{statusFaLabel(i.status)}</td>
+                      <td className="max-w-0 py-2 p-2 text-neutral-200 leading-6 break-words">{i.customerName}</td>
+                      <td className="whitespace-nowrap py-2 p-2 text-xs text-neutral-400">{statusFaLabel(i.status)}</td>
                       <td className="whitespace-nowrap py-2 p-2 text-xs text-neutral-400">{formatJalaliDate(i.createdAt, false)}</td>
                     </tr>
                   ))
@@ -279,16 +279,16 @@ export default async function DashboardPage() {
           </div>
           <div className="space-y-3">
             {recentActivities.length === 0 ? (
-              <div className="py-6 text-center text-neutral-500">
+              <div className="py-6 text-center text-neutral-400">
                 فعالیتی ثبت نشده است.
               </div>
             ) : (
               recentActivities.map((a) => (
                 <div key={a.id} className="flex items-start gap-2 px-2 py-2 rounded-lg bg-neutral-950/50 hover:bg-neutral-900 transition-colors">
-                  <span className="text-xs text-neutral-500 w-16">{activityActionLabel(a.action)}</span>
+                  <span className="text-xs text-neutral-400 w-16">{activityActionLabel(a.action)}</span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm text-neutral-300 truncate">{activityEntityLabel(a.module)}</p>
-                    <p className="text-xs text-neutral-500">
+                    <p className="text-sm text-neutral-200 leading-6 break-words">{activityEntityLabel(a.module)}</p>
+                    <p className="text-xs text-neutral-400">
                       <span>{a.adminName === "admin" ? "مدیر" : a.adminName}</span><span aria-hidden="true" className="mx-1.5">•</span><span>{formatJalaliDate(a.createdAt, false)}</span>
                     </p>
                   </div>
@@ -305,7 +305,7 @@ export default async function DashboardPage() {
           </div>
           <div className="p-4 rounded-lg bg-neutral-950/50 border border-neutral-800">
             <p dir="ltr" title={backupStatus?.filename} className="mb-1 break-all text-left text-xs leading-5 text-neutral-400">{backupStatus?.filename ?? "هیچ بکاپی ثبت نشده است"}</p>
-            <p className="text-xs text-neutral-500">
+            <p className="text-xs text-neutral-400">
               {backupStatus ? `${statusFaLabel(backupStatus.status)} • ${formatJalaliDate(backupStatus.createdAt, false)}` : "—"}
             </p>
           </div>
@@ -318,14 +318,14 @@ export default async function DashboardPage() {
           </div>
           <div className="space-y-3">
             {lowStockAlerts.length === 0 ? (
-              <div className="py-6 text-center text-neutral-500">
+              <div className="py-6 text-center text-neutral-400">
                 هیچ هشدار کمبود موجودی نیست.
               </div>
             ) : (
               lowStockAlerts.map((a) => (
                 <div key={a.id} className="px-2 py-2 rounded-lg bg-red-900/20 border border-red-800/50">
-                  <p className="text-sm text-neutral-300 truncate">{a.name}</p>
-                  <p className="text-xs text-neutral-500">
+                  <p className="text-sm text-neutral-200 leading-6 break-words">{a.name}</p>
+                  <p className="text-xs text-neutral-400">
                     موجودی: {toPersianDigits(String(a.stock))} / حدآستانه: {toPersianDigits(String(a.threshold))}
                   </p>
                 </div>
