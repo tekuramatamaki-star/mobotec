@@ -178,7 +178,7 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
     <footer className="bg-neutral-950 border-t border-neutral-800 mt-auto">
       {/* Columns */}
       <div className="max-w-7xl mx-auto px-5 py-6 md:px-8 md:py-8">
-        <div className="grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-3 md:gap-12">
+        <div className="grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-3 md:grid-cols-5 md:gap-8 lg:gap-12">
 
           {/* Brand column */}
           <div className="col-span-2 md:col-span-2">
