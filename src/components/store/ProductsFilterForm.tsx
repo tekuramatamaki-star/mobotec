@@ -451,7 +451,7 @@ export default function ProductsFilterForm({
 
       {/* Filter drawer / bottom sheet */}
       {drawerOpen && (
-        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="فیلترهای محصولات">
+        <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label="فیلترهای محصولات">
           <button
             type="button"
             aria-hidden="true"

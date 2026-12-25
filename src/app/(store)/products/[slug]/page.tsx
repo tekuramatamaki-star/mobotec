@@ -21,7 +21,7 @@ import { mediaUrl } from "@/lib/media";
  */
 import { getPublicProductBySlug } from "@/services/db/storefront-catalog";
 import { getPublicSocialSettings } from "@/services/db/storefront";
-import { collectSocialChannels } from "@/lib/contact-template";
+import { collectSocialChannels, buildSocialLink, buildInquiryMessage } from "@/lib/contact-template";
 import { notFound } from "next/navigation";
 import { formatToman, toPersianDigits } from "@/lib/persian";
 import { brandTitle } from "@/lib/seo";
@@ -98,6 +98,11 @@ export default async function ProductDetailPage({
     : `https://${socialSettings.domain.replace(/^\/+|\/+$/g, "")}`;
   const productUrl = `${origin}/products/${product.slug}`;
 
+  const whatsappChannel = socialChannels.find((c) => c.platform === "WHATSAPP");
+  const phoneChannel = product.contactChannels.find((c) => c.type === "PHONE" && c.phoneNumber);
+  const stickyMessage = buildInquiryMessage({ productName: product.name, sku: product.sku, priceText: product.showPrice && product.price != null ? formatToman(product.price) : "استعلام قیمت", productUrl, shopName: socialSettings.shopName }) + (product.sku ? `\nکد کالا: ${product.sku}` : "") + `\n${productUrl}`;
+  const whatsappHref = whatsappChannel ? buildSocialLink("WHATSAPP", whatsappChannel.value, stickyMessage) : null;
+  const phoneHref = phoneChannel?.phoneNumber ? `tel:${phoneChannel.phoneNumber.replace(/[^+\d]/g, "")}` : whatsappChannel ? `tel:+${whatsappChannel.value.replace(/\D/g, "").replace(/^0/, "98")}` : "/contact";
   const showPrice = product.showPrice && product.price != null && product.isAvailable;
   const productPrice = product.price;
   const productCompareAtPrice = product.compareAtPrice;
@@ -108,11 +113,13 @@ export default async function ProductDetailPage({
   const breadcrumbPath = product.category
     ? [
         { name: "خانه", href: "/" },
+        { name: "محصولات", href: "/products" },
         { name: product.category.name, href: `/category/${product.category.slug}` },
         { name: product.name, href: `/products/${product.slug}` },
       ]
     : [
         { name: "خانه", href: "/" },
+        { name: "محصولات", href: "/products" },
         { name: product.name, href: `/products/${product.slug}` },
       ];
 
@@ -130,7 +137,7 @@ export default async function ProductDetailPage({
       {/* Non-blocking PRODUCT_VIEW analytics event */}
       <ProductViewTracker productId={product.id} />
 
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-36 lg:pb-6">
         {/* Breadcrumb + back arrow at the far physical left (end side in RTL) */}
         <div className="flex items-center justify-between gap-3 mb-6">
           <nav className="flex items-center gap-1 text-sm text-neutral-500 min-w-0">
@@ -149,14 +156,14 @@ export default async function ProductDetailPage({
           <BackButton />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="flex flex-col lg:grid lg:grid-cols-12 gap-5 lg:gap-8">
           {/* Left: Image Gallery */}
-          <div className="lg:col-span-5">
+          <div className="order-2 lg:order-1 lg:col-span-5">
             <ProductGallery images={product.images} productName={product.name} />
           </div>
 
           {/* Right: Info & Actions */}
-          <div className="lg:col-span-7 space-y-8">
+          <div className="order-1 lg:order-2 lg:col-span-7 space-y-5 lg:space-y-8">
             {/* Product header */}
             <div className="flex flex-col lg:flex-row lg:items-start gap-6">
               <div className="flex-1">
@@ -235,6 +242,16 @@ export default async function ProductDetailPage({
               shopName={socialSettings.shopName}
             />
 
+            <div className="grid grid-cols-3 gap-2 text-center text-xs text-neutral-300">
+              <div className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3">{product.isAvailable ? "موجود در انبار" : "ناموجود"}</div>
+              <div className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3">{product.brand?.name ?? product.category?.name ?? "موبوتک"}</div>
+              <div className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3">پاسخ‌گویی با تماس و پیام</div>
+            </div>
+            <ol className="grid grid-cols-3 gap-2 text-center text-xs leading-5 text-neutral-300" aria-label="مراحل سفارش">
+              <li className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3"><strong className="block text-yellow-400">۱. تماس یا پیام</strong>محصول را انتخاب کنید</li>
+              <li className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3"><strong className="block text-yellow-400">۲. تأیید موجودی و قیمت</strong>با فروشگاه هماهنگ کنید</li>
+              <li className="rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-3"><strong className="block text-yellow-400">۳. هماهنگی تحویل</strong>جزئیات را از فروشگاه بپرسید</li>
+            </ol>
             {/* Specifications table */}
             {(product.specs.length > 0 ||
               (product.fullDescription &&
@@ -320,6 +337,13 @@ export default async function ProductDetailPage({
           </div>
         </div>
       </main>
+      <div className="fixed inset-x-0 bottom-12 z-40 border-t border-neutral-800 bg-neutral-950/95 px-3 py-2 backdrop-blur lg:hidden" style={{paddingBottom:"max(0.5rem, env(safe-area-inset-bottom))"}}>
+        <div className="mx-auto flex max-w-xl items-center gap-2">
+          <div className="min-w-0 flex-1"><p className="truncate text-xs text-neutral-400">{product.name}</p><p className="text-sm font-bold text-neutral-50">{showPrice ? formatToman(product.price) : "استعلام قیمت"}</p></div>
+          <a href={phoneHref} className="min-h-[44px] rounded-xl border border-neutral-700 px-4 py-2.5 text-sm font-semibold text-neutral-50">تماس</a>
+          {whatsappHref && <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="min-h-[44px] rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-bold text-neutral-950">واتس‌اپ</a>}
+        </div>
+      </div>
     </div>
   );
 }

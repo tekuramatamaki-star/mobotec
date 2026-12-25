@@ -168,6 +168,7 @@ export default async function ProductsPage({
           shown={products.items.length}
         />
 
+        {!filters.search && <div className="mb-5 flex flex-wrap items-center gap-2" aria-label="جستجوهای پرکاربرد"><span className="text-sm text-neutral-400">جستجوهای پرکاربرد:</span>{["ایرپاد","ساعت هوشمند","پاوربانک","شارژر","اسپیکر"].map((term)=><Link key={term} href={`/products?q=${encodeURIComponent(term)}`} className="min-h-[36px] rounded-full border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-200">{term}</Link>)}</div>}
         {/* Results header — the count/heading only; the empty state below
             owns its own «محصولی یافت نشد» heading (no duplicate). */}
         <div className="flex items-center justify-between mb-6">
@@ -188,7 +189,7 @@ export default async function ProductsPage({
         {/* Product grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4 lg:gap-5">
           {products.items.length === 0 ? (
-            <div className="col-span-full flex flex-col items-center justify-center py-20">
+            <div className="col-span-full flex flex-col items-center justify-center py-14 pb-28">
               <div className="w-16 h-16 rounded-full bg-neutral-800 flex items-center justify-center text-neutral-600 mb-4">
                 <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -207,6 +208,8 @@ export default async function ProductsPage({
               >
                 پاک کردن فیلترها
               </Link>
+              <div className="mt-5 flex flex-wrap justify-center gap-2">{["ایرپاد","ساعت هوشمند","پاوربانک","شارژر"].map((term)=><Link key={term} href={`/products?q=${encodeURIComponent(term)}`} className="rounded-full border border-neutral-700 px-3 py-1.5 text-sm text-neutral-200">{term}</Link>)}</div>
+              <Link href="/contact" className="mt-4 text-sm font-semibold text-yellow-400 underline-offset-4 hover:underline">محصول را پیدا نکردید؟ از فروشگاه بپرسید</Link>
             </div>
           ) : products.items.map((p) => (
             <ProductCard key={p.id} product={p} />
