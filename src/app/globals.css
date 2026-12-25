@@ -93,7 +93,17 @@ body {
 @media (max-width: 767px) {
   .admin-products-table {
     min-width: 0;
+    table-layout: fixed;
+    width: 100%;
   }
+  /* Visible mobile columns: image / product / price / actions.
+     Fixed widths keep price + actions on-screen with no sideways scroll;
+     the product name wraps in the remaining space. */
+  .admin-products-table th, .admin-products-table td { padding-inline: 0.25rem; }
+  .admin-products-table th:nth-child(2), .admin-products-table td:nth-child(2) { width: 48px; }
+  .admin-products-table th:nth-child(5), .admin-products-table td:nth-child(5) { width: 88px; }
+  .admin-products-table th:nth-child(8), .admin-products-table td:nth-child(8) { width: 104px; }
+  .admin-products-table td:nth-child(3) { white-space: normal; word-break: break-word; }
   .admin-products-table th:last-child,
   .admin-products-table td:last-child {
     position: static;

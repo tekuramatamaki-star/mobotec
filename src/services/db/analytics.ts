@@ -95,7 +95,8 @@ export async function recordAnalyticsEvent(
     );
   }
 
-  const created = await getPrisma().analyticsEvent.create({
+  const prisma = getPrisma();
+  const created = await prisma.analyticsEvent.create({
     data: {
       type: parsed.data.type,
       productId: parsed.data.productId || null,
@@ -106,6 +107,18 @@ export async function recordAnalyticsEvent(
       referrer: parsed.data.referrer || null,
     },
   });
+
+  // Keep the denormalized counter in step so dashboard/sort-by-views keep
+  // working even if raw events are purged later. Best-effort: a missing
+  // product must never fail the event itself.
+  if (parsed.data.type === "PRODUCT_VIEW" && parsed.data.productId) {
+    await prisma.product
+      .updateMany({
+        where: { id: parsed.data.productId },
+        data: { viewCount: { increment: 1 } },
+      })
+      .catch(() => undefined);
+  }
 
   // Public analytics events are NOT audited via ActivityLog: ActivityLog has a
   // required FK to AdminUser, and public events carry no authenticated admin.

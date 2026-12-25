@@ -97,6 +97,7 @@ export async function getDashboardKpi(): Promise<DashboardKpi> {
     totalCategories,
     totalBrands,
     totalViews,
+    storedViews,
     newInquiries,
   ] = await Promise.all([
     prisma.product.count({ where: { deletedAt: null } }),
@@ -112,6 +113,10 @@ export async function getDashboardKpi(): Promise<DashboardKpi> {
     prisma.category.count({ where: { deletedAt: null } }),
     prisma.brand.count({ where: { deletedAt: null } }),
     prisma.analyticsEvent.count({ where: { type: "PRODUCT_VIEW" } }),
+    prisma.product.aggregate({
+      where: { deletedAt: null },
+      _sum: { viewCount: true },
+    }),
     prisma.inquiry.count({ where: { status: "NEW" } }),
   ]);
 
@@ -132,7 +137,11 @@ export async function getDashboardKpi(): Promise<DashboardKpi> {
     lowStock,
     totalCategories,
     totalBrands,
-    totalViews,
+    // Analytics events are the source of truth, but Product.viewCount is
+    // incremented alongside each event (see recordAnalyticsEvent), so if
+    // old events are ever purged the dashboard never falls back to a
+    // misleading zero while products have recorded views.
+    totalViews: Math.max(totalViews, Number(storedViews._sum.viewCount ?? 0)),
     newInquiries,
   };
 }

@@ -414,7 +414,6 @@ function ProductsPageInner() {
           hint={onlyDeleted ? "محصولات حذف‌شده اینجا نمایش داده می‌شوند" : "فیلترها را تغییر دهید یا محصول جدیدی اضافه کنید"}
         />
       ) : (<>
-        <p className="text-xs text-neutral-500 mb-2 md:hidden">برای دیدن بقیه ستون‌ها جدول را به کنار بکشید.</p>
         <div className="overflow-x-auto">
           <table className="admin-scroll-table admin-products-table min-w-0 md:min-w-[820px] w-full text-right">
             <thead>
@@ -461,11 +460,11 @@ function ProductsPageInner() {
                         <img
                           src={mediaUrl(primaryImage.fileId)}
                           alt={primaryImage.altText ?? item.name}
-                          className="w-12 h-12 sm:w-16 sm:h-16 object-cover object-top rounded-lg bg-neutral-950"
+                          className="w-10 h-10 sm:w-16 sm:h-16 object-cover object-top rounded-lg bg-neutral-950"
                           loading="lazy"
                         />
                       ) : (
-                        <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-lg bg-neutral-950 flex items-center justify-center text-neutral-600">
+                        <div className="w-10 h-10 sm:w-16 sm:h-16 rounded-lg bg-neutral-950 flex items-center justify-center text-neutral-600">
                           <span className="text-xs">بدون تصویر</span>
                         </div>
                       )}
@@ -489,7 +488,7 @@ function ProductsPageInner() {
                     <td className="py-3 px-2 md:px-4 text-center text-xs sm:text-sm whitespace-nowrap">
                       <input aria-label="قیمت تومان" inputMode="numeric" defaultValue={item.price ?? ""} key={item.price ?? "none"}
                         onBlur={(e) => { const v = e.target.value.replace(/[^0-9]/g, ""); const n = v ? Number(v) : null; if (n !== item.price) patchProduct(item.id, { price: n }); }}
-                        className="w-28 rounded-lg border border-neutral-800 bg-neutral-950 px-2 py-1.5 text-center text-neutral-50 focus:border-yellow-400 focus:outline-none" />
+                        className="w-[76px] sm:w-28 rounded-lg border border-neutral-800 bg-neutral-950 px-2 py-1.5 text-center text-neutral-50 focus:border-yellow-400 focus:outline-none" />
                       <p className="mt-1 text-[11px] text-neutral-500">{item.price !== null ? formatToman(item.price) : "بدون قیمت"}</p>
                       {item.pricingStatus !== "REGULAR" && (
                         <Badge tone="yellow" className="mt-1 inline-block text-xs">
@@ -497,7 +496,7 @@ function ProductsPageInner() {
                         </Badge>
                       )}
                     </td>
-                    <td className="py-3 px-2 md:px-4 text-center">
+                    <td className="hidden md:table-cell py-3 px-4 text-center">
                       <div className="flex items-center justify-center gap-1">
                         <button type="button" aria-label="کم کردن موجودی" onClick={() => patchProduct(item.id, { stock: Math.max(0, item.stock - 1) })} className="h-7 w-7 rounded-lg bg-zinc-800 text-neutral-200 hover:bg-zinc-700">−</button>
                         <span className="min-w-8 font-medium text-neutral-50">{item.stock.toLocaleString("fa-IR")}</span>
@@ -526,7 +525,7 @@ function ProductsPageInner() {
                               className="flex items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1.5 text-xs font-medium text-neutral-200 transition-colors hover:bg-yellow-400 hover:text-neutral-950"
                               title="ویرایش"
                             >
-                              <Edit size={14} /> ویرایش
+                              <Edit size={14} /> <span className="hidden sm:inline">ویرایش</span>
                             </button>
                             <button
                               type="button"
@@ -539,7 +538,7 @@ function ProductsPageInner() {
                             <button
                               type="button"
                               onClick={() => openDeleteModal(item.id)}
-                              className="mr-2 border-r border-neutral-800 p-1.5 pr-2.5 rounded-lg text-red-400/80 hover:text-red-300 hover:bg-red-900/20 transition-colors"
+                              className="sm:mr-2 sm:border-r border-neutral-800 p-1.5 sm:pr-2.5 rounded-lg text-red-400/80 hover:text-red-300 hover:bg-red-900/20 transition-colors"
                               title="حذف"
                             >
                               <Trash2 size={16} />
