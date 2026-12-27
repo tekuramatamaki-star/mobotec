@@ -92,6 +92,13 @@ const nextConfig: NextConfig = {
       { source: "/products/lightning-usb-a", destination: "/products/apple-lightning-to-usb-a-cable-1m", permanent: true },
       { source: "/products/product-my5u7rim", destination: "/products/samsung-60w-usb-c-super-fast-charging-2-wall-charger", permanent: true },
       { source: "/products/zolo-usb-c", destination: "/products/anker-zolo-20w-usb-c-wall-charger", permanent: true },
+      { source: "/products/anker-nano", destination: "/products/anker-nano-a121d-45w-smart-display-usb-c-charger", permanent: true },
+      { source: "/products/anker-nano-45w-usb-c", destination: "/products/anker-nano-45w-usb-c-wall-charger", permanent: true },
+      { source: "/products/product-my5unh9b", destination: "/products/apple-usb-a-power-adapter", permanent: true },
+      { source: "/products/product-my5v1914", destination: "/products/samsung-45w-usb-c-super-fast-charging-2-wall-charger", permanent: true },
+      { source: "/products/usb-c", destination: "/products/apple-usb-c-to-lightning-cable-1m", permanent: true },
+      { source: "/products/product-my5uwaks", destination: "/products/apple-20w-usb-c-power-adapter", permanent: true },
+      { source: "/products/product-my5v7l0s", destination: "/products/samsung-25w-duo-usb-c-wall-charger", permanent: true },
     ];
   },
   async headers() {
