@@ -83,6 +83,11 @@ const nextConfig: NextConfig = {
       { source: "/products/product-my1aftiw", destination: "/products/green-lion-trim-core-3-gl-tm38", permanent: true },
       { source: "/products/product-my1apmyw", destination: "/products/green-lion-juice-mate-portable-blender", permanent: true },
       { source: "/products/product-my1b38pl", destination: "/products/green-lion-superfast-charger-140w-pd", permanent: true },
+      // Product slugs renamed for SEO (2026-12-27): old slug → clean slug
+      { source: "/products/product-my5is6y5", destination: "/products/green-lion-gm-91x-wireless-microphone", permanent: true },
+      { source: "/products/product-my5j01hy", destination: "/products/green-lion-gm-65x-wireless-microphone", permanent: true },
+      { source: "/products/product-my5j6f17", destination: "/products/green-lion-duo-cast-lightning-wireless-microphone", permanent: true },
+      { source: "/products/product-my5jaozg", destination: "/products/d-link-dwr-930m-4g-pocket-modem", permanent: true },
     ];
   },
   async headers() {
