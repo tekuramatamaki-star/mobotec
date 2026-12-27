@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 
 import { formatBytes, formatDimensions, mediaUrl } from "@/lib/media";
+import { uploadMediaFiles } from "@/lib/media-upload-client";
 import { toPersianDigits } from "@/lib/persian";
 import { ConfirmDialog, EmptyState, Pagination, Badge } from "@/components/admin/ui";
 
@@ -160,18 +161,7 @@ export default function MediaPage() {
     setUploading(true);
     setUploadError(null);
     try {
-      const formData = new FormData();
-      for (const file of files) formData.append("files", file);
-      if (category) formData.append("category", category);
-
-      const response = await fetch("/api/admin/media/upload", {
-        method: "POST",
-        body: formData,
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(payload.error ?? "بارگذاری فایل ناموفق بود");
-      }
+      const payload = await uploadMediaFiles(files, category);
 
       setUploadError(payload.warning ?? null);
       await load();

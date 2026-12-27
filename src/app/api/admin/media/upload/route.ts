@@ -20,6 +20,7 @@ import { readImageDimensions } from "@/lib/image-size";
 import { storage } from "@/services/storage";
 import { createMediaAsset } from "@/services/db/media";
 import { logActivity } from "@/services/db/activity";
+import { getEnv } from "@/lib/env";
 
 /** Hard limits. */
 const MAX_IMAGE_SIZE = 15 * 1024 * 1024; // 15 MB
@@ -91,6 +92,25 @@ function hasValidVideoSignature(buffer: Buffer, mime: string): boolean {
   return true;
 }
 
+
+/** Downloads a previously stored chunk (Telegram getFile or S3 public URL). */
+async function downloadChunk(fileId: string): Promise<Buffer> {
+  if (fileId.startsWith("s3_")) {
+    const key = Buffer.from(fileId.slice(3), "base64url").toString("utf8");
+    const base = (process.env.S3_PUBLIC_BASE_URL ?? `${process.env.S3_ENDPOINT}/${process.env.S3_BUCKET}`).replace(/\/$/, "");
+    const res = await fetch(`${base}/${key.split("/").map(encodeURIComponent).join("/")}`);
+    if (!res.ok) throw new Error("دریافت بخش فایل ناموفق بود");
+    return Buffer.from(await res.arrayBuffer());
+  }
+  const token = getEnv().TELEGRAM_BOT_TOKEN;
+  const meta = await fetch(`https://api.telegram.org/bot${token}/getFile?file_id=${encodeURIComponent(fileId)}`);
+  const payload = (await meta.json()) as { ok: boolean; result?: { file_path?: string } };
+  if (!payload.ok || !payload.result?.file_path) throw new Error("دریافت بخش فایل ناموفق بود");
+  const res = await fetch(`https://api.telegram.org/file/bot${token}/${payload.result.file_path}`);
+  if (!res.ok) throw new Error("دریافت بخش فایل ناموفق بود");
+  return Buffer.from(await res.arrayBuffer());
+}
+
 export async function POST(request: NextRequest) {
   const auth = await requireAdminApi(["CONTENT_MANAGER", "media:manage"]);
   if (!auth.ok) return auth.response;
@@ -100,6 +120,51 @@ export async function POST(request: NextRequest) {
     form = await request.formData();
   } catch {
     return jsonError(400, "درخواست نامعتبر است؛ فایل‌ها را به‌درستی ارسال کنید");
+  }
+
+  const mode = form.get("mode");
+  if (mode === "chunk") {
+    const part = form.get("file");
+    if (!(part instanceof File) || part.size === 0 || part.size > 4 * 1024 * 1024) {
+      return jsonError(400, "بخش فایل نامعتبر است");
+    }
+    try {
+      const uploaded = await storage.uploadFile(Buffer.from(await part.arrayBuffer()), part.name, "application/octet-stream");
+      return NextResponse.json({ chunkId: uploaded.fileId }, { status: 201 });
+    } catch {
+      return jsonError(502, "بارگذاری بخش فایل ناموفق بود؛ دوباره تلاش کنید");
+    }
+  }
+  if (mode === "finalize") {
+    const filename = String(form.get("filename") ?? "");
+    const mime = resolveMime(new File([], filename, { type: String(form.get("mimeType") ?? "") }));
+    let chunkIds: string[] = [];
+    try { chunkIds = JSON.parse(String(form.get("chunkIds") ?? "[]")) as string[]; } catch { /* handled below */ }
+    if (!filename || !mime || !Array.isArray(chunkIds) || chunkIds.length === 0 || chunkIds.length > 20) {
+      return jsonError(400, "درخواست تکمیل بارگذاری نامعتبر است");
+    }
+    try {
+      const parts: Buffer[] = [];
+      for (const id of chunkIds) parts.push(await downloadChunk(String(id)));
+      const buffer = Buffer.concat(parts);
+      const maxSize = mime.startsWith("video/") ? MAX_VIDEO_SIZE : MAX_IMAGE_SIZE;
+      if (buffer.length === 0 || buffer.length > maxSize || !hasValidVideoSignature(buffer, mime)) {
+        return jsonError(400, "فایل نهایی معتبر نیست یا حجم آن بیش از حد مجاز است");
+      }
+      const uploaded = await storage.uploadFile(buffer, filename, mime);
+      const rawCat = form.get("category");
+      const asset = await createMediaAsset({
+        storageProvider: uploaded.provider, fileId: uploaded.fileId,
+        messageId: uploaded.messageId ?? null, filename, mimeType: mime,
+        sizeBytes: buffer.length, width: null, height: null,
+        category: typeof rawCat === "string" && categorySchema.safeParse(rawCat).success ? rawCat : null,
+        saveToLibrary: true,
+      });
+      await logActivity({ adminId: auth.session.id, action: "UPLOAD", module: "media", entityId: asset.id, after: { filename, sizeBytes: buffer.length } });
+      return NextResponse.json({ items: [asset] }, { status: 201 });
+    } catch (error) {
+      return jsonError(502, error instanceof Error ? error.message : "تکمیل بارگذاری ناموفق بود");
+    }
   }
 
   const files = form

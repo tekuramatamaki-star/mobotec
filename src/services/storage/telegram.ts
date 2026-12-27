@@ -29,6 +29,8 @@ interface TelegramMessage {
   /** `sendDocument` result id — kept for best-effort `deleteMessage` cleanup. */
   message_id?: number;
   document?: { file_id?: string };
+  video?: { file_id?: string };
+  animation?: { file_id?: string };
   /**
    * Telegram classifies `.webp` uploads as stickers: `sendDocument` still
    * succeeds and stores the bytes byte-exact (verified: a 1600×380 WebP comes
@@ -107,7 +109,7 @@ export const telegramStorage: StorageProvider = {
     // `.webp` files come back as `sticker`, everything else as `document`
     // (see TelegramMessage). Either way this is the permanent reference.
     const fileId =
-      payload.result?.document?.file_id ?? payload.result?.sticker?.file_id;
+      payload.result?.document?.file_id ?? payload.result?.video?.file_id ?? payload.result?.animation?.file_id ?? payload.result?.sticker?.file_id;
     if (!fileId) {
       throw new Error(
         "Telegram storage: sendDocument succeeded but Telegram returned no media file_id (neither document nor sticker).",
@@ -247,7 +249,7 @@ export async function sendBackupDocumentToTelegram(
   }
 
   const fileId =
-    payload.result?.document?.file_id ?? payload.result?.sticker?.file_id;
+    payload.result?.document?.file_id ?? payload.result?.video?.file_id ?? payload.result?.animation?.file_id ?? payload.result?.sticker?.file_id;
   if (!fileId) {
     throw new Error(
       "Telegram backup: sendDocument succeeded but Telegram returned no media file_id (neither document nor sticker).",

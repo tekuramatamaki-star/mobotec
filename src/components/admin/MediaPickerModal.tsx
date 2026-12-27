@@ -19,6 +19,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Search, UploadCloud } from "lucide-react";
 
 import { formatBytes, formatDimensions, mediaUrl } from "@/lib/media";
+import { uploadMediaFiles } from "@/lib/media-upload-client";
 import { toPersianDigits } from "@/lib/persian";
 import { ProductImageStudioModal } from "./ProductImageStudioModal";
 import { EmptyState, Modal, Pagination } from "./ui";
@@ -184,18 +185,7 @@ export function MediaPickerModal({
     setUploading(true);
     setUploadError(null);
     try {
-      const formData = new FormData();
-      for (const file of files) formData.append("files", file);
-      if (category) formData.append("category", category);
-
-      const response = await fetch("/api/admin/media/upload", {
-        method: "POST",
-        body: formData,
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(payload.error ?? "بارگذاری فایل ناموفق بود");
-      }
+      const payload = await uploadMediaFiles(files, category);
 
       const uploaded = (payload.items ?? []) as MediaPickerAsset[];
       // Auto-select what was just uploaded and show it in the library.
