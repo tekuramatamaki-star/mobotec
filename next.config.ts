@@ -99,6 +99,9 @@ const nextConfig: NextConfig = {
       { source: "/products/usb-c", destination: "/products/apple-usb-c-to-lightning-cable-1m", permanent: true },
       { source: "/products/product-my5uwaks", destination: "/products/apple-20w-usb-c-power-adapter", permanent: true },
       { source: "/products/product-my5v7l0s", destination: "/products/samsung-25w-duo-usb-c-wall-charger", permanent: true },
+      { source: "/products/s25", destination: "/products/samsung-usb-c-cable-s25", permanent: true },
+      { source: "/products/anker-zolo-30w", destination: "/products/anker-zolo-30w-a2698-white", permanent: true },
+      { source: "/products/voltme-revo", destination: "/products/voltme-revo-wall-charger-black", permanent: true },
     ];
   },
   async headers() {
