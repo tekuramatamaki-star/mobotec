@@ -275,6 +275,7 @@ export default function StoreFooter({ shell, footerChannels }: StoreFooterProps)
               <li><Link href="/pages/terms" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">قوانین و مقررات</Link></li>
               <li><Link href="/pages/privacy" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">حریم خصوصی</Link></li>
               <li><Link href="/pages/warranty" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">شرایط ضمانت</Link></li>
+              <li><Link href="/blog" className="inline-flex min-h-[44px] items-center text-sm text-neutral-400 hover:text-yellow-400 transition-colors">وبلاگ موبوتک</Link></li>
             </ul>
           </div>
 
