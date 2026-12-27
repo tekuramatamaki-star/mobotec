@@ -454,7 +454,7 @@ export function MediaPickerModal({
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp,video/mp4,video/webm"
+            accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp,video/mp4,video/webm,.mp4,.webm"
             multiple
             className="hidden"
             onChange={(event) => {

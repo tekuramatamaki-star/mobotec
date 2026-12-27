@@ -67,6 +67,12 @@ function resolveMime(file: File): string | null {
     return file.type;
   }
   const fromExtension = EXT_TO_MIME[extensionOf(file.name)];
+  // Some uploaders send MP4/WebM as application/octet-stream (or no type).
+  // Accept that only for video extensions; the magic-byte check below still
+  // verifies the actual ftyp/WebM signature before storage.
+  if (file.type === "application/octet-stream") {
+    return fromExtension?.startsWith("video/") ? fromExtension : null;
+  }
   // A non-media/unsupported declared type is rejected even if the extension
   // looks fine — mismatched metadata is how disguised files get through.
   if (file.type && !file.type.startsWith("image/") && !file.type.startsWith("video/")) return null;
