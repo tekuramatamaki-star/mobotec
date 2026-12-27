@@ -90,6 +90,8 @@ const nextConfig: NextConfig = {
       { source: "/products/product-my5jaozg", destination: "/products/d-link-dwr-930m-4g-pocket-modem", permanent: true },
       { source: "/products/product-my5ji6rz", destination: "/products/apple-40w-dynamic-power-adapter-60w-max", permanent: true },
       { source: "/products/lightning-usb-a", destination: "/products/apple-lightning-to-usb-a-cable-1m", permanent: true },
+      { source: "/products/product-my5u7rim", destination: "/products/samsung-60w-usb-c-super-fast-charging-2-wall-charger", permanent: true },
+      { source: "/products/zolo-usb-c", destination: "/products/anker-zolo-20w-usb-c-wall-charger", permanent: true },
     ];
   },
   async headers() {
