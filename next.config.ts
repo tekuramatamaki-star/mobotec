@@ -102,6 +102,8 @@ const nextConfig: NextConfig = {
       { source: "/products/s25", destination: "/products/samsung-usb-c-cable-s25", permanent: true },
       { source: "/products/anker-zolo-30w", destination: "/products/anker-zolo-30w-a2698-white", permanent: true },
       { source: "/products/voltme-revo", destination: "/products/voltme-revo-wall-charger-black", permanent: true },
+      // Blog slug renamed for SEO (2026-12-27)
+      { source: "/blog/article-mxk4lmvs", destination: "/blog/powerbank-buying-guide-7-tips", permanent: true },
     ];
   },
   async headers() {
