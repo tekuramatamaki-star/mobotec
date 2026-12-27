@@ -2,7 +2,25 @@ import { z } from "zod";
 
 import { getEnv } from "@/lib/env";
 import { getMediaMimeType } from "@/services/db/media";
-import { decodeS3FileId, s3PublicUrl } from "@/services/storage/s3";
+/** S3 fileIds are `s3_` + base64url(object key); inlined so this route has no storage-module dependency. */
+function decodeS3FileId(fileId: string): string | null {
+  if (!fileId.startsWith("s3_")) return null;
+  try {
+    const key = Buffer.from(fileId.slice(3), "base64url").toString("utf8");
+    return /^[A-Za-z0-9_./-]+$/.test(key) && !key.includes("..") ? key : null;
+  } catch {
+    return null;
+  }
+}
+function s3PublicUrl(key: string): string | null {
+  const encoded = key.split("/").map(encodeURIComponent).join("/");
+  const base = process.env.S3_PUBLIC_BASE_URL?.replace(/\/$/, "");
+  if (base) return `${base}/${encoded}`;
+  const endpoint = process.env.S3_ENDPOINT?.replace(/\/$/, "");
+  const bucket = process.env.S3_BUCKET;
+  if (endpoint && bucket) return `${endpoint}/${bucket}/${encoded}`;
+  return null;
+}
 
 /**
  * Secure media delivery proxy (AGENTS.md rule 2).
