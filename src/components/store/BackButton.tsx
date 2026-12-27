@@ -33,6 +33,11 @@ export default function BackButton() {
   if (!pathname || pathname === "/") return null;
 
   const handleClick = () => {
+    // Blog: deterministic parent (history/referrer can be a no-op there).
+    if (pathname === "/blog" || pathname.startsWith("/blog/")) {
+      router.push(parentRoute(pathname));
+      return;
+    }
     const internalNavigation =
       window.history.length > 1 &&
       (document.referrer === "" ||
