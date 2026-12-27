@@ -89,6 +89,7 @@ const nextConfig: NextConfig = {
       { source: "/products/product-my5j6f17", destination: "/products/green-lion-duo-cast-lightning-wireless-microphone", permanent: true },
       { source: "/products/product-my5jaozg", destination: "/products/d-link-dwr-930m-4g-pocket-modem", permanent: true },
       { source: "/products/product-my5ji6rz", destination: "/products/apple-40w-dynamic-power-adapter-60w-max", permanent: true },
+      { source: "/products/lightning-usb-a", destination: "/products/apple-lightning-to-usb-a-cable-1m", permanent: true },
     ];
   },
   async headers() {
