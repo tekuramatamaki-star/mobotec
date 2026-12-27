@@ -3,7 +3,7 @@
  *
  * Multipart upload endpoint for the Media Library and `MediaPickerModal`.
  * Flow (AGENTS.md §2 — server-side only credentials):
- *   1. zod/allow-list validation (image MIME types, <= 15 MB, <= 10 files)
+ *   1. zod/allow-list validation (image/video MIME types, images <= 15 MB, videos <= 50 MB, <= 10 files)
  *   2. buffer -> `@/services/storage` (Telegram) -> permanent `file_id`
  *   3. header-based dimension sniffing + `MediaAsset` row
  *   4. `ActivityLog` entry
@@ -22,7 +22,8 @@ import { createMediaAsset } from "@/services/db/media";
 import { logActivity } from "@/services/db/activity";
 
 /** Hard limits. */
-const MAX_FILE_SIZE = 15 * 1024 * 1024; // 15 MB
+const MAX_IMAGE_SIZE = 15 * 1024 * 1024; // 15 MB
+const MAX_VIDEO_SIZE = 50 * 1024 * 1024; // 50 MB
 const MAX_FILES = 10;
 
 /** MIME allow-list (SVG intentionally excluded: XSS vector). */
@@ -33,6 +34,8 @@ const ALLOWED_MIME = [
   "image/gif",
   "image/avif",
   "image/bmp",
+  "video/mp4",
+  "video/webm",
 ] as const;
 
 /** Fallback for browsers that send an empty `File.type`. */
@@ -44,6 +47,8 @@ const EXT_TO_MIME: Record<string, string> = {
   gif: "image/gif",
   avif: "image/avif",
   bmp: "image/bmp",
+  mp4: "video/mp4",
+  webm: "video/webm",
 };
 
 const categorySchema = z.string().trim().max(64);
@@ -62,11 +67,22 @@ function resolveMime(file: File): string | null {
     return file.type;
   }
   const fromExtension = EXT_TO_MIME[extensionOf(file.name)];
-  // A non-image/unsupported declared type is rejected even if the extension
+  // A non-media/unsupported declared type is rejected even if the extension
   // looks fine — mismatched metadata is how disguised files get through.
-  if (file.type && !file.type.startsWith("image/")) return null;
-  if (file.type && file.type.startsWith("image/") && !fromExtension) return null;
+  if (file.type && !file.type.startsWith("image/") && !file.type.startsWith("video/")) return null;
+  if (file.type && !fromExtension) return null;
   return fromExtension ?? null;
+}
+
+/** Magic-byte check so a renamed file cannot pass as MP4/WebM. */
+function hasValidVideoSignature(buffer: Buffer, mime: string): boolean {
+  if (mime === "video/mp4") {
+    return buffer.length >= 12 && buffer.toString("ascii", 4, 8) === "ftyp";
+  }
+  if (mime === "video/webm") {
+    return buffer.length >= 4 && buffer[0] === 0x1a && buffer[1] === 0x45 && buffer[2] === 0xdf && buffer[3] === 0xa3;
+  }
+  return true;
 }
 
 export async function POST(request: NextRequest) {
@@ -120,12 +136,13 @@ export async function POST(request: NextRequest) {
     const mime = resolveMime(file);
     if (!mime) {
       failed += 1;
-      firstError = firstError || `فرمت «${file.name}» پشتیبانی نمی‌شود (JPEG، PNG، WebP، GIF، AVIF یا BMP)`;
+      firstError = firstError || `فرمت «${file.name}» پشتیبانی نمی‌شود (تصویر یا ویدیوی MP4/WebM)`;
       continue;
     }
-    if (file.size > MAX_FILE_SIZE) {
+    const maxSize = mime.startsWith("video/") ? MAX_VIDEO_SIZE : MAX_IMAGE_SIZE;
+    if (file.size > maxSize) {
       failed += 1;
-      firstError = firstError || `حجم «${file.name}» بیشتر از ۱۵ مگابایت است`;
+      firstError = firstError || `حجم «${file.name}» بیشتر از ${mime.startsWith("video/") ? "۵۰" : "۱۵"} مگابایت است`;
       continue;
     }
     if (file.size === 0) {
@@ -139,6 +156,9 @@ export async function POST(request: NextRequest) {
     let uploaded: { provider: string; fileId: string; messageId?: bigint | null };
     try {
       buffer = Buffer.from(await file.arrayBuffer());
+      if (!hasValidVideoSignature(buffer, mime)) {
+        throw new Error(`فایل «${file.name}» ویدیوی معتبر MP4/WebM نیست`);
+      }
       uploaded = await storage.uploadFile(buffer, file.name, mime);
     } catch (error) {
       failed += 1;
@@ -151,7 +171,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 3) Persist metadata (best-effort dimensions from the header).
-    const dimensions = readImageDimensions(buffer);
+    const dimensions = mime.startsWith("image/") ? readImageDimensions(buffer) : null;
     const asset = await createMediaAsset({
       storageProvider: uploaded.provider,
       fileId: uploaded.fileId,

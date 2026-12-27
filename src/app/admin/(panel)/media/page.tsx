@@ -4,7 +4,7 @@
  * Media Library page — `/admin/media`
  *
  * Features:
- * - Drag-and-drop multi-file uploader (max 15 MB, images only)
+ * - Drag-and-drop multi-file uploader (images max 15 MB, MP4/WebM video max 50 MB)
  * - Grid view using `/api/media/[fileId]` proxy with lazy loading
  * - Search (filename, altText) with Persian normalization
  * - Category filter dropdown
@@ -325,14 +325,14 @@ export default function MediaPage() {
           فایل‌ها را اینجا رها کنید یا کلیک کنید
         </p>
         <p className="mt-1 text-xs text-neutral-500">
-          JPEG، PNG، WebP، GIF، AVIF یا BMP — حداکثر {toPersianDigits(15)} مگابایت، {toPersianDigits(10)} فایل
+          تصویر حداکثر {toPersianDigits(15)} و ویدیو MP4/WebM حداکثر {toPersianDigits(50)} مگابایت، {toPersianDigits(10)} فایل
         </p>
 
         <input
           ref={fileInputRef}
           type="file"
           aria-label="انتخاب فایل‌ها"
-          accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp"
+          accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp,video/mp4,video/webm"
           multiple
           className="hidden"
           onChange={(event) => {
@@ -474,12 +474,16 @@ export default function MediaPage() {
                     onChange={() => toggleSelect(asset.id)}
                     className="absolute top-2 right-2 z-10 w-4 h-4 rounded border-neutral-600 bg-neutral-950/90 text-yellow-400 focus:ring-yellow-400 cursor-pointer"
                   />
-                  <img
-                    src={mediaUrl(asset.fileId)}
-                    alt={asset.altText ?? asset.filename}
-                    loading="lazy"
-                    className="w-full h-32 object-contain"
-                  />
+                  {asset.mimeType.startsWith("video/") ? (
+                    <video src={mediaUrl(asset.fileId)} controls preload="metadata" className="w-full h-32 object-contain" />
+                  ) : (
+                    <img
+                      src={mediaUrl(asset.fileId)}
+                      alt={asset.altText ?? asset.filename}
+                      loading="lazy"
+                      className="w-full h-32 object-contain"
+                    />
+                  )}
                   <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-2">
                     <button
                       type="button"

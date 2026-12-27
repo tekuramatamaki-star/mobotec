@@ -226,7 +226,7 @@ export function MediaPickerModal({
   function handleNewFiles(fileList: FileList | File[]) {
     const files = Array.from(fileList);
     if (files.length === 0) return;
-    if (imageStudio) {
+    if (imageStudio && files.every((f) => f.type.startsWith("image/"))) {
       setStudioFiles(files);
       return;
     }
@@ -386,12 +386,16 @@ export function MediaPickerModal({
                   >
                     <div className="relative bg-neutral-950">
                       
-                      <img
-                        src={mediaUrl(asset.fileId)}
-                        alt={asset.altText ?? asset.filename}
-                        loading="lazy"
-                        className="w-full h-28 object-contain"
-                      />
+                      {asset.mimeType.startsWith("video/") ? (
+                        <video src={mediaUrl(asset.fileId)} preload="metadata" muted className="w-full h-28 object-contain" />
+                      ) : (
+                        <img
+                          src={mediaUrl(asset.fileId)}
+                          alt={asset.altText ?? asset.filename}
+                          loading="lazy"
+                          className="w-full h-28 object-contain"
+                        />
+                      )}
                       {isSelected ? (
                         <span className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-yellow-400 flex items-center justify-center text-neutral-950">
                           <Check size={13} strokeWidth={3} />
@@ -444,13 +448,13 @@ export function MediaPickerModal({
             فایل‌ها را اینجا رها کنید یا کلیک کنید
           </p>
           <p className="mt-1 text-xs text-neutral-500">
-            JPEG، PNG، WebP، GIF، AVIF یا BMP — حداکثر {toPersianDigits(15)} مگابایت
+            تصویر حداکثر {toPersianDigits(15)} و ویدیو MP4/WebM حداکثر {toPersianDigits(50)} مگابایت
           </p>
 
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp"
+            accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp,video/mp4,video/webm"
             multiple
             className="hidden"
             onChange={(event) => {

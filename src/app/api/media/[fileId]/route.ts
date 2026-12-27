@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { getEnv } from "@/lib/env";
 import { getMediaMimeType } from "@/services/db/media";
+import { decodeS3FileId, s3PublicUrl } from "@/services/storage/s3";
 
 /**
  * Secure media delivery proxy (AGENTS.md rule 2).
@@ -55,7 +56,7 @@ function cleanMimeType(value: string | null | undefined): string | null {
  * Magic-byte sniffing for the formats our media library actually stores.
  * Returns `null` when the buffer does not look like a known image.
  */
-function sniffImageMimeType(buffer: ArrayBuffer): string | null {
+function sniffMediaMimeType(buffer: ArrayBuffer): string | null {
   const bytes = new Uint8Array(buffer);
 
   // PNG: 89 50 4E 47
@@ -73,6 +74,14 @@ function sniffImageMimeType(buffer: ArrayBuffer): string | null {
     bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
   ) {
     return "image/webp";
+  }
+  // MP4: bytes 4-8 = "ftyp"
+  if (bytes.length >= 12 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) {
+    return "video/mp4";
+  }
+  // WebM: EBML header 1A 45 DF A3
+  if (bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) {
+    return "video/webm";
   }
   // GIF: "GIF8"
   if (bytes.length >= 4 && bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) {
@@ -92,25 +101,25 @@ function sniffImageMimeType(buffer: ArrayBuffer): string | null {
  *   3. Upstream header, but only when it is already an `image/*`.
  *   4. `image/jpeg` as the safe last resort — the response is always `image/*`.
  */
-function resolveImageContentType(
+function resolveMediaContentType(
   storedMimeType: string | null,
   buffer: ArrayBuffer,
   upstreamMimeType: string | null,
 ): string {
   const stored = cleanMimeType(storedMimeType);
-  if (stored?.startsWith("image/")) return stored;
+  if (stored?.startsWith("image/") || stored === "video/mp4" || stored === "video/webm") return stored;
 
-  const sniffed = sniffImageMimeType(buffer);
+  const sniffed = sniffMediaMimeType(buffer);
   if (sniffed) return sniffed;
 
   const upstream = cleanMimeType(upstreamMimeType);
-  if (upstream?.startsWith("image/")) return upstream;
+  if (upstream?.startsWith("image/") || upstream === "video/mp4" || upstream === "video/webm") return upstream;
 
   return "image/jpeg";
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ fileId: string }> },
 ): Promise<Response> {
   const { fileId } = await context.params;
@@ -118,6 +127,14 @@ export async function GET(
   // 1) Validate the public file id before it touches any upstream URL.
   if (!fileIdSchema.safeParse(fileId).success) {
     return jsonError(400, "Invalid media file id.");
+  }
+
+  // S3-backed files: redirect to public object (fast, direct from Paasta).
+  const s3Key = decodeS3FileId(fileId);
+  if (s3Key) {
+    const url = s3PublicUrl(s3Key);
+    if (!url) return jsonError(500, "Media service is not configured.");
+    return Response.redirect(url, 308);
   }
 
   // 2) Server-side credentials (lazy zod validation from src/lib/env.ts).
@@ -223,22 +240,34 @@ export async function GET(
     return jsonError(502, "Media service unavailable.");
   }
 
-  // 7) Always an `image/*` type, otherwise `nosniff` can block rendering.
-  const contentType = resolveImageContentType(
+  // 7) Allow-listed image/video type, otherwise `nosniff` can block rendering.
+  const contentType = resolveMediaContentType(
     storedMimeType,
     buffer,
     upstream.headers.get("content-type"),
   );
 
-  return new Response(buffer, {
-    status: 200,
-    headers: {
-      "Content-Type": contentType,
-      // Exact byte length of the untouched binary (no text re-encoding).
-      "Content-Length": String(buffer.byteLength),
-      // Aggressive immutable CDN caching (AGENTS.md rule 2).
-      "Cache-Control": "public, max-age=31536000, immutable",
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
+  const headers: Record<string, string> = {
+    "Content-Type": contentType,
+    "Cache-Control": "public, max-age=31536000, immutable",
+    "X-Content-Type-Options": "nosniff",
+    "Accept-Ranges": "bytes",
+  };
+  // Range support so <video> can seek without re-downloading the whole file.
+  const range = request.headers.get("range")?.match(/^bytes=(\d*)-(\d*)$/);
+  if (range && (range[1] || range[2])) {
+    const total = buffer.byteLength;
+    const start = range[1] ? Number(range[1]) : Math.max(0, total - Number(range[2]));
+    let end = range[1] && range[2] ? Number(range[2]) : total - 1;
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > end || start >= total) {
+      return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${total}` } });
+    }
+    end = Math.min(end, total - 1);
+    const slice = buffer.slice(start, end + 1);
+    headers["Content-Range"] = `bytes ${start}-${end}/${total}`;
+    headers["Content-Length"] = String(slice.byteLength);
+    return new Response(slice, { status: 206, headers });
+  }
+  headers["Content-Length"] = String(buffer.byteLength);
+  return new Response(buffer, { status: 200, headers });
 }
